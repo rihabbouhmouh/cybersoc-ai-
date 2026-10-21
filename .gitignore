@@ -1,0 +1,57 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+venv/
+.venv/
+
+# Environment variables
+.env
+
+# VS Code
+.vscode/
+
+# IntelliJ / PyCharm
+.idea/
+
+# Node
+node_modules/
+dist/
+build/
+
+# React
+frontend/node_modules/
+frontend/dist/
+
+# Logs
+*.log
+logs/
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Neo4j
+neo4j/data/
+neo4j/logs/
+
+# Models
+*.gguf
+*.bin
+*.safetensors
+models/downloaded/
+
+# Large datasets
+datasets/raw/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker volumes
+docker-data/
+
+# Cache
+.cache/

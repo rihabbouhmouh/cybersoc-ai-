@@ -1,0 +1,20 @@
+[
+  {
+    "incident_id": "INC-001",
+    "timestamp": "2026-10-21T14:00:00",
+    "source_ip": "192.168.1.50",
+    "destination_host": "server-01",
+    "alert_type": "ssh_bruteforce",
+    "severity": "high",
+    "description": "Multiple failed SSH authentication attempts"
+  },
+  {
+    "incident_id": "INC-002",
+    "timestamp": "2026-10-21T15:00:00",
+    "source_ip": "192.168.1.75",
+    "destination_host": "workstation-04",
+    "alert_type": "suspicious_login",
+    "severity": "medium",
+    "description": "Suspicious login detected outside normal working hours"
+  }
+]
