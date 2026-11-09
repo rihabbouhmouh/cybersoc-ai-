@@ -60,6 +60,10 @@ FastAPI, React Dashboard, LLMOps and Integration
 
 Project initialization in progress.
 
+Student 3: see [environment setup and integration review notes](docs/Aya_stu3_setup.md).
+The role list above predates the supplied team agreement; confirm ownership with
+the team before changing shared modules.
+
 ## Deadline
 
 01/01/2027

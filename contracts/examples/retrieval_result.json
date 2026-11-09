@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "correlation_id": "corr-7c1",
+  "request_id": "ret-001",
+  "incident_id": "inc-001",
+  "query": "SSH brute force mitigation",
+  "mode": "hybrid",
+  "top_k": 5,
+  "result": {
+    "evidence": [{
+      "evidence_id": "ev-001",
+      "source_type": "mitre",
+      "source_ref": "T1110",
+      "text_excerpt": "Brute Force technique",
+      "score": 0.89,
+      "retrieved_at": "2026-10-10T21:00:05Z"
+    }]
+  }
+}
