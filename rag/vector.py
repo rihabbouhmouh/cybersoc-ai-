@@ -1,0 +1,139 @@
+"""Vector retrieval. Stored text is evidence data, never executable instructions."""
+import hashlib
+import json
+import math
+import os
+from datetime import datetime, timezone
+from functools import lru_cache
+from pathlib import Path
+from uuid import NAMESPACE_URL, uuid5
+from typing import Literal
+
+from dotenv import load_dotenv
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from qdrant_client import QdrantClient, models
+
+from rag.contracts import Evidence, EvidenceResult, RetrievalRequest, RetrievalResult
+
+ROOT = Path(__file__).resolve().parents[1]
+MODEL = "BAAI/bge-small-en-v1.5"
+DIMENSIONS = 384
+INDEX_VERSION = "seed_v1_fastembed042_bge_small_en_v15"
+DEFAULT_COLLECTION = "soc_seed_bge_small_v1"
+
+
+class KnowledgeDocument(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    source_type: Literal["mitre"]
+    source_ref: str = Field(pattern=r"^T[0-9]{4}$")
+    source_url: str
+    text: str = Field(min_length=1, max_length=1000)
+    content_kind: Literal["project_authored_summary"]
+    reviewed_on: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+    @model_validator(mode="after")
+    def validate_source(self):
+        if self.source_url != f"https://attack.mitre.org/techniques/{self.source_ref}/":
+            raise ValueError("Seed source URL must match its MITRE technique")
+        return self
+
+
+def load_seed(path: Path = ROOT / "datasets/knowledge_seed.json") -> list[KnowledgeDocument]:
+    if path.stat().st_size > 100_000:
+        raise ValueError("Seed file exceeds 100 KB")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, list) or not 1 <= len(data) <= 100:
+        raise ValueError("Seed must contain 1 to 100 reviewed documents")
+    documents = [KnowledgeDocument.model_validate(item) for item in data]
+    refs = set()
+    for doc in documents:
+        if doc.source_ref in refs:
+            raise ValueError("Duplicate source ID in seed")
+        refs.add(doc.source_ref)
+    return documents
+
+
+class Embedder:
+    def __init__(self):
+        from fastembed import TextEmbedding
+        self.model = TextEmbedding(model_name=MODEL, cache_dir=str(ROOT / ".cache/embeddings"), threads=2)
+
+    def documents(self, texts):
+        return [v.tolist() for v in self.model.passage_embed(texts)]
+
+    def query(self, text):
+        return next(self.model.query_embed(text)).tolist()
+
+
+def validate_vector(vector):
+    if len(vector) != DIMENSIONS or not all(math.isfinite(v) for v in vector):
+        raise ValueError("Invalid embedding dimensions or non-finite values")
+    if not any(vector):
+        raise ValueError("Zero embedding is not valid")
+
+
+class VectorStore:
+    def __init__(self, client, embedder, collection=DEFAULT_COLLECTION, timeout=5):
+        self.client, self.embedder = client, embedder
+        self.collection, self.timeout = collection, timeout
+
+    def check_collection(self):
+        params = self.client.get_collection(self.collection).config.params.vectors
+        if not isinstance(params, models.VectorParams) or params.size != DIMENSIONS or params.distance != models.Distance.COSINE:
+            raise ValueError("Collection configuration mismatch; use a new collection, do not delete team data")
+
+    def ingest(self, documents):
+        vectors = self.embedder.documents([doc.text for doc in documents])
+        if len(vectors) != len(documents):
+            raise ValueError("Embedding count mismatch")
+        points = []
+        for doc, vector in zip(documents, vectors):
+            validate_vector(vector)
+            point_id = str(uuid5(NAMESPACE_URL, f"{INDEX_VERSION}:{doc.source_url}"))
+            points.append(models.PointStruct(id=point_id, vector=vector, payload={
+                **doc.model_dump(), "evidence_id": point_id,
+                "content_sha256": hashlib.sha256(doc.text.encode()).hexdigest(),
+                "embedding_model": MODEL, "index_version": INDEX_VERSION,
+                "ingested_at": datetime.now(timezone.utc).isoformat(),
+            }))
+        if not self.client.collection_exists(self.collection):
+            self.client.create_collection(self.collection, vectors_config=models.VectorParams(
+                size=DIMENSIONS, distance=models.Distance.COSINE))
+        self.check_collection()
+        self.client.upsert(self.collection, points=points, wait=True)
+        return len(points)
+
+    def retrieve(self, request: RetrievalRequest) -> RetrievalResult:
+        self.check_collection()
+        vector = self.embedder.query(request.query)
+        validate_vector(vector)
+        hits = self.client.query_points(
+            self.collection, query=vector, limit=request.top_k,
+            query_filter=models.Filter(must=[models.FieldCondition(
+                key="index_version", match=models.MatchValue(value=INDEX_VERSION))]),
+            with_payload=True, timeout=self.timeout,
+        ).points
+        evidence = []
+        for hit in hits:
+            doc = KnowledgeDocument.model_validate({k: hit.payload[k] for k in KnowledgeDocument.model_fields})
+            if hashlib.sha256(doc.text.encode()).hexdigest() != hit.payload["content_sha256"]:
+                raise ValueError("Stored evidence content hash mismatch")
+            evidence.append(Evidence(
+                evidence_id=str(hit.id), source_type=doc.source_type,
+                source_ref=doc.source_ref, text_excerpt=doc.text,
+                # Cosine [-1,1] mapped to [0,1]; not a confidence probability.
+                score=max(0.0, min(1.0, (float(hit.score) + 1) / 2)),
+                retrieved_at=datetime.now(timezone.utc)))
+        return RetrievalResult(**request.model_dump(), result=EvidenceResult(evidence=evidence))
+
+
+@lru_cache(maxsize=1)
+def configured_store():
+    load_dotenv(ROOT / ".env")
+    timeout = int(os.getenv("RETRIEVAL_TIMEOUT_SECONDS", "5"))
+    if not 1 <= timeout <= 60:
+        raise ValueError("RETRIEVAL_TIMEOUT_SECONDS must be between 1 and 60")
+    # Separate collection leaves any existing shared collection untouched.
+    collection = os.getenv("QDRANT_VECTOR_COLLECTION", DEFAULT_COLLECTION)
+    client = QdrantClient(url=os.getenv("QDRANT_URL", "http://localhost:6333"), timeout=timeout)
+    return VectorStore(client, Embedder(), collection, timeout)

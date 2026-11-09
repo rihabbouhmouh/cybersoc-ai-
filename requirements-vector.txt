@@ -1,0 +1,3 @@
+-r requirements-rag.txt
+# CPU-only embedding baseline, isolated from the shared team requirements.
+fastembed==0.4.2

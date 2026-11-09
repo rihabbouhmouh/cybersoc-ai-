@@ -1,0 +1,62 @@
+[
+  {
+    "source_type": "mitre",
+    "source_ref": "T1110",
+    "source_url": "https://attack.mitre.org/techniques/T1110/",
+    "text": "Brute force: adversaries repeatedly guess passwords or test acquired credentials to access accounts. Repeated authentication failures can be associated with password guessing, password spraying, or credential stuffing.",
+    "content_kind": "project_authored_summary",
+    "reviewed_on": "2026-11-09"
+  },
+  {
+    "source_type": "mitre",
+    "source_ref": "T1566",
+    "source_url": "https://attack.mitre.org/techniques/T1566/",
+    "text": "Phishing: adversaries use deceptive electronic messages to obtain access. Emails may contain malicious links or attachments. Targeted spearphishing focuses on particular people or organizations.",
+    "content_kind": "project_authored_summary",
+    "reviewed_on": "2026-11-09"
+  },
+  {
+    "source_type": "mitre",
+    "source_ref": "T1078",
+    "source_url": "https://attack.mitre.org/techniques/T1078/",
+    "text": "Valid accounts: adversaries abuse existing account credentials to access systems, maintain persistence, or obtain privileges. Compromised accounts can provide access to remote services without deploying malware.",
+    "content_kind": "project_authored_summary",
+    "reviewed_on": "2026-11-09"
+  },
+  {
+    "source_type": "mitre", "source_ref": "T1059",
+    "source_url": "https://attack.mitre.org/techniques/T1059/",
+    "text": "Command and scripting interpreter: adversaries abuse shells and scripting languages to execute code or system commands. PowerShell, Windows command shell, Unix shell and Python are examples of interpreters that may be used for execution.",
+    "content_kind": "project_authored_summary", "reviewed_on": "2026-11-09"
+  },
+  {
+    "source_type": "mitre", "source_ref": "T1486",
+    "source_url": "https://attack.mitre.org/techniques/T1486/",
+    "text": "Data encrypted for impact: adversaries encrypt files, drives or virtual machines to make data unavailable. Ransomware may demand payment for decryption, while destructive encryption may permanently deny access to information.",
+    "content_kind": "project_authored_summary", "reviewed_on": "2026-11-09"
+  },
+  {
+    "source_type": "mitre", "source_ref": "T1046",
+    "source_url": "https://attack.mitre.org/techniques/T1046/",
+    "text": "Network service discovery: adversaries enumerate services exposed by other hosts or network devices. Port scans and vulnerability scans can identify reachable services and potential targets for exploitation.",
+    "content_kind": "project_authored_summary", "reviewed_on": "2026-11-09"
+  },
+  {
+    "source_type": "mitre", "source_ref": "T1053",
+    "source_url": "https://attack.mitre.org/techniques/T1053/",
+    "text": "Scheduled task or job: adversaries use scheduling utilities to arrange one-time or recurring execution. Cron jobs, Windows scheduled tasks and systemd timers can provide persistence, execution at startup, or execution under a different account.",
+    "content_kind": "project_authored_summary", "reviewed_on": "2026-11-09"
+  },
+  {
+    "source_type": "mitre", "source_ref": "T1003",
+    "source_url": "https://attack.mitre.org/techniques/T1003/",
+    "text": "OS credential dumping: adversaries extract password hashes or plaintext credentials from operating system memory, caches or credential stores. Targets include LSASS memory, the Security Account Manager database and Linux shadow password files. Obtained credentials may support lateral movement.",
+    "content_kind": "project_authored_summary", "reviewed_on": "2026-11-09"
+  },
+  {
+    "source_type": "mitre", "source_ref": "T1021",
+    "source_url": "https://attack.mitre.org/techniques/T1021/",
+    "text": "Remote services: adversaries connect to other systems through remote login services such as SSH, RDP, SMB or VNC. Valid credentials may let an attacker operate as the authenticated user and move laterally between hosts.",
+    "content_kind": "project_authored_summary", "reviewed_on": "2026-11-09"
+  }
+]
