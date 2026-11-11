@@ -31,7 +31,7 @@ def test_invalid_requests(changes):
         request(**changes)
 
 
-@pytest.mark.parametrize("mode", ["graph", "hybrid"])
+@pytest.mark.parametrize("mode", ["hybrid"])
 def test_unimplemented_modes_fail_explicitly(mode):
     with pytest.raises(NotImplementedError):
         retrieve(request(mode=mode))

@@ -1,0 +1,26 @@
+{
+  "fixture_version": "graph-demo-v1",
+  "terms": {
+    "T1110": ["brute force", "password guessing", "failed authentication", "unsuccessful password", "different passwords"],
+    "T1566": ["phishing", "malicious attachment", "dangerous attachment", "deceptive email"],
+    "T1078": ["valid accounts", "stolen account", "stolen credentials", "compromised account"],
+    "T1059": ["powershell", "bash", "scripting interpreter", "attacker commands"],
+    "T1486": ["ransomware", "unreadable", "data encrypted", "demanded money"],
+    "T1046": ["port scan", "tcp ports", "network service discovery"],
+    "T1053": ["cron", "scheduled task", "systemd timer"],
+    "T1003": ["lsass", "credential dumping", "password hashes"],
+    "T1021": ["rdp", "ssh", "remote services", "lateral movement"]
+  },
+  "incidents": [
+    {
+      "incident_id": "demo-inc-ssh", "alert_id": "demo-alert-ssh",
+      "source_ip": "203.0.113.10", "host_id": "demo-host-01", "user_id": "demo-user-01",
+      "cve_id": "CVE-2099-0001", "techniques": ["T1110", "T1021"]
+    },
+    {
+      "incident_id": "demo-inc-phishing", "alert_id": "demo-alert-phishing",
+      "source_ip": "203.0.113.20", "host_id": "demo-host-02", "user_id": "demo-user-02",
+      "cve_id": null, "techniques": ["T1566"]
+    }
+  ]
+}

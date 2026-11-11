@@ -92,7 +92,9 @@ def evaluate(mode="vector", k=3):
         "embedding_model": MODEL if mode == "vector" else None,
         "index_version": INDEX_VERSION if mode == "vector" else None,
         "python": platform.python_version(), "platform": platform.system(),
-        "packages": {name: version(name) for name in (("qdrant-client", "fastembed") if mode == "vector" else ("qdrant-client",))},
+        "graph_schema_version": "graph-v1" if mode == "graph" else None,
+        "graph_fixture_sha256": hashlib.sha256((ROOT / "datasets/graph_seed.json").read_bytes()).hexdigest() if mode == "graph" else None,
+        "packages": {name: version(name) for name in (("qdrant-client", "fastembed") if mode == "vector" else ("neo4j",) if mode == "graph" else ("qdrant-client",))},
         "warmup_ms": warmup_ms, "cases": rows,
         "summary": {
             "recall_at_k": sum(row["recall_at_k"] for row in rows) / len(rows),
@@ -103,4 +105,5 @@ def evaluate(mode="vector", k=3):
         "limitations": ["Project-authored development queries and relevance labels; not held out or independently adjudicated.",
                          "One measured pass per case; latency is descriptive, not a load benchmark.",
                          "No LLM answer generation, faithfulness or action correctness measured.",
-                         "Package/model identifier recorded; immutable model artifacts not yet frozen."]}
+                         "Package/model identifier recorded; immutable model artifacts not yet frozen.",
+                         "Graph mode uses manually curated term anchors; evaluation incident IDs have no seeded relationships."]}
