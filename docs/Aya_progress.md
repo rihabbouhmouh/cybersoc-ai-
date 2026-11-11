@@ -34,15 +34,33 @@
 - Read-only demo runner and generated Markdown baseline report tied to recorded
   artifacts; see Aya_integration_demo.md and Aya_student3_report.md. They explicitly
   separate Student 3's baseline from the incomplete end-to-end team platform.
+- An offline vector-score abstention calibration/validation experiment with split-
+  leakage guards. No runtime cutoff is installed; independent review and broader
+  testing remain pending. See Aya_abstention_study.md.
+- Offline candidate inspection/private staging with metadata-only defaults,
+  optional public-content retention, heuristic flags and unapproved review packets.
+  No automated promotion; see Aya_candidate_intake.md.
 
 ## Remaining Student 3 acceptance work
+
+Repeated JSON tool-boundary timing is now available, with first-call separation,
+explicit failure accounting and successful/all-outcome percentiles. It complements
+direct-service timings, without claiming concurrency or LLM performance. See Aya_tool_latency.md.
+Four-mode recorded timing comparison now validates sample accounting and rejects
+mixed metadata or stale percentile summaries; these remain local smoke results.
+
+The module now includes a Windows/Linux GitHub Actions workflow for offline
+tests and exported-schema drift checks. Its first hosted run must be verified
+after pushing; Student 1 should review it for the team pipeline. See Aya_ci_checks.md.
 
 1. Team review/freeze of request/result split, graph schema, tool error codes and
    mode mapping. Student 2 must integrate tools; Student 4 owns public HTTP APIs.
 2. Review/adopt the new optional filter/provenance contracts and integrate consumer
    models. Current metadata reports development review status, not independently
    validated quality/confidence. Broader source types and access policies remain.
-3. Extend the ingestion review/quarantine workflow and independent sign-off.
+3. Operationalize candidate review/quarantine and obtain independent sign-off.
+   Local inspection/staging now exists; retention/access policies and promotion
+   still require reviewed procedures. No CLI grants approval automatically.
    The baseline now has model artifact pins, corpus consistency checks and
    malicious-document tests; complete transitive/runtime/deployment locking is
    still pending. Hashes/URL validation alone do not prevent all poisoning.
@@ -53,8 +71,13 @@
    evidence faithfulness and robustness evaluation. No-RAG retrieval recall does
    not measure the LLM's ability to answer without evidence.
    Negative development cases now exist and show nonempty irrelevant context for
-   vector/hybrid. Calibrated abstention and independently reviewed model-answer
-   support evaluations remain pending; no threshold was fitted to these cases.
+   vector/hybrid. A separate development calibration/validation study now exists,
+   but no runtime rejection policy is enabled and independent model-answer support
+   review remains pending. Challenge cases were not reused as final test data.
+   Offline candidate-data checks now detect normalized overlap with all existing
+   development sets, flag token-similar queries and create an unapproved review
+   worksheet tied to input/manifest hashes. See Aya_evaluation_data_review.md.
+   This tooling supplies no independent labels or final-test approval.
 6. Deployment-level least privilege, resource limits and authorization with
    Students 1/4; audit/metrics and end-to-end incident integration with Student 2.
 7. Extend the baseline report/runbook/demo with independently reviewed final

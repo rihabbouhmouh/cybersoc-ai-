@@ -77,6 +77,11 @@ Contract proposal: [optional source filters and provenance](docs/Aya_filter_prov
 Evaluation: [negative/adversarial retrieval cases and grounding review](docs/Aya_robustness_grounding.md).
 Reproducibility: [pinned embedding artifacts and runtime](docs/Aya_embedding_lock.md).
 Operations: [Student 3 status checks and local tool telemetry](docs/Aya_tool_operations.md).
+Experiment: [vector abstention calibration/validation study](docs/Aya_abstention_study.md).
+Knowledge intake: [private candidate staging and review workflow](docs/Aya_candidate_intake.md).
+Automated checks: [Student 3 offline CI and schema drift checks](docs/Aya_ci_checks.md).
+Tool performance: [repeated retrieval boundary timing](docs/Aya_tool_latency.md).
+Evaluation data: [candidate checks and independent review](docs/Aya_evaluation_data_review.md).
 The role list above predates the supplied team agreement; confirm ownership with
 the team before changing shared modules.
 

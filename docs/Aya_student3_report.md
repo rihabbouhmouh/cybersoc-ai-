@@ -58,6 +58,24 @@ demo graph counts stayed unchanged. There was no LLM in this test, so prompt-
 injection/jailbreak success, actual secret leakage and action correctness are
 not measured. Count equality is not full graph attestation.
 
+## Offline abstention development study (not deployed)
+
+A separate study used 12 calibration and 12 validation queries, with six positives
+and six negatives per split. Both sets are project-authored development data,
+not independent final tests. Selection was fixed before validation was collected;
+gold source labels were not passed as retrieval filters.
+
+The chosen normalized vector cutoff was 0.87468295.
+Calibration balanced accuracy was 1.0000; validation balanced
+accuracy was 0.5833. Validation accepted 1 of
+6 answerable queries and 0 of 6
+unanswerable queries. Rejecting 5 answerable queries makes this candidate
+too restrictive. A tiny observed zero false-accept count is not a safety guarantee.
+
+The failure is retained and no runtime cutoff is enabled. This feature/threshold
+cannot be transferred to graph priorities or hybrid RRF. See
+[study protocol](Aya_abstention_study.md) and evaluation/results/abstention_development.json.
+
 ## Evidence support and faithfulness
 
 Citation diagnostics detect unknown IDs and fabricated quotes in an authored
@@ -76,7 +94,11 @@ for the smoke query and 0.0 for 9
 documents. This does not establish cross-platform bitwise determinism, independent
 model approval or a complete transitive/container lock.
 
-Review gates reject unreviewed corpus changes and stale index metadata. Queries
+Review gates reject unreviewed corpus changes and stale index metadata.
+Candidate intake now offers metadata-only private review packets and explicit
+public-content retention, with heuristic risk flags. It never auto-approves or
+promotes data; see [intake workflow](Aya_candidate_intake.md).
+Queries
 are fixed/parameterized; source filters precede top_k. Tool errors are sanitized;
 worker timeouts have platform startup/shutdown limitations. Retrieved text remains
 untrusted data. Local telemetry is opt-in, pseudonymized and best-effort, not

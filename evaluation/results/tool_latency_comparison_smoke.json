@@ -1,0 +1,77 @@
+{
+  "comparison_version": "1.0",
+  "settings": {
+    "report_version": "1.0",
+    "scope": "sequential_json_tool_development_latency",
+    "dataset_version": "retrieval-development-v1",
+    "dataset_sha256": "e83e65877b8137e78c2c8ccbe872a90b1a1aad6266b1a4dd6d6100b817847e97",
+    "review_manifest_sha256": "f9229de7eeeb9ebee68987f5b178f3e8ba319d42fc65020872c4adedf12b873f",
+    "case_ids": [
+      "dev-01",
+      "dev-02",
+      "dev-03"
+    ],
+    "rounds": 2,
+    "top_k": 3,
+    "deadline_seconds": 30,
+    "python": "3.11.17",
+    "platform": "Windows"
+  },
+  "input_file_sha256": {
+    "no_rag": "03740125fd17038c6bae7e5111a561c209844c6fc3ea2f7651e7e58201040f72",
+    "vector": "6b2f154d4137d8a229bb300923047ac370619ec5acc2e9b297d3eabffd775d99",
+    "graph": "44eb304d961ade15b51daad9d3ebe8c42f803670fa73382c372e0c7b0d8464ad",
+    "hybrid": "9dcf2ba0387b2d8f339608296c39aae030f7ba2f1afdfec3d68765744bfff9c7"
+  },
+  "modes": {
+    "no_rag": {
+      "first_call_success": true,
+      "first_call_ms": 1470.572500002163,
+      "attempts": 6,
+      "successes": 6,
+      "failures": 0,
+      "all_outcomes_p50_ms": 1445.894499998758,
+      "all_outcomes_p95_ms": 1691.215849998116,
+      "successful_p50_ms": 1445.894499998758,
+      "successful_p95_ms": 1691.215849998116
+    },
+    "vector": {
+      "first_call_success": true,
+      "first_call_ms": 10176.46220000097,
+      "attempts": 6,
+      "successes": 6,
+      "failures": 0,
+      "all_outcomes_p50_ms": 9957.537750000483,
+      "all_outcomes_p95_ms": 10092.35345000161,
+      "successful_p50_ms": 9957.537750000483,
+      "successful_p95_ms": 10092.35345000161
+    },
+    "graph": {
+      "first_call_success": true,
+      "first_call_ms": 4098.723200000677,
+      "attempts": 6,
+      "successes": 6,
+      "failures": 0,
+      "all_outcomes_p50_ms": 3453.1479999986914,
+      "all_outcomes_p95_ms": 3707.7518749983938,
+      "successful_p50_ms": 3453.1479999986914,
+      "successful_p95_ms": 3707.7518749983938
+    },
+    "hybrid": {
+      "first_call_success": true,
+      "first_call_ms": 12024.463599998853,
+      "attempts": 6,
+      "successes": 6,
+      "failures": 0,
+      "all_outcomes_p50_ms": 12066.997649999394,
+      "all_outcomes_p95_ms": 12559.10482499803,
+      "successful_p50_ms": 12066.997649999394,
+      "successful_p95_ms": 12559.10482499803
+    }
+  },
+  "limitations": [
+    "Recorded local development runs, not independent quality or throughput results.",
+    "Matching metadata does not establish identical hardware load, dependency versions or cache state.",
+    "No automatic fastest-mode recommendation; failures and first calls remain visible."
+  ]
+}

@@ -40,6 +40,36 @@ def build(directory=ROOT / "evaluation/results"):
     fingerprints = {mode: canonical_hash(report) for mode, report in reports.items()}
     negative_count = len({row["case_id"] for row in robustness["cases"] if row["kind"] == "unanswerable"})
     challenge_count = len({row["case_id"] for row in robustness["cases"]})
+    abstention_section = ""
+    study_path = directory / "abstention_development.json"
+    if study_path.exists():
+        study = json.loads(study_path.read_text(encoding="utf-8"))
+        if (study["review_manifest_sha256"] != manifest_digest(load_manifest()) or
+            study["embedding_lock_sha256"] != lock_digest()):
+            raise ValueError("Abstention report does not match the current corpus/model locks")
+        if study["runtime_policy_changed"] or study["deployment_approved"]:
+            raise ValueError("Abstention report is not the unapproved offline study expected here")
+        cal = study["experimental_selection"]["metrics"]
+        val = study["validation_metrics"]
+        abstention_section = f"""## Offline abstention development study (not deployed)
+
+A separate study used 12 calibration and 12 validation queries, with six positives
+and six negatives per split. Both sets are project-authored development data,
+not independent final tests. Selection was fixed before validation was collected;
+gold source labels were not passed as retrieval filters.
+
+The chosen normalized vector cutoff was {study['experimental_selection']['threshold']:.8f}.
+Calibration balanced accuracy was {cal['balanced_accuracy']:.4f}; validation balanced
+accuracy was {val['balanced_accuracy']:.4f}. Validation accepted {val['tp']} of
+{val['tp'] + val['fn']} answerable queries and {val['fp']} of {val['fp'] + val['tn']}
+unanswerable queries. Rejecting {val['fn']} answerable queries makes this candidate
+too restrictive. A tiny observed zero false-accept count is not a safety guarantee.
+
+The failure is retained and no runtime cutoff is enabled. This feature/threshold
+cannot be transferred to graph priorities or hybrid RRF. See
+[study protocol](Aya_abstention_study.md) and evaluation/results/abstention_development.json.
+
+"""
     return f"""# Aya — Student 3 retrieval, graph and threat-intelligence baseline report
 
 ## Scope and implementation
@@ -94,7 +124,7 @@ demo graph counts stayed unchanged. There was no LLM in this test, so prompt-
 injection/jailbreak success, actual secret leakage and action correctness are
 not measured. Count equality is not full graph attestation.
 
-## Evidence support and faithfulness
+{abstention_section}## Evidence support and faithfulness
 
 Citation diagnostics detect unknown IDs and fabricated quotes in an authored
 five-claim fixture. A contradictory claim with a real quote intentionally passes
@@ -112,7 +142,11 @@ for the smoke query and {integrity['document_vector_max_abs_difference']} for {i
 documents. This does not establish cross-platform bitwise determinism, independent
 model approval or a complete transitive/container lock.
 
-Review gates reject unreviewed corpus changes and stale index metadata. Queries
+Review gates reject unreviewed corpus changes and stale index metadata.
+Candidate intake now offers metadata-only private review packets and explicit
+public-content retention, with heuristic risk flags. It never auto-approves or
+promotes data; see [intake workflow](Aya_candidate_intake.md).
+Queries
 are fixed/parameterized; source filters precede top_k. Tool errors are sanitized;
 worker timeouts have platform startup/shutdown limitations. Retrieved text remains
 untrusted data. Local telemetry is opt-in, pseudonymized and best-effort, not

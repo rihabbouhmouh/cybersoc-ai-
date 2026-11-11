@@ -1,0 +1,11 @@
+{
+  "scope": "Public baseline metadata-only staging smoke; no new approval or active corpus change",
+  "record_count": 9,
+  "baseline_record_matches": 9,
+  "classification": "known_records",
+  "packet_consistent": true,
+  "content_retained": false,
+  "approval_granted": false,
+  "active_corpus_changed": false,
+  "idempotent_repeat": true
+}
