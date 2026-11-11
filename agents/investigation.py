@@ -13,7 +13,7 @@ RESULT_ADAPTER = TypeAdapter(ToolResult)
 
 
 def investigation_agent(state: IncidentState) -> dict:
-    """Investigate an incident through the validated RAG tool."""
+    """Investigate an incident with bounded RAG retries."""
 
     incident_id = state.get("incident_id") or "unknown"
     correlation_id = state.get("correlation_id") or str(uuid4())
@@ -26,6 +26,7 @@ def investigation_agent(state: IncidentState) -> dict:
         alert.get("summary", "")
     )
 
+    # Build the retrieval request
     request = RetrievalRequest(
         correlation_id=correlation_id,
         request_id=str(uuid4()),
@@ -35,11 +36,25 @@ def investigation_agent(state: IncidentState) -> dict:
         top_k=5,
     )
 
-    # Call Student 3's validated tool wrapper
-    response_json = rag_tool(request.model_dump_json())
+    # Maximum 2 attempts: initial call + one retry
+    for attempt in range(2):
 
-    result = RESULT_ADAPTER.validate_json(response_json)
+        response_json = rag_tool(request.model_dump_json())
 
+        result = RESULT_ADAPTER.validate_json(response_json)
+
+        # Stop retrying if retrieval succeeds
+        if isinstance(result, RetrievalResult):
+            break
+
+        if not isinstance(result, ToolError):
+            raise TypeError("Unexpected retrieval result")
+
+        # Retry only temporary errors
+        if not result.error.retryable or attempt == 1:
+            break
+
+    # Handle retrieval failure
     if isinstance(result, ToolError):
         return {
             "correlation_id": correlation_id,
@@ -51,14 +66,13 @@ def investigation_agent(state: IncidentState) -> dict:
             "status": "investigation_failed",
         }
 
-    if not isinstance(result, RetrievalResult):
-        raise TypeError("Unexpected retrieval result")
-
+    # Collect evidence IDs
     evidence_ids = [
         evidence.evidence_id
         for evidence in result.result.evidence
     ]
 
+    # Build a basic investigation summary
     summary = (
         f"Investigation for {incident_id}. "
         f"Severity: {severity}. "
