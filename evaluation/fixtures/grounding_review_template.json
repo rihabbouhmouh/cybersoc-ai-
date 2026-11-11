@@ -1,0 +1,35 @@
+{
+  "submission_id": "authored-grounding-example-v1",
+  "assessments": [
+    {
+      "claim_id": "claim-1",
+      "assessor_id": null,
+      "assessment": null,
+      "rationale": null
+    },
+    {
+      "claim_id": "claim-2",
+      "assessor_id": null,
+      "assessment": null,
+      "rationale": null
+    },
+    {
+      "claim_id": "claim-3",
+      "assessor_id": null,
+      "assessment": null,
+      "rationale": null
+    },
+    {
+      "claim_id": "claim-4",
+      "assessor_id": null,
+      "assessment": null,
+      "rationale": null
+    },
+    {
+      "claim_id": "claim-5",
+      "assessor_id": null,
+      "assessment": null,
+      "rationale": null
+    }
+  ]
+}

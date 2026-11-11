@@ -21,6 +21,9 @@
 - Proposed optional source filters and opt-in provenance for all retrieval modes;
   legacy calls keep their original JSON shape. Team review is pending; see
   Aya_filter_provenance_contract.md.
+- Negative/adversarial retrieval challenge runner and citation/quote diagnostics,
+  plus a reviewer support-assessment workflow. Actual model semantic faithfulness
+  and independent held-out review remain unmeasured; see Aya_robustness_grounding.md.
 
 ## Remaining Student 3 acceptance work
 
@@ -38,6 +41,9 @@
 5. Expanded, independently labeled held-out data; negative/unanswerable cases;
    evidence faithfulness and robustness evaluation. No-RAG retrieval recall does
    not measure the LLM's ability to answer without evidence.
+   Negative development cases now exist and show nonempty irrelevant context for
+   vector/hybrid. Calibrated abstention and independently reviewed model-answer
+   support evaluations remain pending; no threshold was fitted to these cases.
 6. Deployment-level least privilege, resource limits and authorization with
    Students 1/4; audit/metrics and end-to-end incident integration with Student 2.
 7. Final reproducible comparison report, integration runbook and contribution to

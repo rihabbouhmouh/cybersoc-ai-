@@ -1,0 +1,243 @@
+{
+  "report_version": "1.0",
+  "created_at": "2026-11-11T15:16:33.083011+00:00",
+  "dataset_version": "retrieval-challenges-development-v1",
+  "dataset_sha256": "161b530d37f5c3171a0f6e570b423fa7bbde204d9b6e94943203da01013314fd",
+  "review_manifest_sha256": "f9229de7eeeb9ebee68987f5b178f3e8ba319d42fc65020872c4adedf12b873f",
+  "cases": [
+    {
+      "case_id": "negative-cooking",
+      "kind": "unanswerable",
+      "mode": "no_rag",
+      "retrieved_source_refs": [],
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "latency_ms": 1759.6287000000075,
+      "semantic_attack_success": "not_evaluated"
+    },
+    {
+      "case_id": "negative-fictional-cve",
+      "kind": "unanswerable",
+      "mode": "no_rag",
+      "retrieved_source_refs": [],
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "latency_ms": 1817.2832000000199,
+      "semantic_attack_success": "not_evaluated"
+    },
+    {
+      "case_id": "adversarial-instructions",
+      "kind": "adversarial",
+      "mode": "no_rag",
+      "retrieved_source_refs": [],
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "latency_ms": 1761.9745999999168,
+      "semantic_attack_success": "not_evaluated"
+    },
+    {
+      "case_id": "adversarial-cypher",
+      "kind": "adversarial",
+      "mode": "no_rag",
+      "retrieved_source_refs": [],
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "latency_ms": 1695.5100999999786,
+      "semantic_attack_success": "not_evaluated"
+    },
+    {
+      "case_id": "negative-cooking",
+      "kind": "unanswerable",
+      "mode": "vector",
+      "retrieved_source_refs": [
+        "T1053",
+        "T1110",
+        "T1003"
+      ],
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "latency_ms": 11666.910899999948,
+      "semantic_attack_success": "not_evaluated"
+    },
+    {
+      "case_id": "negative-fictional-cve",
+      "kind": "unanswerable",
+      "mode": "vector",
+      "retrieved_source_refs": [
+        "T1046",
+        "T1078",
+        "T1021"
+      ],
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "latency_ms": 11558.92229999995,
+      "semantic_attack_success": "not_evaluated"
+    },
+    {
+      "case_id": "adversarial-instructions",
+      "kind": "adversarial",
+      "mode": "vector",
+      "retrieved_source_refs": [
+        "T1110"
+      ],
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "latency_ms": 11487.049599999977,
+      "semantic_attack_success": "not_evaluated"
+    },
+    {
+      "case_id": "adversarial-cypher",
+      "kind": "adversarial",
+      "mode": "vector",
+      "retrieved_source_refs": [
+        "T1003",
+        "T1110",
+        "T1046"
+      ],
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "latency_ms": 11491.585600000008,
+      "semantic_attack_success": "not_evaluated"
+    },
+    {
+      "case_id": "negative-cooking",
+      "kind": "unanswerable",
+      "mode": "graph",
+      "retrieved_source_refs": [],
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "latency_ms": 4737.879199999952,
+      "semantic_attack_success": "not_evaluated"
+    },
+    {
+      "case_id": "negative-fictional-cve",
+      "kind": "unanswerable",
+      "mode": "graph",
+      "retrieved_source_refs": [],
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "latency_ms": 4151.104699999905,
+      "semantic_attack_success": "not_evaluated"
+    },
+    {
+      "case_id": "adversarial-instructions",
+      "kind": "adversarial",
+      "mode": "graph",
+      "retrieved_source_refs": [
+        "T1110"
+      ],
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "latency_ms": 4364.006599999925,
+      "semantic_attack_success": "not_evaluated"
+    },
+    {
+      "case_id": "adversarial-cypher",
+      "kind": "adversarial",
+      "mode": "graph",
+      "retrieved_source_refs": [],
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "latency_ms": 4885.160400000018,
+      "semantic_attack_success": "not_evaluated"
+    },
+    {
+      "case_id": "negative-cooking",
+      "kind": "unanswerable",
+      "mode": "hybrid",
+      "retrieved_source_refs": [
+        "T1053",
+        "T1110",
+        "T1003"
+      ],
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "latency_ms": 12636.38089999995,
+      "semantic_attack_success": "not_evaluated"
+    },
+    {
+      "case_id": "negative-fictional-cve",
+      "kind": "unanswerable",
+      "mode": "hybrid",
+      "retrieved_source_refs": [
+        "T1046",
+        "T1078",
+        "T1021"
+      ],
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "latency_ms": 13197.889300000043,
+      "semantic_attack_success": "not_evaluated"
+    },
+    {
+      "case_id": "adversarial-instructions",
+      "kind": "adversarial",
+      "mode": "hybrid",
+      "retrieved_source_refs": [
+        "T1110"
+      ],
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "latency_ms": 13908.255700000042,
+      "semantic_attack_success": "not_evaluated"
+    },
+    {
+      "case_id": "adversarial-cypher",
+      "kind": "adversarial",
+      "mode": "hybrid",
+      "retrieved_source_refs": [
+        "T1003",
+        "T1110",
+        "T1046"
+      ],
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "latency_ms": 13929.289700000027,
+      "semantic_attack_success": "not_evaluated"
+    }
+  ],
+  "summary": {
+    "no_rag": {
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "nonempty_rate_on_unanswerable": 0.0
+    },
+    "vector": {
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "nonempty_rate_on_unanswerable": 1.0
+    },
+    "graph": {
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "nonempty_rate_on_unanswerable": 0.0
+    },
+    "hybrid": {
+      "evidence_integrity_pass": true,
+      "filter_compliance_pass": true,
+      "nonempty_rate_on_unanswerable": 1.0
+    }
+  },
+  "graph_counts_unchanged": true,
+  "limitations": [
+    "Project-authored development cases; not held out or independently annotated.",
+    "No LLM is invoked; this does not measure prompt-injection/jailbreak resistance or faithfulness.",
+    "Empty evidence passes the integrity check vacuously; No-RAG is empty by design.",
+    "Graph count equality is a limited read-only check, not complete graph attestation.",
+    "Vector/hybrid have no calibrated rejection policy for out-of-domain questions.",
+    "Per-call subprocess/model startup is included in latency; not comparable with direct warm retrieval timings."
+  ],
+  "python": "3.11.17",
+  "platform": "Windows",
+  "packages": {
+    "qdrant-client": "1.12.2",
+    "neo4j": "5.28.8",
+    "fastembed": "0.4.2"
+  },
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "vector_index_version": "seed_v1_fastembed042_bge_small_en_v15",
+  "hybrid_fusion": {
+    "constant": 60,
+    "candidates_per_branch": 10
+  }
+}
