@@ -1,5 +1,6 @@
 
 from langgraph.graph import StateGraph, START, END
+from langgraph.checkpoint.memory import InMemorySaver
 
 from agents.state import IncidentState
 from agents.triage import triage_agent
@@ -25,7 +26,9 @@ def route_after_investigation(state: IncidentState) -> str:
     return "respond"
 
 
-def build_graph():
+def build_graph(checkpointer=None):
+    """Build the CyberSOC AI LangGraph workflow."""
+
     workflow = StateGraph(IncidentState)
 
     workflow.add_node("triage", triage_agent)
@@ -54,4 +57,7 @@ def build_graph():
 
     workflow.add_edge("response", END)
 
-    return workflow.compile()
+    if checkpointer is None:
+        checkpointer = InMemorySaver()
+
+    return workflow.compile(checkpointer=checkpointer)

@@ -8,7 +8,7 @@ def test_high_severity_workflow():
     result = graph.invoke({
         "incident_id": "INC-001",
         "alert": {"severity": "high"}
-    })
+    }, config={"configurable": {"thread_id": "INC-001"}})
 
     assert result["severity"] == "high"
     assert result["status"] == "response_proposed"
@@ -22,7 +22,7 @@ def test_low_severity_workflow():
     result = graph.invoke({
         "incident_id": "INC-002",
         "alert": {"severity": "low"}
-    })
+    }, config={"configurable": {"thread_id": "INC-002"}})
 
     assert result["severity"] == "low"
     assert result["status"] == "triaged"
@@ -73,7 +73,7 @@ def test_retrieval_failure_stops_response(monkeypatch):
             "title": "SSH Brute Force",
             "severity": "high",
         },
-    })
+    }, config={"configurable": {"thread_id": "INC-003"}})
 
     assert result["status"] == "investigation_failed"
     assert "RETRIEVAL_TIMEOUT" in result["errors"]
@@ -123,7 +123,7 @@ def test_retrieval_retry_succeeds(monkeypatch):
             "title": "SSH Brute Force",
             "severity": "high",
         },
-    })
+    }, config={"configurable": {"thread_id": "INC-004"}})
 
     assert len(calls) == 2
     assert result["status"] == "response_proposed"
@@ -170,7 +170,7 @@ def test_human_escalation_after_retry_failure(monkeypatch):
             "title": "SSH Brute Force",
             "severity": "high",
         },
-    })
+    }, config={"configurable": {"thread_id": "INC-005"}})
 
     assert len(calls) == 2
     assert result["retry_count"] == 1
@@ -220,7 +220,7 @@ def test_non_retryable_error_escalates_immediately(monkeypatch):
             "title": "Suspicious Authentication",
             "severity": "high",
         },
-    })
+    }, config={"configurable": {"thread_id": "INC-006"}})
 
     assert len(calls) == 1
     assert result["retry_count"] == 0
@@ -228,3 +228,33 @@ def test_non_retryable_error_escalates_immediately(monkeypatch):
     assert "INVALID_TOOL_MODE" in result["errors"]
     assert result["status"] == "investigation_failed"
     assert "recommended_actions" not in result
+
+
+def test_checkpoint_saves_incident_state():
+    from agents.graph import build_graph
+
+    graph = build_graph()
+
+    config = {
+        "configurable": {
+            "thread_id": "test-checkpoint-007"
+        }
+    }
+
+    graph.invoke(
+        {
+            "incident_id": "INC-007",
+            "alert": {
+                "title": "Low severity security alert",
+                "severity": "low",
+            },
+        },
+        config=config,
+    )
+
+    snapshot = graph.get_state(config)
+
+    assert snapshot.values["incident_id"] == "INC-007"
+    assert snapshot.values["severity"] == "low"
+    assert snapshot.values["status"] == "triaged"
+    assert snapshot.config is not None
