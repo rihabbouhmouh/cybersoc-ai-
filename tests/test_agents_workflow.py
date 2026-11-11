@@ -128,3 +128,103 @@ def test_retrieval_retry_succeeds(monkeypatch):
     assert len(calls) == 2
     assert result["status"] == "response_proposed"
     assert result["evidence_ids"] == []
+
+
+def test_human_escalation_after_retry_failure(monkeypatch):
+    from rag.contracts import RetrievalRequest
+    from rag.tool_contracts import (
+        ToolError,
+        ToolErrorBody,
+        ToolErrorDetails,
+    )
+
+    calls = []
+
+    def fake_rag_tool(request_json):
+        request = RetrievalRequest.model_validate_json(request_json)
+        calls.append(request.request_id)
+
+        return ToolError(
+            correlation_id=request.correlation_id,
+            error=ToolErrorBody(
+                code="RETRIEVAL_TIMEOUT",
+                message="Retrieval deadline exceeded",
+                retryable=True,
+                details=ToolErrorDetails(
+                    request_id=request.request_id,
+                    incident_id=request.incident_id,
+                ),
+            ),
+        ).model_dump_json()
+
+    monkeypatch.setattr(
+        "agents.investigation.rag_tool",
+        fake_rag_tool,
+    )
+
+    graph = build_graph()
+
+    result = graph.invoke({
+        "incident_id": "INC-005",
+        "alert": {
+            "title": "SSH Brute Force",
+            "severity": "high",
+        },
+    })
+
+    assert len(calls) == 2
+    assert result["retry_count"] == 1
+    assert result["requires_human_review"] is True
+    assert "RETRIEVAL_TIMEOUT" in result["escalation_reason"]
+    assert result["status"] == "investigation_failed"
+    assert "recommended_actions" not in result
+
+
+def test_non_retryable_error_escalates_immediately(monkeypatch):
+    from rag.contracts import RetrievalRequest
+    from rag.tool_contracts import (
+        ToolError,
+        ToolErrorBody,
+        ToolErrorDetails,
+    )
+
+    calls = []
+
+    def fake_rag_tool(request_json):
+        request = RetrievalRequest.model_validate_json(request_json)
+        calls.append(request.request_id)
+
+        return ToolError(
+            correlation_id=request.correlation_id,
+            error=ToolErrorBody(
+                code="INVALID_TOOL_MODE",
+                message="Unsupported retrieval mode",
+                retryable=False,
+                details=ToolErrorDetails(
+                    request_id=request.request_id,
+                    incident_id=request.incident_id,
+                ),
+            ),
+        ).model_dump_json()
+
+    monkeypatch.setattr(
+        "agents.investigation.rag_tool",
+        fake_rag_tool,
+    )
+
+    graph = build_graph()
+
+    result = graph.invoke({
+        "incident_id": "INC-006",
+        "alert": {
+            "title": "Suspicious Authentication",
+            "severity": "high",
+        },
+    })
+
+    assert len(calls) == 1
+    assert result["retry_count"] == 0
+    assert result["requires_human_review"] is True
+    assert "INVALID_TOOL_MODE" in result["errors"]
+    assert result["status"] == "investigation_failed"
+    assert "recommended_actions" not in result

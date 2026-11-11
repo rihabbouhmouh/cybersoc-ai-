@@ -1,3 +1,4 @@
+
 from typing import TypedDict, Literal
 
 
@@ -6,31 +7,36 @@ Severity = Literal[
     "low",
     "medium",
     "high",
-    "critical"
+    "critical",
 ]
 
 
 class IncidentState(TypedDict, total=False):
 
-    # Identification de l'incident
+    # Incident identification
     incident_id: str
     investigation_id: str
     correlation_id: str
 
-    # Informations de l'alerte
+    # Alert information
     alert: dict
 
-    # Résultat du Triage Agent
+    # Triage Agent results
     severity: Severity
     classification: str
 
-    # Résultat de l'Investigation Agent
+    # Investigation Agent results
     evidence_ids: list[str]
     investigation_summary: str
 
-    # Résultat du Response Agent
+    # Response Agent results
     recommended_actions: list[dict]
 
-    # Suivi du workflow
+    # Human escalation
+    requires_human_review: bool
+    escalation_reason: str
+    retry_count: int
+
+    # Workflow tracking
     status: str
     errors: list[str]
