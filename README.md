@@ -67,6 +67,7 @@ Hybrid retrieval: [rank fusion, failure behavior and comparison](docs/Aya_hybrid
 Student 3 handoff: [RAG/KG tool contracts](docs/Aya_tools_handoff.md) and
 [progress and remaining work](docs/Aya_progress.md).
 Ingestion safety: [review manifest and index consistency](docs/Aya_ingestion_review.md).
+Threat intelligence: [offline/live CVE enrichment tool](docs/Aya_threat_intelligence.md).
 The role list above predates the supplied team agreement; confirm ownership with
 the team before changing shared modules.
 

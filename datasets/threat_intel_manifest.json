@@ -1,0 +1,6 @@
+{
+  "schema_version": "1.0",
+  "fixture_version": "ti-development-v1",
+  "review_scope": "source-checked project-authored summaries; not live records or independent approval",
+  "fixture_sha256": "175a2f94b848814ab922f847c03ad52b46163447bcab16fa7f3de9ea8e601309"
+}

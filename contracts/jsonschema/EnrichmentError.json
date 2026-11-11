@@ -1,0 +1,125 @@
+{
+  "$defs": {
+    "IntelErrorBody": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "INVALID_ENRICHMENT_REQUEST",
+            "TI_OFFLINE_MISS",
+            "TI_DISABLED",
+            "TI_NOT_FOUND",
+            "TI_RATE_LIMITED",
+            "TI_UNAVAILABLE",
+            "TI_VALIDATION_FAILED",
+            "TI_TIMEOUT",
+            "TI_INTERNAL_ERROR"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        },
+        "details": {
+          "$ref": "#/$defs/IntelErrorDetails"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable",
+        "details"
+      ],
+      "title": "IntelErrorBody",
+      "type": "object"
+    },
+    "IntelErrorDetails": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Request Id"
+        },
+        "incident_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Incident Id"
+        },
+        "retry_after_seconds": {
+          "anyOf": [
+            {
+              "maximum": 86400,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retry After Seconds"
+        }
+      },
+      "title": "IntelErrorDetails",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "correlation_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Correlation Id",
+      "type": "string"
+    },
+    "trace_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Trace Id"
+    },
+    "error": {
+      "$ref": "#/$defs/IntelErrorBody"
+    }
+  },
+  "required": [
+    "correlation_id",
+    "error"
+  ],
+  "title": "EnrichmentError",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

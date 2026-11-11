@@ -16,6 +16,8 @@
   ingestion. Runtime checks detect stale index metadata and altered source records;
   details in Aya_ingestion_review.md. Independent approval and full poisoning
   protection remain pending.
+- Proposed CVE enrichment tool with offline fixtures and an opt-in fixed live
+  provider, cache/cooldown controls and provenance; see Aya_threat_intelligence.md.
 
 ## Remaining Student 3 acceptance work
 
@@ -26,8 +28,9 @@
 3. A real ingestion review/quarantine workflow, dataset/index versioning, immutable
    model revisions, corpus-consistency checks and malicious-document tests. Hashes
    and URL validation alone are not protection against all poisoning.
-4. Vetted threat-intelligence enrichment/tool role with fixed providers, timeouts,
-   rate limits, cache/provenance and no arbitrary URLs. No live TI tool exists yet.
+4. Expand and evaluate the CVE enrichment baseline as needed. IP/domain reputation,
+   inventory-to-CVE matching and operational threat-intelligence quality testing
+   are not implemented. Review the new enrichment contracts before integration.
 5. Expanded, independently labeled held-out data; negative/unanswerable cases;
    evidence faithfulness and robustness evaluation. No-RAG retrieval recall does
    not measure the LLM's ability to answer without evidence.
