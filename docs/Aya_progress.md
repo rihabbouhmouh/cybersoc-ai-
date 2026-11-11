@@ -31,6 +31,9 @@
 - Opt-in, local privacy-conscious tool timing/outcome hooks and read-only module
   status checks; see Aya_tool_operations.md. Platform monitoring/immutable audit
   storage is not deployed by this module.
+- Read-only demo runner and generated Markdown baseline report tied to recorded
+  artifacts; see Aya_integration_demo.md and Aya_student3_report.md. They explicitly
+  separate Student 3's baseline from the incomplete end-to-end team platform.
 
 ## Remaining Student 3 acceptance work
 
@@ -54,8 +57,9 @@
    support evaluations remain pending; no threshold was fitted to these cases.
 6. Deployment-level least privilege, resource limits and authorization with
    Students 1/4; audit/metrics and end-to-end incident integration with Student 2.
-7. Final reproducible comparison report, integration runbook and contribution to
-   the team README/demo. Full SOC platform and response automation are team work.
+7. Extend the baseline report/runbook/demo with independently reviewed final
+   experiments and actual team integration. A repeatable Student 3 demo and
+   generated baseline report now exist; the final team report/video remain pending.
 
 Team integration is pending. Missing services must not be reported as implemented.
 Current examples allow integration testing independently, without taking ownership

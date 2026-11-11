@@ -58,7 +58,12 @@ FastAPI, React Dashboard, LLMOps and Integration
 
 ## Project Status
 
-Project initialization in progress.
+Student 3's retrieval/enrichment baseline is implemented and independently testable.
+Team integration for model serving, agents, incident APIs/UI and controlled response
+remains pending; this repository does not yet demonstrate the complete SOC flow.
+
+Start here for Student 3: [baseline report](docs/Aya_student3_report.md) and
+[repeatable demo/team handoff](docs/Aya_integration_demo.md).
 
 Student 3: see [environment setup and integration review notes](docs/Aya_stu3_setup.md).
 Vector retrieval: [ingestion, queries and smoke evaluation](docs/Aya_vector_rag.md).
