@@ -74,6 +74,10 @@ after pushing; Student 1 should review it for the team pipeline. See Aya_ci_chec
    vector/hybrid. A separate development calibration/validation study now exists,
    but no runtime rejection policy is enabled and independent model-answer support
    review remains pending. Challenge cases were not reused as final test data.
+   Offline candidate-data checks now detect normalized overlap with all existing
+   development sets, flag token-similar queries and create an unapproved review
+   worksheet tied to input/manifest hashes. See Aya_evaluation_data_review.md.
+   This tooling supplies no independent labels or final-test approval.
 6. Deployment-level least privilege, resource limits and authorization with
    Students 1/4; audit/metrics and end-to-end incident integration with Student 2.
 7. Extend the baseline report/runbook/demo with independently reviewed final
