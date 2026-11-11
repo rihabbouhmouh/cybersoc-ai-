@@ -8,8 +8,6 @@ from agents.response import response_agent
 
 
 def route_after_triage(state: IncidentState) -> str:
-    """Choose investigation path based on severity."""
-
     severity = state.get("severity", "informational")
 
     if severity in ("medium", "high", "critical"):
@@ -18,18 +16,24 @@ def route_after_triage(state: IncidentState) -> str:
     return "finish"
 
 
+def route_after_investigation(state: IncidentState) -> str:
+    """Stop response proposals when investigation fails."""
+
+    if state.get("status") == "investigation_failed":
+        return "stop"
+
+    return "respond"
+
+
 def build_graph():
     workflow = StateGraph(IncidentState)
 
-    # Register the three agents
     workflow.add_node("triage", triage_agent)
     workflow.add_node("investigation", investigation_agent)
     workflow.add_node("response", response_agent)
 
-    # Start with triage
     workflow.add_edge(START, "triage")
 
-    # Conditional routing
     workflow.add_conditional_edges(
         "triage",
         route_after_triage,
@@ -39,10 +43,15 @@ def build_graph():
         },
     )
 
-    # Continue from investigation to response
-    workflow.add_edge("investigation", "response")
+    workflow.add_conditional_edges(
+        "investigation",
+        route_after_investigation,
+        {
+            "respond": "response",
+            "stop": END,
+        },
+    )
 
-    # Finish after generating recommendations
     workflow.add_edge("response", END)
 
     return workflow.compile()

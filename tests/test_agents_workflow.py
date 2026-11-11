@@ -28,3 +28,53 @@ def test_low_severity_workflow():
     assert result["status"] == "triaged"
     assert "investigation_summary" not in result
     assert "recommended_actions" not in result
+
+def test_retrieval_failure_stops_response(monkeypatch):
+    from rag.tool_contracts import (
+        ToolError,
+        ToolErrorBody,
+        ToolErrorDetails,
+    )
+
+    def fake_rag_tool(request_json):
+        from rag.contracts import RetrievalRequest
+
+        request = RetrievalRequest.model_validate_json(
+            request_json
+        )
+
+        error = ToolError(
+            correlation_id=request.correlation_id,
+            trace_id=request.trace_id,
+            error=ToolErrorBody(
+                code="RETRIEVAL_TIMEOUT",
+                message="Retrieval deadline exceeded",
+                retryable=True,
+                details=ToolErrorDetails(
+                    request_id=request.request_id,
+                    incident_id=request.incident_id,
+                ),
+            ),
+        )
+
+        return error.model_dump_json()
+
+    monkeypatch.setattr(
+        "agents.investigation.rag_tool",
+        fake_rag_tool
+    )
+
+    graph = build_graph()
+
+    result = graph.invoke({
+        "incident_id": "INC-003",
+        "correlation_id": "corr-003",
+        "alert": {
+            "title": "SSH Brute Force",
+            "severity": "high",
+        },
+    })
+
+    assert result["status"] == "investigation_failed"
+    assert "RETRIEVAL_TIMEOUT" in result["errors"]
+    assert "recommended_actions" not in result
