@@ -1,0 +1,103 @@
+{
+  "report_version": "1.0",
+  "created_at": "2026-11-11T21:26:11.851945+00:00",
+  "scope": "sequential_json_tool_development_latency",
+  "mode": "hybrid",
+  "python": "3.11.17",
+  "platform": "Windows",
+  "dataset_version": "retrieval-development-v1",
+  "dataset_sha256": "e83e65877b8137e78c2c8ccbe872a90b1a1aad6266b1a4dd6d6100b817847e97",
+  "review_manifest_sha256": "f9229de7eeeb9ebee68987f5b178f3e8ba319d42fc65020872c4adedf12b873f",
+  "embedding_lock_sha256": "a854bc4c1eba338cea810449ad740602af273be958cc458b34908396bc0fb498",
+  "case_ids": [
+    "dev-01",
+    "dev-02",
+    "dev-03"
+  ],
+  "rounds": 2,
+  "top_k": 3,
+  "deadline_seconds": 30,
+  "first_call": {
+    "phase": "first_call",
+    "round": 0,
+    "case_id": "dev-01",
+    "latency_ms": 12024.463599998853,
+    "success": true,
+    "error_code": null,
+    "evidence_count": 3
+  },
+  "samples": [
+    {
+      "phase": "measured",
+      "round": 1,
+      "case_id": "dev-01",
+      "latency_ms": 12022.933100000955,
+      "success": true,
+      "error_code": null,
+      "evidence_count": 3
+    },
+    {
+      "phase": "measured",
+      "round": 1,
+      "case_id": "dev-02",
+      "latency_ms": 12027.601500001765,
+      "success": true,
+      "error_code": null,
+      "evidence_count": 3
+    },
+    {
+      "phase": "measured",
+      "round": 1,
+      "case_id": "dev-03",
+      "latency_ms": 12708.121099996788,
+      "success": true,
+      "error_code": null,
+      "evidence_count": 3
+    },
+    {
+      "phase": "measured",
+      "round": 2,
+      "case_id": "dev-01",
+      "latency_ms": 12106.393799997022,
+      "success": true,
+      "error_code": null,
+      "evidence_count": 3
+    },
+    {
+      "phase": "measured",
+      "round": 2,
+      "case_id": "dev-02",
+      "latency_ms": 11955.602500001987,
+      "success": true,
+      "error_code": null,
+      "evidence_count": 3
+    },
+    {
+      "phase": "measured",
+      "round": 2,
+      "case_id": "dev-03",
+      "latency_ms": 12112.056000001758,
+      "success": true,
+      "error_code": null,
+      "evidence_count": 3
+    }
+  ],
+  "summary": {
+    "attempts": 6,
+    "successes": 6,
+    "failures": 0,
+    "all_outcomes_p50_ms": 12066.997649999394,
+    "all_outcomes_p95_ms": 12559.10482499803,
+    "successful_p50_ms": 12066.997649999394,
+    "successful_p95_ms": 12559.10482499803
+  },
+  "limitations": [
+    "Project-authored development cases; not held out or a quality benchmark.",
+    "Sequential calls in fixed case order; no concurrency or throughput measurement.",
+    "Every call starts a worker: OS/model file caches may warm, but model memory is not shared between calls.",
+    "Timing includes worker startup, validation and backend work; it is not model TTFT.",
+    "First call excluded from measured percentiles and reported separately, including failure.",
+    "Small sample percentiles are descriptive; errors are counted, never treated as successful empty retrieval.",
+    "A worker deadline does not guarantee a hard wall-clock bound on OS process creation or cleanup."
+  ]
+}

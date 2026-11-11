@@ -46,6 +46,8 @@
 Repeated JSON tool-boundary timing is now available, with first-call separation,
 explicit failure accounting and successful/all-outcome percentiles. It complements
 direct-service timings, without claiming concurrency or LLM performance. See Aya_tool_latency.md.
+Four-mode recorded timing comparison now validates sample accounting and rejects
+mixed metadata or stale percentile summaries; these remain local smoke results.
 
 The module now includes a Windows/Linux GitHub Actions workflow for offline
 tests and exported-schema drift checks. Its first hosted run must be verified
