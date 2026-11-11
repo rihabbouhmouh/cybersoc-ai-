@@ -43,6 +43,10 @@
 
 ## Remaining Student 3 acceptance work
 
+Repeated JSON tool-boundary timing is now available, with first-call separation,
+explicit failure accounting and successful/all-outcome percentiles. It complements
+direct-service timings, without claiming concurrency or LLM performance. See Aya_tool_latency.md.
+
 The module now includes a Windows/Linux GitHub Actions workflow for offline
 tests and exported-schema drift checks. Its first hosted run must be verified
 after pushing; Student 1 should review it for the team pipeline. See Aya_ci_checks.md.

@@ -80,6 +80,7 @@ Operations: [Student 3 status checks and local tool telemetry](docs/Aya_tool_ope
 Experiment: [vector abstention calibration/validation study](docs/Aya_abstention_study.md).
 Knowledge intake: [private candidate staging and review workflow](docs/Aya_candidate_intake.md).
 Automated checks: [Student 3 offline CI and schema drift checks](docs/Aya_ci_checks.md).
+Tool performance: [repeated retrieval boundary timing](docs/Aya_tool_latency.md).
 The role list above predates the supplied team agreement; confirm ownership with
 the team before changing shared modules.
 
