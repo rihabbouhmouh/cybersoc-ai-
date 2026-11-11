@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from qdrant_client import QdrantClient, models
 
 from rag.contracts import Evidence, EvidenceResult, RetrievalRequest, RetrievalResult
+from rag.manifest import verify_documents, verify_document, manifest_digest
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = "BAAI/bge-small-en-v1.5"
@@ -50,6 +51,7 @@ def load_seed(path: Path = ROOT / "datasets/knowledge_seed.json") -> list[Knowle
         if doc.source_ref in refs:
             raise ValueError("Duplicate source ID in seed")
         refs.add(doc.source_ref)
+    verify_documents(documents)
     return documents
 
 
@@ -83,6 +85,7 @@ class VectorStore:
             raise ValueError("Collection configuration mismatch; use a new collection, do not delete team data")
 
     def ingest(self, documents):
+        manifest = verify_documents(documents)
         vectors = self.embedder.documents([doc.text for doc in documents])
         if len(vectors) != len(documents):
             raise ValueError("Embedding count mismatch")
@@ -94,6 +97,7 @@ class VectorStore:
                 **doc.model_dump(), "evidence_id": point_id,
                 "content_sha256": hashlib.sha256(doc.text.encode()).hexdigest(),
                 "embedding_model": MODEL, "index_version": INDEX_VERSION,
+                "manifest_sha256": manifest_digest(manifest), "corpus_version": manifest.corpus_version,
                 "ingested_at": datetime.now(timezone.utc).isoformat(),
             }))
         if not self.client.collection_exists(self.collection):
@@ -103,8 +107,37 @@ class VectorStore:
         self.client.upsert(self.collection, points=points, wait=True)
         return len(points)
 
+    def validate_payload(self, point_id, payload, manifest):
+        doc = KnowledgeDocument.model_validate({k: payload[k] for k in KnowledgeDocument.model_fields})
+        if hashlib.sha256(doc.text.encode()).hexdigest() != payload["content_sha256"]:
+            raise ValueError("Stored evidence content hash mismatch")
+        verify_document(doc, manifest)
+        expected_id = str(uuid5(NAMESPACE_URL, f"{INDEX_VERSION}:{doc.source_url}"))
+        if str(point_id) != expected_id or payload.get("evidence_id") != expected_id:
+            raise ValueError("Stored evidence identity mismatch")
+        if (payload.get("manifest_sha256"), payload.get("corpus_version"),
+            payload.get("embedding_model"), payload.get("index_version")) != (
+                manifest_digest(manifest), manifest.corpus_version, MODEL, INDEX_VERSION):
+            raise ValueError("Vector index is stale or incompatible; re-ingest the reviewed corpus")
+        return doc
+
+    def validate_index(self, documents, manifest):
+        selection = models.Filter(must=[models.FieldCondition(
+            key="index_version", match=models.MatchValue(value=INDEX_VERSION))])
+        if self.client.count(self.collection, count_filter=selection, exact=True).count != len(documents):
+            raise ValueError("Vector index document set differs from reviewed corpus")
+        ids = [str(uuid5(NAMESPACE_URL, f"{INDEX_VERSION}:{doc.source_url}")) for doc in documents]
+        records = self.client.retrieve(self.collection, ids=ids, with_payload=True, with_vectors=False)
+        if len(records) != len(documents):
+            raise ValueError("Vector index is missing reviewed evidence")
+        for record in records:
+            self.validate_payload(record.id, record.payload, manifest)
+
     def retrieve(self, request: RetrievalRequest) -> RetrievalResult:
         self.check_collection()
+        documents = load_seed()
+        manifest = verify_documents(documents)
+        self.validate_index(documents, manifest)
         vector = self.embedder.query(request.query)
         validate_vector(vector)
         hits = self.client.query_points(
@@ -115,9 +148,7 @@ class VectorStore:
         ).points
         evidence = []
         for hit in hits:
-            doc = KnowledgeDocument.model_validate({k: hit.payload[k] for k in KnowledgeDocument.model_fields})
-            if hashlib.sha256(doc.text.encode()).hexdigest() != hit.payload["content_sha256"]:
-                raise ValueError("Stored evidence content hash mismatch")
+            doc = self.validate_payload(hit.id, hit.payload, manifest)
             evidence.append(Evidence(
                 evidence_id=str(hit.id), source_type=doc.source_type,
                 source_ref=doc.source_ref, text_excerpt=doc.text,

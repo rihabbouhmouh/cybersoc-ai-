@@ -12,6 +12,10 @@
   Recall@3/MRR@3 are 1.0; this is not a held-out quality claim.
 - Proposed read-only tool wrappers with validated JSON, sanitized errors and
   process deadlines; details in Aya_tools_handoff.md.
+- A pinned development manifest blocks unreviewed document/fixture changes before
+  ingestion. Runtime checks detect stale index metadata and altered source records;
+  details in Aya_ingestion_review.md. Independent approval and full poisoning
+  protection remain pending.
 
 ## Remaining Student 3 acceptance work
 

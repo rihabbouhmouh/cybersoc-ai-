@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from rag.contracts import Evidence, EvidenceResult, RetrievalRequest, RetrievalResult
 from rag.vector import ROOT, INDEX_VERSION, KnowledgeDocument, load_seed
+from rag.manifest import verify_documents, verify_document, verify_graph_fixture, manifest_digest
 
 NAMESPACE = "student3_graph_demo_v1"
 SCHEMA_VERSION = "graph-v1"
@@ -52,7 +53,8 @@ MERGE (a)-[:INDICATES]->(t)
 """
 MARKER = """
 MERGE (m:RetrievalMeta {namespace: $namespace, id: 'schema'})
-SET m.version = $version, m.corpus_sha256 = $corpus_hash, m.fixture_sha256 = $fixture_hash
+SET m.version = $version, m.corpus_sha256 = $corpus_hash, m.fixture_sha256 = $fixture_hash,
+    m.manifest_sha256 = $manifest_hash
 """
 SEARCH = """
 CALL () {
@@ -71,8 +73,11 @@ RETURN t AS technique, max(score) AS score
 ORDER BY score DESC, technique.id ASC
 LIMIT $top_k
 """
-READY = "MATCH (m:RetrievalMeta {namespace: $namespace, id: 'schema'}) RETURN m.version AS version"
-TERM_LIST = "MATCH (t:Term {namespace: $namespace}) RETURN t.id AS term ORDER BY term LIMIT 1001"
+READY = """MATCH (m:RetrievalMeta {namespace: $namespace, id: 'schema'})
+RETURN m.version AS version, m.manifest_sha256 AS manifest_sha256,
+       m.corpus_sha256 AS corpus_sha256, m.fixture_sha256 AS fixture_sha256"""
+TERM_LIST = """MATCH (term:Term {namespace: $namespace})-[:REFERS_TO]->(t:Technique {namespace: $namespace})
+RETURN term.id AS term, t.id AS technique ORDER BY term, technique LIMIT 1001"""
 STATS = """
 MATCH (n {namespace: $namespace})
 RETURN labels(n)[0] AS label, count(n) AS count ORDER BY label
@@ -119,6 +124,7 @@ def load_fixture():
     for terms in fixture.terms.values():
         if len(terms) > 30 or any(not re.fullmatch(r"[a-z0-9 ]{2,80}", term) for term in terms):
             raise ValueError("Invalid reviewed search term")
+    verify_graph_fixture(fixture)
     return fixture
 
 
@@ -139,6 +145,19 @@ class GraphStore:
 
     def ingest(self):
         documents, fixture = load_seed(), load_fixture()
+        manifest = verify_documents(documents)
+        existing = self._read(READY)
+        if existing:
+            marker = existing[0]
+            if marker.get("manifest_sha256") is not None:
+                if marker["manifest_sha256"] != manifest_digest(manifest):
+                    raise ValueError("Graph namespace belongs to a different manifest; use a new namespace")
+            else:
+                # One-time metadata upgrade for the exact already-ingested legacy fixtures.
+                legacy = (hashlib.sha256((ROOT / "datasets/knowledge_seed.json").read_bytes()).hexdigest(),
+                          hashlib.sha256((ROOT / "datasets/graph_seed.json").read_bytes()).hexdigest())
+                if (marker.get("corpus_sha256"), marker.get("fixture_sha256")) != legacy:
+                    raise ValueError("Legacy graph does not match reviewed fixtures; use a new namespace")
         rows = []
         for doc in documents:
             rows.append({**doc.model_dump(),
@@ -159,8 +178,8 @@ class GraphStore:
                     for ref, terms in fixture.terms.items() for term in terms]).consume()
                 tx.run(INCIDENTS, **params, rows=[item.model_dump() for item in fixture.incidents]).consume()
                 tx.run(MARKER, **params, version=SCHEMA_VERSION,
-                    corpus_hash=hashlib.sha256((ROOT / "datasets/knowledge_seed.json").read_bytes()).hexdigest(),
-                    fixture_hash=hashlib.sha256((ROOT / "datasets/graph_seed.json").read_bytes()).hexdigest()).consume()
+                    corpus_hash=manifest.corpus_sha256, fixture_hash=manifest.graph_fixture_sha256,
+                    manifest_hash=manifest_digest(manifest)).consume()
                 tx.commit()
         return self.stats()
 
@@ -172,9 +191,20 @@ class GraphStore:
         marker = self._read(READY)
         if not marker or marker[0]["version"] != SCHEMA_VERSION:
             raise RuntimeError("Graph namespace is not initialized; run graph-init")
-        terms = [row["term"] for row in self._read(TERM_LIST)]
-        if len(terms) > 1000:
+        manifest = verify_documents(load_seed())
+        fixture = load_fixture()
+        if (marker[0].get("manifest_sha256"), marker[0].get("corpus_sha256"),
+            marker[0].get("fixture_sha256")) != (manifest_digest(manifest), manifest.corpus_sha256,
+                                               manifest.graph_fixture_sha256):
+            raise ValueError("Graph index is stale; re-ingest the reviewed graph fixture")
+        term_rows = self._read(TERM_LIST)
+        if len(term_rows) > 1000:
             raise ValueError("Graph term limit exceeded")
+        expected = {(term, ref) for ref, terms in fixture.terms.items() for term in terms}
+        actual = {(row["term"], row["technique"]) for row in term_rows}
+        if actual != expected or len(term_rows) != len(expected):
+            raise ValueError("Graph lookup links differ from reviewed fixture")
+        terms = sorted({row["term"] for row in term_rows})
         ids, matched = anchors(request.query, terms)
         rows = self._read(SEARCH, technique_ids=ids, terms=matched,
                           incident_id=request.incident_id, top_k=request.top_k)
@@ -184,6 +214,9 @@ class GraphStore:
             doc = KnowledgeDocument.model_validate({key: props[key] for key in KnowledgeDocument.model_fields})
             if hashlib.sha256(doc.text.encode()).hexdigest() != props["content_sha256"]:
                 raise ValueError("Graph evidence content hash mismatch")
+            verify_document(doc, manifest)
+            if props["evidence_id"] != str(uuid5(NAMESPACE_URL, f"{INDEX_VERSION}:{doc.source_url}")):
+                raise ValueError("Graph evidence identity mismatch")
             evidence.append(Evidence(evidence_id=props["evidence_id"], source_type=doc.source_type,
                 source_ref=doc.source_ref, text_excerpt=doc.text, score=float(row["score"]),
                 retrieved_at=datetime.now(timezone.utc)))
@@ -202,7 +235,11 @@ def connect(write=False):
         raise ValueError("Retrieval timeout must be between 1 and 60 seconds")
     driver = GraphDatabase.driver(os.getenv("NEO4J_URI", "bolt://localhost:7687"), auth=(user, password),
         connection_timeout=timeout, connection_acquisition_timeout=timeout, max_transaction_retry_time=0)
-    return GraphStore(driver, database=os.getenv("NEO4J_DATABASE", "neo4j"), timeout=timeout)
+    namespace = os.getenv("NEO4J_RETRIEVAL_NAMESPACE", NAMESPACE)
+    if not re.fullmatch(r"student3_[a-z0-9_]{1,80}", namespace):
+        driver.close()
+        raise ValueError("Invalid development graph namespace")
+    return GraphStore(driver, database=os.getenv("NEO4J_DATABASE", "neo4j"), namespace=namespace, timeout=timeout)
 
 
 @lru_cache(maxsize=1)

@@ -15,6 +15,7 @@ from rag.contracts import RetrievalRequest
 from rag.service import retrieve
 from rag.vector import ROOT, MODEL, INDEX_VERSION, load_seed
 from rag.hybrid import RRF_CONSTANT, candidate_limit
+from rag.manifest import load_manifest, manifest_digest
 
 
 class Case(BaseModel):
@@ -90,6 +91,8 @@ def evaluate(mode="vector", k=3):
         "dataset_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         "corpus_sha256": hashlib.sha256((ROOT / "datasets/knowledge_seed.json").read_bytes()).hexdigest(),
         "corpus_documents": len(corpus), "mode": mode, "k": k,
+        "corpus_version": load_manifest().corpus_version,
+        "review_manifest_sha256": manifest_digest(load_manifest()),
         "embedding_model": MODEL if mode in ("vector", "hybrid") else None,
         "index_version": INDEX_VERSION if mode in ("vector", "hybrid") else None,
         "python": platform.python_version(), "platform": platform.system(),

@@ -1,5 +1,6 @@
 import hashlib
 import os
+from uuid import NAMESPACE_URL, uuid5
 
 import pytest
 from pydantic import ValidationError
@@ -7,6 +8,8 @@ from pydantic import ValidationError
 from knowledge_graph.store import GraphStore, IncidentFixture, SCHEMA_VERSION, anchors, load_fixture
 from rag.contracts import RetrievalRequest
 from rag.vector import load_seed
+from rag.vector import INDEX_VERSION
+from rag.manifest import load_manifest, manifest_digest
 
 
 def request(**changes):
@@ -37,12 +40,15 @@ class FakeStore(GraphStore):
         from knowledge_graph.store import READY, TERM_LIST, SEARCH
         self.calls.append((text, params))
         if text == READY:
-            return [{"version": SCHEMA_VERSION}] if self.initialized else []
+            manifest = load_manifest()
+            return [{"version": SCHEMA_VERSION, "manifest_sha256": manifest_digest(manifest),
+                     "corpus_sha256": manifest.corpus_sha256,
+                     "fixture_sha256": manifest.graph_fixture_sha256}] if self.initialized else []
         if text == TERM_LIST:
-            return [{"term": "password guessing"}]
+            return [{"term": term, "technique": ref} for ref, terms in load_fixture().terms.items() for term in terms]
         assert text == SEARCH
         doc = load_seed()[0]
-        return [{"technique": {**doc.model_dump(), "evidence_id": "ev-test",
+        return [{"technique": {**doc.model_dump(), "evidence_id": str(uuid5(NAMESPACE_URL, f"{INDEX_VERSION}:{doc.source_url}")),
                  "content_sha256": "bad" if self.tampered else hashlib.sha256(doc.text.encode()).hexdigest()}, "score": .8}]
 
 
@@ -67,6 +73,30 @@ def test_missing_graph_initialization_fails_explicitly():
 def test_tampered_graph_evidence_fails():
     with pytest.raises(ValueError, match="hash mismatch"):
         FakeStore(tampered=True).retrieve(request())
+
+
+def test_stale_graph_marker_fails():
+    from knowledge_graph.store import READY
+    class Stale(FakeStore):
+        def _read(self, text, **params):
+            result = super()._read(text, **params)
+            if text == READY:
+                result[0]["manifest_sha256"] = "stale"
+            return result
+    with pytest.raises(ValueError, match="stale"):
+        Stale().retrieve(request())
+
+
+def test_modified_graph_lookup_link_fails():
+    from knowledge_graph.store import TERM_LIST
+    class Changed(FakeStore):
+        def _read(self, text, **params):
+            result = super()._read(text, **params)
+            if text == TERM_LIST:
+                result[0]["technique"] = "T9999"
+            return result
+    with pytest.raises(ValueError, match="lookup links"):
+        Changed().retrieve(request())
 
 
 def test_graph_service_propagates_dependency_errors(monkeypatch):
