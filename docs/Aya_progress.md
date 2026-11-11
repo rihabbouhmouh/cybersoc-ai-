@@ -37,6 +37,9 @@
 - An offline vector-score abstention calibration/validation experiment with split-
   leakage guards. No runtime cutoff is installed; independent review and broader
   testing remain pending. See Aya_abstention_study.md.
+- Offline candidate inspection/private staging with metadata-only defaults,
+  optional public-content retention, heuristic flags and unapproved review packets.
+  No automated promotion; see Aya_candidate_intake.md.
 
 ## Remaining Student 3 acceptance work
 
@@ -45,7 +48,9 @@
 2. Review/adopt the new optional filter/provenance contracts and integrate consumer
    models. Current metadata reports development review status, not independently
    validated quality/confidence. Broader source types and access policies remain.
-3. Extend the ingestion review/quarantine workflow and independent sign-off.
+3. Operationalize candidate review/quarantine and obtain independent sign-off.
+   Local inspection/staging now exists; retention/access policies and promotion
+   still require reviewed procedures. No CLI grants approval automatically.
    The baseline now has model artifact pins, corpus consistency checks and
    malicious-document tests; complete transitive/runtime/deployment locking is
    still pending. Hashes/URL validation alone do not prevent all poisoning.

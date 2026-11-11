@@ -78,6 +78,7 @@ Evaluation: [negative/adversarial retrieval cases and grounding review](docs/Aya
 Reproducibility: [pinned embedding artifacts and runtime](docs/Aya_embedding_lock.md).
 Operations: [Student 3 status checks and local tool telemetry](docs/Aya_tool_operations.md).
 Experiment: [vector abstention calibration/validation study](docs/Aya_abstention_study.md).
+Knowledge intake: [private candidate staging and review workflow](docs/Aya_candidate_intake.md).
 The role list above predates the supplied team agreement; confirm ownership with
 the team before changing shared modules.
 

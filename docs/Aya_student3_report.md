@@ -94,7 +94,11 @@ for the smoke query and 0.0 for 9
 documents. This does not establish cross-platform bitwise determinism, independent
 model approval or a complete transitive/container lock.
 
-Review gates reject unreviewed corpus changes and stale index metadata. Queries
+Review gates reject unreviewed corpus changes and stale index metadata.
+Candidate intake now offers metadata-only private review packets and explicit
+public-content retention, with heuristic risk flags. It never auto-approves or
+promotes data; see [intake workflow](Aya_candidate_intake.md).
+Queries
 are fixed/parameterized; source filters precede top_k. Tool errors are sanitized;
 worker timeouts have platform startup/shutdown limitations. Retrieved text remains
 untrusted data. Local telemetry is opt-in, pseudonymized and best-effort, not
