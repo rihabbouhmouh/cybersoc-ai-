@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "correlation_id": "corr-tool-example",
+  "error": {
+    "code": "RETRIEVAL_TIMEOUT",
+    "message": "Retrieval deadline exceeded",
+    "details": {
+      "request_id": "ret-tool-example",
+      "incident_id": "inc-tool-example"
+    },
+    "retryable": true
+  }
+}

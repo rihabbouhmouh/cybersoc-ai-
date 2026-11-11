@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0",
+  "correlation_id": "corr-tool-example",
+  "request_id": "ret-tool-example",
+  "incident_id": "inc-tool-example",
+  "query": "Repeated failed authentication and password guessing",
+  "mode": "no_rag",
+  "top_k": 3
+}

@@ -1,0 +1,37 @@
+# Student 3 progress and remaining work
+
+## Working baselines
+
+- Python virtual environment and isolated requirements; private .env ignored.
+- Local Qdrant and Neo4j services with separate development data.
+- No-RAG, Vector-RAG, Graph-RAG and Hybrid-RAG behind one typed interface.
+- Nine MITRE-linked authored summaries, synthetic incident graph and stable IDs.
+- Schema/source checks, content hashes, bounded top_k and database timeouts.
+- Rank fusion without averaging incompatible scores; explicit dependency failures.
+- Twelve development queries and saved mode comparisons. Hybrid development
+  Recall@3/MRR@3 are 1.0; this is not a held-out quality claim.
+- Proposed read-only tool wrappers with validated JSON, sanitized errors and
+  process deadlines; details in Aya_tools_handoff.md.
+
+## Remaining Student 3 acceptance work
+
+1. Team review/freeze of request/result split, graph schema, tool error codes and
+   mode mapping. Student 2 must integrate tools; Student 4 owns public HTTP APIs.
+2. Retrieval filters and additional provenance/quality metadata. These likely need
+   optional contract fields and updated schemas/examples/tests in a reviewed PR.
+3. A real ingestion review/quarantine workflow, dataset/index versioning, immutable
+   model revisions, corpus-consistency checks and malicious-document tests. Hashes
+   and URL validation alone are not protection against all poisoning.
+4. Vetted threat-intelligence enrichment/tool role with fixed providers, timeouts,
+   rate limits, cache/provenance and no arbitrary URLs. No live TI tool exists yet.
+5. Expanded, independently labeled held-out data; negative/unanswerable cases;
+   evidence faithfulness and robustness evaluation. No-RAG retrieval recall does
+   not measure the LLM's ability to answer without evidence.
+6. Deployment-level least privilege, resource limits and authorization with
+   Students 1/4; audit/metrics and end-to-end incident integration with Student 2.
+7. Final reproducible comparison report, integration runbook and contribution to
+   the team README/demo. Full SOC platform and response automation are team work.
+
+Team integration is pending. Missing services must not be reported as implemented.
+Current examples allow integration testing independently, without taking ownership
+of other modules. The tool checkpoint passed 44 tests with live Neo4j integration.
