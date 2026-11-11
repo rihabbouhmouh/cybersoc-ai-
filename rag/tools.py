@@ -11,6 +11,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from rag.contracts import RetrievalRequest, RetrievalResult
 from rag.tool_contracts import ToolError, ToolErrorBody, ToolErrorDetails, ToolResult
+from rag.telemetry import observe
 
 RESULT_ADAPTER = TypeAdapter(ToolResult)
 
@@ -24,6 +25,7 @@ def error_result(request, code, message, retryable=False):
                                      incident_id=request.incident_id if request else None)))
 
 
+@observe("retrieval", RetrievalRequest)
 def call_tool(request_json: str, *, allowed_modes=("no_rag", "vector", "graph", "hybrid"),
               deadline_seconds: float = 30) -> str:
     """Return canonical RetrievalResult or sanitized ToolError JSON.

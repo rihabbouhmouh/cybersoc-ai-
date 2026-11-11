@@ -5,6 +5,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from pydantic import TypeAdapter, ValidationError
+from rag.telemetry import observe
 
 from threat_intel.contracts import (EnrichmentRequest, EnrichmentResult, EnrichmentError,
     IntelErrorBody, IntelErrorDetails, EnrichmentToolResult)
@@ -20,6 +21,7 @@ def error_result(request, code, message, retryable=False, retry_after=None):
                 incident_id=request.incident_id if request else None, retry_after_seconds=retry_after)))
 
 
+@observe("threat_intelligence", EnrichmentRequest)
 def threat_intelligence_tool(request_json: str, *, deadline_seconds=30) -> str:
     if not .01 <= deadline_seconds <= 120:
         raise ValueError("Tool deadline must be between .01 and 120 seconds")

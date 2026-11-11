@@ -28,6 +28,9 @@
   runtime loading is verified/offline with explicit operator downloads. See
   Aya_embedding_lock.md. Independent model approval and full environment locking
   remain pending.
+- Opt-in, local privacy-conscious tool timing/outcome hooks and read-only module
+  status checks; see Aya_tool_operations.md. Platform monitoring/immutable audit
+  storage is not deployed by this module.
 
 ## Remaining Student 3 acceptance work
 

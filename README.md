@@ -71,6 +71,7 @@ Threat intelligence: [offline/live CVE enrichment tool](docs/Aya_threat_intellig
 Contract proposal: [optional source filters and provenance](docs/Aya_filter_provenance_contract.md).
 Evaluation: [negative/adversarial retrieval cases and grounding review](docs/Aya_robustness_grounding.md).
 Reproducibility: [pinned embedding artifacts and runtime](docs/Aya_embedding_lock.md).
+Operations: [Student 3 status checks and local tool telemetry](docs/Aya_tool_operations.md).
 The role list above predates the supplied team agreement; confirm ownership with
 the team before changing shared modules.
 
