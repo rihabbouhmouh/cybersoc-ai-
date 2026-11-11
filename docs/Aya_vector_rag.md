@@ -101,7 +101,9 @@ There is no tenant separation; use only public development knowledge here.
 The package version is pinned, but model artifacts are downloaded through
 FastEmbed's registry; immutable artifact checksums/revisions are not yet frozen.
 Agree and record those with Student 5 before reproducible final experiments.
-Graph/Hybrid modes and threat-intelligence enrichment remain unfinished.
+Graph and Hybrid modes now have separate guides; external threat-intelligence
+enrichment remains unfinished. See [Graph-RAG](Aya_graph_rag.md) and
+[Hybrid-RAG](Aya_hybrid_rag.md).
 
 ## Team notification
 

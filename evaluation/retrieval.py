@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from rag.contracts import RetrievalRequest
 from rag.service import retrieve
 from rag.vector import ROOT, MODEL, INDEX_VERSION, load_seed
+from rag.hybrid import RRF_CONSTANT, candidate_limit
 
 
 class Case(BaseModel):
@@ -89,12 +90,14 @@ def evaluate(mode="vector", k=3):
         "dataset_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         "corpus_sha256": hashlib.sha256((ROOT / "datasets/knowledge_seed.json").read_bytes()).hexdigest(),
         "corpus_documents": len(corpus), "mode": mode, "k": k,
-        "embedding_model": MODEL if mode == "vector" else None,
-        "index_version": INDEX_VERSION if mode == "vector" else None,
+        "embedding_model": MODEL if mode in ("vector", "hybrid") else None,
+        "index_version": INDEX_VERSION if mode in ("vector", "hybrid") else None,
         "python": platform.python_version(), "platform": platform.system(),
-        "graph_schema_version": "graph-v1" if mode == "graph" else None,
-        "graph_fixture_sha256": hashlib.sha256((ROOT / "datasets/graph_seed.json").read_bytes()).hexdigest() if mode == "graph" else None,
-        "packages": {name: version(name) for name in (("qdrant-client", "fastembed") if mode == "vector" else ("neo4j",) if mode == "graph" else ("qdrant-client",))},
+        "graph_schema_version": "graph-v1" if mode in ("graph", "hybrid") else None,
+        "graph_fixture_sha256": hashlib.sha256((ROOT / "datasets/graph_seed.json").read_bytes()).hexdigest() if mode in ("graph", "hybrid") else None,
+        "fusion": {"algorithm": "equal_weight_rrf", "constant": RRF_CONSTANT,
+                   "candidates_per_branch": candidate_limit(k), "failure_policy": "require_both"} if mode == "hybrid" else None,
+        "packages": {name: version(name) for name in (("qdrant-client", "fastembed", "neo4j") if mode == "hybrid" else ("qdrant-client", "fastembed") if mode == "vector" else ("neo4j",) if mode == "graph" else ("qdrant-client",))},
         "warmup_ms": warmup_ms, "cases": rows,
         "summary": {
             "recall_at_k": sum(row["recall_at_k"] for row in rows) / len(rows),

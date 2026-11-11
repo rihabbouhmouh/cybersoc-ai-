@@ -63,6 +63,7 @@ Project initialization in progress.
 Student 3: see [environment setup and integration review notes](docs/Aya_stu3_setup.md).
 Vector retrieval: [ingestion, queries and smoke evaluation](docs/Aya_vector_rag.md).
 Graph retrieval: [proposed schema, ingestion and verification](docs/Aya_graph_rag.md).
+Hybrid retrieval: [rank fusion, failure behavior and comparison](docs/Aya_hybrid_rag.md).
 The role list above predates the supplied team agreement; confirm ownership with
 the team before changing shared modules.
 

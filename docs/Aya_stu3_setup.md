@@ -87,7 +87,7 @@ payload = result.model_dump(mode="json", exclude_unset=True)
 `no_rag` returns empty evidence without accessing a model or database.
 `vector` now has an optional Qdrant adapter; see [Vector-RAG setup](Aya_vector_rag.md).
 `graph` now has a Neo4j adapter; see [Graph-RAG setup](Aya_graph_rag.md).
-`hybrid` raises `NotImplementedError` until rank fusion is implemented.
+`hybrid` now combines vector and graph evidence; see [Hybrid-RAG setup](Aya_hybrid_rag.md).
 Callers must handle that error; empty evidence must not imply successful retrieval
 when a dependency failed. IDs and optional trace IDs are propagated.
 

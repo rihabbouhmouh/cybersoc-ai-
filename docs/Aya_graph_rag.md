@@ -2,7 +2,7 @@
 
 This is a proposed Student 3 graph schema for team review. HTTP endpoints and
 RetrievalRequest/RetrievalResult JSON are unchanged. `mode="graph"` now works;
-`hybrid` remains unimplemented. Graph retrieval returns evidence, not generated
+`hybrid` is documented separately in [Hybrid-RAG setup](Aya_hybrid_rag.md). Graph retrieval returns evidence, not generated
 answers, incident classifications, approvals or executable actions.
 
 ## Start and test from the repository root
@@ -53,8 +53,8 @@ Development evaluation on the existing 12 cases, k=3:
 | --- | --- |
 | Recall@3 | 1.0000 |
 | MRR@3 | 0.9583 |
-| Warm-query latency p50 | 13.87 ms |
-| Warm-query latency p95 | 57.99 ms |
+| Warm-query latency p50 | 12.29 ms |
+| Warm-query latency p95 | 22.33 ms |
 
 Case dev-01 returned T1021 before T1110 because both matched reviewed terms and
 ties sort by technique ID. No terms/labels were changed to improve these results.

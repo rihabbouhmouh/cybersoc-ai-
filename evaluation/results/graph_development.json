@@ -1,6 +1,6 @@
 {
   "report_version": "1.0",
-  "created_at": "2026-11-11T02:05:08.229606+00:00",
+  "created_at": "2026-11-11T02:11:35.631672+00:00",
   "dataset_version": "retrieval-development-v1",
   "split": "development",
   "dataset_sha256": "e83e65877b8137e78c2c8ccbe872a90b1a1aad6266b1a4dd6d6100b817847e97",
@@ -14,10 +14,11 @@
   "platform": "Windows",
   "graph_schema_version": "graph-v1",
   "graph_fixture_sha256": "37edecafe185cd325c20612491e3206c8af41e6d28c5b6833e37eb69cbf36814",
+  "fusion": null,
   "packages": {
     "neo4j": "5.28.8"
   },
-  "warmup_ms": 2309.0354000014486,
+  "warmup_ms": 2221.788700000616,
   "cases": [
     {
       "case_id": "dev-01",
@@ -31,7 +32,7 @@
       ],
       "recall_at_k": 1.0,
       "reciprocal_rank": 0.5,
-      "latency_ms": 17.64019999973243
+      "latency_ms": 11.195500002941117
     },
     {
       "case_id": "dev-02",
@@ -44,7 +45,7 @@
       ],
       "recall_at_k": 1.0,
       "reciprocal_rank": 1.0,
-      "latency_ms": 107.29920000449056
+      "latency_ms": 11.807599999883678
     },
     {
       "case_id": "dev-03",
@@ -57,7 +58,7 @@
       ],
       "recall_at_k": 1.0,
       "reciprocal_rank": 1.0,
-      "latency_ms": 16.739799997594673
+      "latency_ms": 9.818899998208508
     },
     {
       "case_id": "dev-04",
@@ -70,7 +71,7 @@
       ],
       "recall_at_k": 1.0,
       "reciprocal_rank": 1.0,
-      "latency_ms": 16.840699994645547
+      "latency_ms": 10.707900000852533
     },
     {
       "case_id": "dev-05",
@@ -83,7 +84,7 @@
       ],
       "recall_at_k": 1.0,
       "reciprocal_rank": 1.0,
-      "latency_ms": 12.422100000549108
+      "latency_ms": 17.06910000211792
     },
     {
       "case_id": "dev-06",
@@ -96,7 +97,7 @@
       ],
       "recall_at_k": 1.0,
       "reciprocal_rank": 1.0,
-      "latency_ms": 13.88310000038473
+      "latency_ms": 12.385900001390837
     },
     {
       "case_id": "dev-07",
@@ -109,7 +110,7 @@
       ],
       "recall_at_k": 1.0,
       "reciprocal_rank": 1.0,
-      "latency_ms": 17.306199995800853
+      "latency_ms": 10.994099997333251
     },
     {
       "case_id": "dev-08",
@@ -122,7 +123,7 @@
       ],
       "recall_at_k": 1.0,
       "reciprocal_rank": 1.0,
-      "latency_ms": 12.856699999247212
+      "latency_ms": 12.198000003991183
     },
     {
       "case_id": "dev-09",
@@ -135,7 +136,7 @@
       ],
       "recall_at_k": 1.0,
       "reciprocal_rank": 1.0,
-      "latency_ms": 13.374099995417055
+      "latency_ms": 12.657700004638173
     },
     {
       "case_id": "dev-10",
@@ -148,7 +149,7 @@
       ],
       "recall_at_k": 1.0,
       "reciprocal_rank": 1.0,
-      "latency_ms": 12.974600002053194
+      "latency_ms": 20.21999999851687
     },
     {
       "case_id": "dev-11",
@@ -161,7 +162,7 @@
       ],
       "recall_at_k": 1.0,
       "reciprocal_rank": 1.0,
-      "latency_ms": 13.849599999957718
+      "latency_ms": 13.850700001057703
     },
     {
       "case_id": "dev-12",
@@ -176,14 +177,14 @@
       ],
       "recall_at_k": 1.0,
       "reciprocal_rank": 1.0,
-      "latency_ms": 12.87620000221068
+      "latency_ms": 24.898000003304332
     }
   ],
   "summary": {
     "recall_at_k": 1.0,
     "mrr_at_k": 0.9583333333333334,
-    "latency_p50_ms": 13.866350000171224,
-    "latency_p95_ms": 57.986750001873524
+    "latency_p50_ms": 12.29195000269101,
+    "latency_p95_ms": 22.325100000671224
   },
   "limitations": [
     "Project-authored development queries and relevance labels; not held out or independently adjudicated.",

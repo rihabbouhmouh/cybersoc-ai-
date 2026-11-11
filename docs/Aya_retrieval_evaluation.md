@@ -69,9 +69,11 @@ Measured development results (9 documents, 12 queries, k=3):
 | Mode | Recall@3 | MRR@3 | Latency p50 | Latency p95 |
 | --- | --- | --- | --- | --- |
 | No-RAG | 0.0000 | 0.0000 | <1 ms | <1 ms |
-| Vector | 0.9583 | 0.9444 | 4154.53 ms | 4205.38 ms |
+| Vector | 0.9583 | 0.9444 | 4144.91 ms | 4161.99 ms |
+| Graph | 1.0000 | 0.9583 | 12.29 ms | 22.33 ms |
+| Hybrid | 1.0000 | 1.0000 | 4165.75 ms | 4255.21 ms |
 
-Twenty tests passed. The first 11 vector queries ranked a labeled source first.
+The latest Hybrid-RAG checkpoint passed 35 tests. The first 11 vector queries ranked a labeled source first.
 Case dev-12 (stolen credentials used over SSH) retrieved T1078 at rank 3 but
 missed the other label T1021 in the top three. Its recall is 0.5 and reciprocal
 rank is 1/3. This is a development failure to investigate, not a reason to remove

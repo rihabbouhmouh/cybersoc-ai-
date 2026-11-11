@@ -3,6 +3,9 @@ from rag.contracts import EvidenceResult, RetrievalRequest, RetrievalResult
 
 
 def retrieve(request: RetrievalRequest) -> RetrievalResult:
+    if request.mode == "hybrid":
+        from rag.hybrid import retrieve_hybrid
+        return retrieve_hybrid(request)
     if request.mode == "graph":
         from knowledge_graph.store import configured_graph
         return configured_graph().retrieve(request)
