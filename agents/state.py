@@ -29,6 +29,11 @@ class IncidentState(TypedDict, total=False):
     evidence_ids: list[str]
     investigation_summary: str
 
+    # Threat Intelligence enrichment
+    cve_id: str
+    threat_intelligence: dict
+    threat_intelligence_status: str
+
     # Response Agent results
     recommended_actions: list[dict]
 

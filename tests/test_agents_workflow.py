@@ -258,3 +258,133 @@ def test_checkpoint_saves_incident_state():
     assert snapshot.values["severity"] == "low"
     assert snapshot.values["status"] == "triaged"
     assert snapshot.config is not None
+
+
+def test_threat_intelligence_integration(monkeypatch):
+    from rag.contracts import RetrievalRequest, RetrievalResult
+    from threat_intel.contracts import (
+        EnrichmentRequest,
+        EnrichmentResult,
+    )
+    from datetime import datetime, timezone
+
+    calls = []
+
+    def fake_rag_tool(request_json):
+        request = RetrievalRequest.model_validate_json(request_json)
+        return RetrievalResult(
+            **request.model_dump(),
+            result={"evidence": []},
+        ).model_dump_json()
+
+    def fake_threat_intelligence_tool(request_json):
+        request = EnrichmentRequest.model_validate_json(request_json)
+        calls.append(request.cve_id)
+
+        record = {
+            "cve_id": request.cve_id,
+            "state": "PUBLISHED",
+            "title": "Synthetic CVE test",
+            "description": "Test enrichment record",
+            "source_url": (
+                "https://cveawg.mitre.org/api/cve/"
+                + request.cve_id
+            ),
+            "content_kind": "project_authored_summary",
+            "fetched_at": datetime.now(timezone.utc),
+            "raw_sha256": "a" * 64,
+        }
+
+        return EnrichmentResult(
+            **request.model_dump(),
+            result={
+                "record": record,
+                "cache_hit": False,
+            },
+        ).model_dump_json()
+
+    monkeypatch.setattr(
+        "agents.investigation.rag_tool",
+        fake_rag_tool,
+    )
+    monkeypatch.setattr(
+        "agents.investigation.threat_intelligence_tool",
+        fake_threat_intelligence_tool,
+    )
+
+    graph = build_graph()
+
+    result = graph.invoke(
+        {
+            "incident_id": "INC-008",
+            "alert": {
+                "title": "Synthetic vulnerability alert",
+                "severity": "high",
+                "cve_id": "CVE-2021-44228",
+            },
+        },
+        config={
+            "configurable": {
+                "thread_id": "test-ti-integration-008"
+            }
+        },
+    )
+
+    assert calls == ["CVE-2021-44228"]
+    assert result["threat_intelligence_status"] == "success"
+    assert result["threat_intelligence"]["cve_id"] == "CVE-2021-44228"
+    assert result["requires_human_review"] is False
+    assert result["status"] == "response_proposed"
+
+
+def test_no_cve_skips_threat_intelligence(monkeypatch):
+    from rag.contracts import RetrievalRequest, RetrievalResult
+
+    ti_calls = []
+
+    def fake_rag_tool(request_json):
+        request = RetrievalRequest.model_validate_json(request_json)
+
+        return RetrievalResult(
+            **request.model_dump(),
+            result={"evidence": []},
+        ).model_dump_json()
+
+    def fake_threat_intelligence_tool(request_json):
+        ti_calls.append(request_json)
+        raise AssertionError(
+            "Threat Intelligence should not be called without a CVE"
+        )
+
+    monkeypatch.setattr(
+        "agents.investigation.rag_tool",
+        fake_rag_tool,
+    )
+
+    monkeypatch.setattr(
+        "agents.investigation.threat_intelligence_tool",
+        fake_threat_intelligence_tool,
+    )
+
+    graph = build_graph()
+
+    result = graph.invoke(
+        {
+            "incident_id": "INC-009",
+            "alert": {
+                "title": "SSH Brute Force",
+                "severity": "high",
+                "description": "Multiple failed SSH logins",
+            },
+        },
+        config={
+            "configurable": {
+                "thread_id": "test-no-cve-009"
+            }
+        },
+    )
+
+    assert ti_calls == []
+    assert result["threat_intelligence_status"] == "not_applicable"
+    assert result["requires_human_review"] is False
+    assert result["status"] == "response_proposed"
