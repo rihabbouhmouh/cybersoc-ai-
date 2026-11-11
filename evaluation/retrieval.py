@@ -16,6 +16,7 @@ from rag.service import retrieve
 from rag.vector import ROOT, MODEL, INDEX_VERSION, load_seed
 from rag.hybrid import RRF_CONSTANT, candidate_limit
 from rag.manifest import load_manifest, manifest_digest
+from rag.model_lock import lock_digest
 
 
 class Case(BaseModel):
@@ -94,6 +95,7 @@ def evaluate(mode="vector", k=3):
         "corpus_version": load_manifest().corpus_version,
         "review_manifest_sha256": manifest_digest(load_manifest()),
         "embedding_model": MODEL if mode in ("vector", "hybrid") else None,
+        "embedding_lock_sha256": lock_digest() if mode in ("vector", "hybrid") else None,
         "index_version": INDEX_VERSION if mode in ("vector", "hybrid") else None,
         "python": platform.python_version(), "platform": platform.system(),
         "graph_schema_version": "graph-v1" if mode in ("graph", "hybrid") else None,
@@ -111,5 +113,5 @@ def evaluate(mode="vector", k=3):
         "limitations": ["Project-authored development queries and relevance labels; not held out or independently adjudicated.",
                          "One measured pass per case; latency is descriptive, not a load benchmark.",
                          "No LLM answer generation, faithfulness or action correctness measured.",
-                         "Package/model identifier recorded; immutable model artifacts not yet frozen.",
+                         "Embedding artifact/runtime lock recorded where applicable; independent approval and cross-platform determinism are not established.",
                          "Graph mode uses manually curated term anchors; evaluation incident IDs have no seeded relationships."]}

@@ -11,21 +11,24 @@ not required. Install the optional vector dependencies:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-vector.txt
+.\.venv\Scripts\python.exe -m rag.model_lock download
 .\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider
 .\.venv\Scripts\python.exe -m rag.cli ingest
 .\.venv\Scripts\python.exe -m rag.cli query "Repeated failed authentication and password guessing" --top-k 3
 .\.venv\Scripts\python.exe -m rag.cli evaluate
 ```
 
-First ingestion downloads the embedding model into `.cache/embeddings`. It needs
-network access and can take time. Never disable TLS verification to download it.
+The explicit model-lock download prepares `.cache/embeddings` before ingestion.
+It needs network access on a fresh machine and can take time. Runtime ingestion/
+search now verify pinned local files and never auto-download them.
+Never disable TLS verification to download them.
 For network/certificate troubleshooting, see the environment guide.
 
 On this machine the model download succeeded using the local public CA bundle:
 
 ```powershell
 $env:REQUESTS_CA_BUNDLE = Join-Path (Get-Location) '.cache\windows-ca.pem'
-.\.venv\Scripts\python.exe -m rag.cli ingest
+.\.venv\Scripts\python.exe -m rag.model_lock download
 ```
 
 After the model is cached, use offline model loading to avoid repeated metadata
@@ -98,9 +101,9 @@ embedding computation do not yet have a cancellable total deadline. Agent owners
 must isolate/blocking work and enforce workflow deadlines before integration.
 There is no tenant separation; use only public development knowledge here.
 
-The package version is pinned, but model artifacts are downloaded through
-FastEmbed's registry; immutable artifact checksums/revisions are not yet frozen.
-Agree and record those with Student 5 before reproducible final experiments.
+The existing model revision, artifact checksums and CPU runtime versions are now
+pinned; see [embedding lock setup](Aya_embedding_lock.md). Student 5 must still
+review the baseline before final experiments.
 Graph and Hybrid modes now have separate guides; external threat-intelligence
 enrichment remains unfinished. See [Graph-RAG](Aya_graph_rag.md) and
 [Hybrid-RAG](Aya_hybrid_rag.md).

@@ -10,6 +10,11 @@ from rag.vector import DIMENSIONS, VectorStore, load_seed
 
 class TestEmbedder:
     """Deterministic routing fixture, not a semantic model or quality benchmark."""
+    __test__ = False  # Shared fixture helper, not a pytest test class.
+    def __init__(self):
+        from rag.model_lock import lock_digest
+        self.lock_sha256 = lock_digest()
+
     def query(self, text):
         vector = [0.0] * DIMENSIONS
         position = 0 if text.lower().startswith("brute force") or text == "password guessing" else 1 if "phishing" in text.lower() else 2

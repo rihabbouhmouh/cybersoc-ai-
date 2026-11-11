@@ -1,3 +1,8 @@
 -r requirements-rag.txt
 # CPU-only embedding baseline, isolated from the shared team requirements.
 fastembed==0.4.2
+# CPU runtime used by the verified embedding artifact baseline (Python 3.11).
+onnxruntime==1.19.2
+tokenizers==0.23.3
+huggingface-hub==0.36.2
+numpy==2.4.6

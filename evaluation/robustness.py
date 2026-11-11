@@ -14,6 +14,7 @@ from rag.contracts import RetrievalRequest, RetrievalFilters
 from rag.manifest import canonical_hash, load_manifest, manifest_digest
 from rag.vector import ROOT, MODEL, INDEX_VERSION, load_seed
 from rag.hybrid import RRF_CONSTANT, candidate_limit
+from rag.model_lock import lock_digest
 from rag.tools import call_tool, RESULT_ADAPTER
 from rag.tool_contracts import ToolError
 
@@ -88,6 +89,7 @@ def run(modes=("no_rag", "vector", "graph", "hybrid"), progress=None):
             (["neo4j"] if any(m in ("graph", "hybrid") for m in modes) else []) +
             (["fastembed"] if any(m in ("vector", "hybrid") for m in modes) else []))},
         "embedding_model": MODEL if any(m in ("vector", "hybrid") for m in modes) else None,
+        "embedding_lock_sha256": lock_digest() if any(m in ("vector", "hybrid") for m in modes) else None,
         "vector_index_version": INDEX_VERSION if any(m in ("vector", "hybrid") for m in modes) else None,
         "hybrid_fusion": {"constant": RRF_CONSTANT, "candidates_per_branch": candidate_limit(3)},
         "graph_counts_unchanged": snapshot_before == snapshot_after if snapshot_before is not None else None,

@@ -16,6 +16,7 @@ from qdrant_client import QdrantClient, models
 from rag.contracts import Evidence, EvidenceResult, RetrievalRequest, RetrievalResult
 from rag.manifest import verify_documents, verify_document, manifest_digest
 from rag.provenance import build_provenance
+from rag.model_lock import lock_digest
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = "BAAI/bge-small-en-v1.5"
@@ -58,8 +59,8 @@ def load_seed(path: Path = ROOT / "datasets/knowledge_seed.json") -> list[Knowle
 
 class Embedder:
     def __init__(self):
-        from fastembed import TextEmbedding
-        self.model = TextEmbedding(model_name=MODEL, cache_dir=str(ROOT / ".cache/embeddings"), threads=2)
+        from rag.pinned_embedding import create_model
+        self.model, self.lock_sha256 = create_model()
 
     def documents(self, texts):
         return [v.tolist() for v in self.model.passage_embed(texts)]
@@ -85,8 +86,15 @@ class VectorStore:
         if not isinstance(params, models.VectorParams) or params.size != DIMENSIONS or params.distance != models.Distance.COSINE:
             raise ValueError("Collection configuration mismatch; use a new collection, do not delete team data")
 
+    def check_embedding_lock(self):
+        expected = lock_digest()
+        if getattr(self.embedder, "lock_sha256", None) != expected:
+            raise ValueError("Loaded embedder does not match current lock; restart with the pinned runtime")
+        return expected
+
     def ingest(self, documents):
         manifest = verify_documents(documents)
+        embedding_pin = self.check_embedding_lock()
         vectors = self.embedder.documents([doc.text for doc in documents])
         if len(vectors) != len(documents):
             raise ValueError("Embedding count mismatch")
@@ -98,6 +106,7 @@ class VectorStore:
                 **doc.model_dump(), "evidence_id": point_id,
                 "content_sha256": hashlib.sha256(doc.text.encode()).hexdigest(),
                 "embedding_model": MODEL, "index_version": INDEX_VERSION,
+                "embedding_lock_sha256": embedding_pin,
                 "manifest_sha256": manifest_digest(manifest), "corpus_version": manifest.corpus_version,
                 "ingested_at": datetime.now(timezone.utc).isoformat(),
             }))
@@ -120,6 +129,8 @@ class VectorStore:
             payload.get("embedding_model"), payload.get("index_version")) != (
                 manifest_digest(manifest), manifest.corpus_version, MODEL, INDEX_VERSION):
             raise ValueError("Vector index is stale or incompatible; re-ingest the reviewed corpus")
+        if payload.get("embedding_lock_sha256") != getattr(self.embedder, "lock_sha256", None):
+            raise ValueError("Vector index embedding lock is missing or stale; re-ingest with the pinned runtime")
         return doc
 
     def validate_index(self, documents, manifest):
@@ -135,6 +146,7 @@ class VectorStore:
             self.validate_payload(record.id, record.payload, manifest)
 
     def retrieve(self, request: RetrievalRequest) -> RetrievalResult:
+        self.check_embedding_lock()
         self.check_collection()
         documents = load_seed()
         manifest = verify_documents(documents)

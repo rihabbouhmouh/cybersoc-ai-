@@ -24,6 +24,10 @@
 - Negative/adversarial retrieval challenge runner and citation/quote diagnostics,
   plus a reviewer support-assessment workflow. Actual model semantic faithfulness
   and independent held-out review remain unmeasured; see Aya_robustness_grounding.md.
+- Existing embedding revision/artifact hashes and CPU runtime versions are pinned;
+  runtime loading is verified/offline with explicit operator downloads. See
+  Aya_embedding_lock.md. Independent model approval and full environment locking
+  remain pending.
 
 ## Remaining Student 3 acceptance work
 
@@ -32,9 +36,10 @@
 2. Review/adopt the new optional filter/provenance contracts and integrate consumer
    models. Current metadata reports development review status, not independently
    validated quality/confidence. Broader source types and access policies remain.
-3. A real ingestion review/quarantine workflow, dataset/index versioning, immutable
-   model revisions, corpus-consistency checks and malicious-document tests. Hashes
-   and URL validation alone are not protection against all poisoning.
+3. Extend the ingestion review/quarantine workflow and independent sign-off.
+   The baseline now has model artifact pins, corpus consistency checks and
+   malicious-document tests; complete transitive/runtime/deployment locking is
+   still pending. Hashes/URL validation alone do not prevent all poisoning.
 4. Expand and evaluate the CVE enrichment baseline as needed. IP/domain reputation,
    inventory-to-CVE matching and operational threat-intelligence quality testing
    are not implemented. Review the new enrichment contracts before integration.
