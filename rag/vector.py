@@ -15,6 +15,7 @@ from qdrant_client import QdrantClient, models
 
 from rag.contracts import Evidence, EvidenceResult, RetrievalRequest, RetrievalResult
 from rag.manifest import verify_documents, verify_document, manifest_digest
+from rag.provenance import build_provenance
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = "BAAI/bge-small-en-v1.5"
@@ -138,23 +139,33 @@ class VectorStore:
         documents = load_seed()
         manifest = verify_documents(documents)
         self.validate_index(documents, manifest)
+        conditions = [models.FieldCondition(key="index_version", match=models.MatchValue(value=INDEX_VERSION))]
+        for name in ("source_types", "source_refs"):
+            values = getattr(request.filters, name)
+            if values is not None:
+                if not values:
+                    return RetrievalResult(**request.model_dump(), result=EvidenceResult(evidence=[]))
+                conditions.append(models.FieldCondition(key="source_type" if name == "source_types" else "source_ref",
+                                                       match=models.MatchAny(any=values)))
         vector = self.embedder.query(request.query)
         validate_vector(vector)
         hits = self.client.query_points(
             self.collection, query=vector, limit=request.top_k,
-            query_filter=models.Filter(must=[models.FieldCondition(
-                key="index_version", match=models.MatchValue(value=INDEX_VERSION))]),
+            query_filter=models.Filter(must=conditions),
             with_payload=True, timeout=self.timeout,
         ).points
         evidence = []
         for hit in hits:
             doc = self.validate_payload(hit.id, hit.payload, manifest)
+            if not request.filters.matches(doc.source_type, doc.source_ref):
+                raise ValueError("Vector backend returned evidence outside requested filters")
             evidence.append(Evidence(
                 evidence_id=str(hit.id), source_type=doc.source_type,
                 source_ref=doc.source_ref, text_excerpt=doc.text,
                 # Cosine [-1,1] mapped to [0,1]; not a confidence probability.
                 score=max(0.0, min(1.0, (float(hit.score) + 1) / 2)),
-                retrieved_at=datetime.now(timezone.utc)))
+                retrieved_at=datetime.now(timezone.utc),
+                provenance=build_provenance(doc, manifest) if request.include_provenance else None))
         return RetrievalResult(**request.model_dump(), result=EvidenceResult(evidence=evidence))
 
 

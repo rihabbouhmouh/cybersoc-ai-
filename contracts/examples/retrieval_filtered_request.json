@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "correlation_id": "corr-filter-example",
+  "request_id": "ret-filter-example",
+  "incident_id": "local-demo",
+  "query": "Repeated failed authentication and password guessing",
+  "mode": "hybrid",
+  "top_k": 3,
+  "filters": {
+    "source_types": ["mitre"],
+    "source_refs": ["T1110"]
+  },
+  "include_provenance": true
+}

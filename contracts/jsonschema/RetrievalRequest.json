@@ -1,4 +1,53 @@
 {
+  "$defs": {
+    "RetrievalFilters": {
+      "additionalProperties": false,
+      "properties": {
+        "source_types": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "mitre",
+                  "cve",
+                  "soc_log",
+                  "threat_intel"
+                ],
+                "type": "string"
+              },
+              "maxItems": 20,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Types"
+        },
+        "source_refs": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "maxItems": 50,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Refs"
+        }
+      },
+      "title": "RetrievalFilters",
+      "type": "object"
+    }
+  },
   "additionalProperties": false,
   "properties": {
     "schema_version": {
@@ -59,6 +108,14 @@
       "minimum": 1,
       "title": "Top K",
       "type": "integer"
+    },
+    "filters": {
+      "$ref": "#/$defs/RetrievalFilters"
+    },
+    "include_provenance": {
+      "default": false,
+      "title": "Include Provenance",
+      "type": "boolean"
     }
   },
   "required": [

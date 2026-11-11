@@ -18,13 +18,17 @@
   protection remain pending.
 - Proposed CVE enrichment tool with offline fixtures and an opt-in fixed live
   provider, cache/cooldown controls and provenance; see Aya_threat_intelligence.md.
+- Proposed optional source filters and opt-in provenance for all retrieval modes;
+  legacy calls keep their original JSON shape. Team review is pending; see
+  Aya_filter_provenance_contract.md.
 
 ## Remaining Student 3 acceptance work
 
 1. Team review/freeze of request/result split, graph schema, tool error codes and
    mode mapping. Student 2 must integrate tools; Student 4 owns public HTTP APIs.
-2. Retrieval filters and additional provenance/quality metadata. These likely need
-   optional contract fields and updated schemas/examples/tests in a reviewed PR.
+2. Review/adopt the new optional filter/provenance contracts and integrate consumer
+   models. Current metadata reports development review status, not independently
+   validated quality/confidence. Broader source types and access policies remain.
 3. A real ingestion review/quarantine workflow, dataset/index versioning, immutable
    model revisions, corpus-consistency checks and malicious-document tests. Hashes
    and URL validation alone are not protection against all poisoning.

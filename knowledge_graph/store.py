@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from rag.contracts import Evidence, EvidenceResult, RetrievalRequest, RetrievalResult
 from rag.vector import ROOT, INDEX_VERSION, KnowledgeDocument, load_seed
 from rag.manifest import verify_documents, verify_document, verify_graph_fixture, manifest_digest
+from rag.provenance import build_provenance
 
 NAMESPACE = "student3_graph_demo_v1"
 SCHEMA_VERSION = "graph-v1"
@@ -69,7 +70,10 @@ CALL () {
     MATCH (a:Alert {namespace: $namespace, incident_id: $incident_id})-[:INDICATES]->(t:Technique {namespace: $namespace})
     RETURN t, 0.9 AS score
 }
-RETURN t AS technique, max(score) AS score
+WITH t, max(score) AS score
+WHERE ($source_types IS NULL OR t.source_type IN $source_types)
+  AND ($source_refs IS NULL OR t.source_ref IN $source_refs)
+RETURN t AS technique, score
 ORDER BY score DESC, technique.id ASC
 LIMIT $top_k
 """
@@ -207,7 +211,8 @@ class GraphStore:
         terms = sorted({row["term"] for row in term_rows})
         ids, matched = anchors(request.query, terms)
         rows = self._read(SEARCH, technique_ids=ids, terms=matched,
-                          incident_id=request.incident_id, top_k=request.top_k)
+                          incident_id=request.incident_id, top_k=request.top_k,
+                          source_types=request.filters.source_types, source_refs=request.filters.source_refs)
         evidence = []
         for row in rows:
             props = row["technique"]
@@ -215,11 +220,14 @@ class GraphStore:
             if hashlib.sha256(doc.text.encode()).hexdigest() != props["content_sha256"]:
                 raise ValueError("Graph evidence content hash mismatch")
             verify_document(doc, manifest)
+            if not request.filters.matches(doc.source_type, doc.source_ref):
+                raise ValueError("Graph backend returned evidence outside requested filters")
             if props["evidence_id"] != str(uuid5(NAMESPACE_URL, f"{INDEX_VERSION}:{doc.source_url}")):
                 raise ValueError("Graph evidence identity mismatch")
             evidence.append(Evidence(evidence_id=props["evidence_id"], source_type=doc.source_type,
                 source_ref=doc.source_ref, text_excerpt=doc.text, score=float(row["score"]),
-                retrieved_at=datetime.now(timezone.utc)))
+                retrieved_at=datetime.now(timezone.utc),
+                provenance=build_provenance(doc, manifest) if request.include_provenance else None))
         return RetrievalResult(**request.model_dump(), result=EvidenceResult(evidence=evidence))
 
 

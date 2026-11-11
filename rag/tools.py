@@ -56,6 +56,9 @@ def call_tool(request_json: str, *, allowed_modes=("no_rag", "vector", "graph", 
             if isinstance(result, RetrievalResult):
                 if result.model_dump(exclude={"result"}) != request.model_dump() or len(result.result.evidence) > request.top_k:
                     raise ValueError("Worker returned a mismatched result")
+                if any(not request.filters.matches(e.source_type, e.source_ref) or
+                       (request.include_provenance and e.provenance is None) for e in result.result.evidence):
+                    raise ValueError("Worker violated filters or omitted requested provenance")
             elif (result.correlation_id, result.trace_id, result.error.details.request_id,
                   result.error.details.incident_id) != (request.correlation_id, request.trace_id,
                                                        request.request_id, request.incident_id):

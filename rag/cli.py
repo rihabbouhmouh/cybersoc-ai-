@@ -4,14 +4,15 @@ import json
 from pathlib import Path
 from uuid import uuid4
 
-from rag.contracts import RetrievalRequest
+from rag.contracts import RetrievalRequest, RetrievalFilters
 from rag.service import retrieve
 
 
-def query(text, top_k, mode="vector", incident_id="local-demo"):
+def query(text, top_k, mode="vector", incident_id="local-demo", filters=None, include_provenance=False):
     return retrieve(RetrievalRequest(
         correlation_id=str(uuid4()), request_id=str(uuid4()), incident_id=incident_id,
-        query=text, mode=mode, top_k=top_k))
+        query=text, mode=mode, top_k=top_k, filters=filters or RetrievalFilters(),
+        include_provenance=include_provenance))
 
 
 def main():
@@ -25,6 +26,9 @@ def main():
     search.add_argument("--top-k", type=int, default=3, choices=range(1, 51))
     search.add_argument("--mode", choices=["no_rag", "vector", "graph", "hybrid"], default="vector")
     search.add_argument("--incident-id", default="local-demo")
+    search.add_argument("--source-type", action="append", choices=["mitre", "cve", "soc_log", "threat_intel"])
+    search.add_argument("--source-ref", action="append")
+    search.add_argument("--include-provenance", action="store_true")
     evaluation = commands.add_parser("evaluate", help="Labeled development queries; not held-out evaluation")
     evaluation.add_argument("--mode", choices=["no_rag", "vector", "graph", "hybrid"], default="vector")
     evaluation.add_argument("--top-k", type=int, default=3, choices=range(1, 51))
@@ -44,7 +48,9 @@ def main():
         count = configured_store().ingest(documents)
         print(json.dumps({"upserted": count, "note": "Re-running updates the same source IDs"}))
     elif args.command == "query":
-        print(query(args.text, args.top_k, args.mode, args.incident_id).model_dump_json(indent=2, exclude_unset=True))
+        filters = RetrievalFilters(source_types=args.source_type, source_refs=args.source_ref)
+        print(query(args.text, args.top_k, args.mode, args.incident_id, filters,
+                    args.include_provenance).model_dump_json(indent=2, exclude_unset=True))
     else:
         from evaluation.retrieval import evaluate
         report = json.dumps(evaluate(args.mode, args.top_k), indent=2) + "\n"

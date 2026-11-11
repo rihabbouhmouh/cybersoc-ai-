@@ -25,8 +25,8 @@ def fuse(vector_evidence, graph_evidence, top_k):
             key = item.evidence_id
             if key in evidence:
                 previous = evidence[key]
-                if (previous.source_type, previous.source_ref, previous.text_excerpt) != (
-                    item.source_type, item.source_ref, item.text_excerpt
+                if (previous.source_type, previous.source_ref, previous.text_excerpt, previous.provenance) != (
+                    item.source_type, item.source_ref, item.text_excerpt, item.provenance
                 ):
                     raise ValueError("Conflicting content or provenance for the same evidence ID")
             else:
@@ -58,6 +58,9 @@ def retrieve_hybrid(request, vector_retrieve=None, graph_retrieve=None):
         actual = result.model_dump(exclude={"result"})
         if actual != child.model_dump():
             raise ValueError("Hybrid branch returned a mismatched request identity")
+        if any(not request.filters.matches(e.source_type, e.source_ref) or
+               (request.include_provenance and e.provenance is None) for e in result.result.evidence):
+            raise ValueError("Hybrid branch violated filters or omitted requested provenance")
         branches.append(result.result.evidence)
     return RetrievalResult(**request.model_dump(), result=EvidenceResult(
         evidence=fuse(branches[0], branches[1], request.top_k)))
