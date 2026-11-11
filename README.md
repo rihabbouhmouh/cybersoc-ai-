@@ -79,6 +79,7 @@ Reproducibility: [pinned embedding artifacts and runtime](docs/Aya_embedding_loc
 Operations: [Student 3 status checks and local tool telemetry](docs/Aya_tool_operations.md).
 Experiment: [vector abstention calibration/validation study](docs/Aya_abstention_study.md).
 Knowledge intake: [private candidate staging and review workflow](docs/Aya_candidate_intake.md).
+Automated checks: [Student 3 offline CI and schema drift checks](docs/Aya_ci_checks.md).
 The role list above predates the supplied team agreement; confirm ownership with
 the team before changing shared modules.
 

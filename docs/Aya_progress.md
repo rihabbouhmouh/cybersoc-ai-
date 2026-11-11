@@ -43,6 +43,10 @@
 
 ## Remaining Student 3 acceptance work
 
+The module now includes a Windows/Linux GitHub Actions workflow for offline
+tests and exported-schema drift checks. Its first hosted run must be verified
+after pushing; Student 1 should review it for the team pipeline. See Aya_ci_checks.md.
+
 1. Team review/freeze of request/result split, graph schema, tool error codes and
    mode mapping. Student 2 must integrate tools; Student 4 owns public HTTP APIs.
 2. Review/adopt the new optional filter/provenance contracts and integrate consumer
