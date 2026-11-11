@@ -34,6 +34,9 @@
 - Read-only demo runner and generated Markdown baseline report tied to recorded
   artifacts; see Aya_integration_demo.md and Aya_student3_report.md. They explicitly
   separate Student 3's baseline from the incomplete end-to-end team platform.
+- An offline vector-score abstention calibration/validation experiment with split-
+  leakage guards. No runtime cutoff is installed; independent review and broader
+  testing remain pending. See Aya_abstention_study.md.
 
 ## Remaining Student 3 acceptance work
 
@@ -53,8 +56,9 @@
    evidence faithfulness and robustness evaluation. No-RAG retrieval recall does
    not measure the LLM's ability to answer without evidence.
    Negative development cases now exist and show nonempty irrelevant context for
-   vector/hybrid. Calibrated abstention and independently reviewed model-answer
-   support evaluations remain pending; no threshold was fitted to these cases.
+   vector/hybrid. A separate development calibration/validation study now exists,
+   but no runtime rejection policy is enabled and independent model-answer support
+   review remains pending. Challenge cases were not reused as final test data.
 6. Deployment-level least privilege, resource limits and authorization with
    Students 1/4; audit/metrics and end-to-end incident integration with Student 2.
 7. Extend the baseline report/runbook/demo with independently reviewed final

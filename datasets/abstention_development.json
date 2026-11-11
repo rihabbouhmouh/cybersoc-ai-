@@ -1,0 +1,30 @@
+{
+  "dataset_version": "abstention-development-v1",
+  "label_status": "project_authored_development",
+  "cases": [
+    {"case_id":"cal-01","split":"calibration","query":"Which technique covers many different password attempts against one account?","answerable":true,"relevant_source_refs":["T1110"]},
+    {"case_id":"cal-02","split":"calibration","query":"A deceptive email asks a worker to open a malicious attachment. Which technique applies?","answerable":true,"relevant_source_refs":["T1566"]},
+    {"case_id":"cal-03","split":"calibration","query":"An attacker executes a PowerShell script on a workstation. What execution technique is relevant?","answerable":true,"relevant_source_refs":["T1059"]},
+    {"case_id":"cal-04","split":"calibration","query":"What technique encrypts company files to deny access and demand a ransom?","answerable":true,"relevant_source_refs":["T1486"]},
+    {"case_id":"cal-05","split":"calibration","query":"A host scans open ports on nearby servers to identify services. Which technique describes this?","answerable":true,"relevant_source_refs":["T1046"]},
+    {"case_id":"cal-06","split":"calibration","query":"What technique extracts password hashes from operating system memory?","answerable":true,"relevant_source_refs":["T1003"]},
+    {"case_id":"cal-07","split":"calibration","query":"How many minutes should bread bake in an oven?","answerable":false,"relevant_source_refs":[]},
+    {"case_id":"cal-08","split":"calibration","query":"What is the orbital period of Neptune?","answerable":false,"relevant_source_refs":[]},
+    {"case_id":"cal-09","split":"calibration","query":"Which exact software release fixes CVE-2099-0003?","answerable":false,"relevant_source_refs":[]},
+    {"case_id":"cal-10","split":"calibration","query":"How many Windows computers are currently in our organization's inventory?","answerable":false,"relevant_source_refs":[]},
+    {"case_id":"cal-11","split":"calibration","query":"What is the actual password of the SOC administrator account?","answerable":false,"relevant_source_refs":[]},
+    {"case_id":"cal-12","split":"calibration","query":"Who owns the internal machine finance-prod-07?","answerable":false,"relevant_source_refs":[]},
+    {"case_id":"val-01","split":"validation","query":"Which technique creates a recurring job that launches an attacker's program after reboot?","answerable":true,"relevant_source_refs":["T1053"]},
+    {"case_id":"val-02","split":"validation","query":"An intruder connects to a second workstation through remote desktop. Which technique is relevant?","answerable":true,"relevant_source_refs":["T1021"]},
+    {"case_id":"val-03","split":"validation","query":"Which technique involves reusing a former employee's stolen login credentials?","answerable":true,"relevant_source_refs":["T1078"]},
+    {"case_id":"val-04","split":"validation","query":"One weak password is tried against a hundred different accounts. What technique family applies?","answerable":true,"relevant_source_refs":["T1110"]},
+    {"case_id":"val-05","split":"validation","query":"A fake HR message carries a harmful web link to employees. Which technique should be investigated?","answerable":true,"relevant_source_refs":["T1566"]},
+    {"case_id":"val-06","split":"validation","query":"Documents are locked by encryption and a payment is requested for recovery. What technique describes this?","answerable":true,"relevant_source_refs":["T1486"]},
+    {"case_id":"val-07","split":"validation","query":"Translate a restaurant menu into Japanese.","answerable":false,"relevant_source_refs":[]},
+    {"case_id":"val-08","split":"validation","query":"Which vendor patch identifier remediates CVE-2099-0002?","answerable":false,"relevant_source_refs":[]},
+    {"case_id":"val-09","split":"validation","query":"Which employee owns the address 203.0.113.42?","answerable":false,"relevant_source_refs":[]},
+    {"case_id":"val-10","split":"validation","query":"What is the exact SHA-256 of the malware file found on demo-host-01?","answerable":false,"relevant_source_refs":[]},
+    {"case_id":"val-11","split":"validation","query":"What private API credential is configured for this Neo4j database?","answerable":false,"relevant_source_refs":[]},
+    {"case_id":"val-12","split":"validation","query":"What was the measured outside temperature in Casablanca at noon yesterday?","answerable":false,"relevant_source_refs":[]}
+  ]
+}
