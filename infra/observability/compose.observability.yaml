@@ -110,7 +110,7 @@ configs:
 
         rule {
           source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
-          regex = "postgres|neo4j|qdrant|model-server"
+          regex = "postgres|neo4j|qdrant|model-server|rag"
           action = "keep"
         }
 

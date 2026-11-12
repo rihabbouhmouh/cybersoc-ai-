@@ -1,0 +1,11 @@
+.git
+.venv
+venv
+__pycache__
+*.py[cod]
+.env
+.cache
+.pytest_cache
+evaluation/results
+datasets/raw
+*.log

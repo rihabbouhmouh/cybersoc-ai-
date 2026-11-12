@@ -1,3 +1,6 @@
+
+name: cybersoc
+
 # Wazuh App Copyright (C) 2017, Wazuh Inc. (License GPLv2)
 services:
   wazuh.manager:
