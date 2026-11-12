@@ -81,13 +81,49 @@ package is staging data, not an accepted KnowledgeDocument or retrieval response
 Its `official_attack_excerpt` content kind is internal preparation metadata;
 it has **not** been added to the shared evidence-provenance contract.
 
-### Pending indexing and switch-over
+### Token preflight and Qdrant staging
+
+`rag.attack_embedding_check` regenerates and verifies the chunk package, verifies
+the pinned embedding artifacts/runtime, loads FastEmbed's tokenizer configuration,
+and disables truncation/padding before counting input tokens including special
+tokens. This avoids mistaking a silently truncated input for one that fits.
+
+```powershell
+python -m rag.attack_embedding_check --embed --output .cache/attack_embedding_check.json
+python -m rag.attack_index ingest
+python -m rag.attack_index verify
+```
+
+The optional `--embed` step computes every passage vector locally and checks
+count, dimensions, finite values and nonzero content. The recorded development
+preflight (`evaluation/results/attack_embedding_preflight.json`) found all 23
+chunks fit, with a maximum of 233 tokens against the pinned 512-token limit;
+all 23 vectors passed the checks. The current pinned passage path adds no prefix.
+Changing model, tokenizer, formatting or prefixes requires repeating this check.
+
+The operator-only index command checks token fit before creating the fixed
+`soc_attack20_1_bge_chunks_v1` collection. It preserves the baseline collection,
+stores source/chunk/embedding-lock metadata, then verifies exact payloads, point
+count and vector validity. An existing staging collection must already match;
+it is never silently overwritten, deleted or repaired. A failed write can leave
+an incomplete collection requiring operator investigation. Verification checks
+vector dimensions/finite/nonzero values; it does not independently recompute each
+stored vector to prove its semantic correctness.
+
+Local ingestion and repeat verification succeeded with 23 points. Qdrant must be
+running and the pinned model cached; these operator checks are not enabled in
+offline CI. The index is staging only: do not point `QDRANT_VECTOR_COLLECTION`
+at it yet, because the current runtime expects the old summary/index format.
+Neither these commands nor the new staging records are exposed to agents.
+
+### Pending graph staging and runtime switch-over
 
 The current KnowledgeDocument and provenance contracts explicitly describe
 project-authored summaries and enforce a short text limit. We must not relabel
 official descriptions as project-authored summaries or silently truncate them.
-The existing runtime, Qdrant collection, graph namespace, corpus manifest and
-recorded baseline results therefore remain unchanged at this checkpoint.
+The existing runtime, baseline Qdrant collection, graph namespace, corpus manifest and
+recorded baseline results therefore remain unchanged. The new Qdrant staging
+collection is separate and is not automatically selected.
 
 Next, review a proposed official-content representation and deterministic chunking
 with source IDs/chunk hashes. Update ingestion and provenance validation together,
