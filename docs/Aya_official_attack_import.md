@@ -1,0 +1,70 @@
+# Official MITRE ATT&CK source import
+
+This checkpoint adds a reproducible official-source extraction path, separate
+from the existing nine project-authored summaries. Source:
+[MITRE's attack-stix-data repository](https://github.com/mitre-attack/attack-stix-data),
+Enterprise ATT&CK 20.1, pinned to commit
+`a8db2f52eb933c9c99060c123e088b3326d3a607`.
+The source lock records exact file sizes and SHA-256 hashes for the STIX bundle
+and the repository license at that commit.
+
+## What is imported
+
+`datasets/attack_source_lock.json` selects the same nine parent technique IDs as
+the development corpus. `rag.attack_import` extracts their complete, unchanged
+STIX 2.1 attack-pattern objects into a review snapshot. Original names,
+descriptions, external references, dates and other source properties are retained.
+It rejects revoked/deprecated selections, missing records, duplicate object IDs,
+duplicate JSON keys, mismatched technique URLs and source hash/size mismatches.
+The exact license text and its source hash accompany the snapshot.
+
+This is a bounded technique subset, not the full ATT&CK knowledge graph. Malware,
+groups, mitigations, STIX relationship objects, sub-techniques, CVE/CWE and NVD
+records are outside this import. References inside source descriptions remain
+untrusted data; the importer never follows their URLs or executes their content.
+Source pinning detects changes relative to the checked-in lock; it is not proof
+of independent review or resistance to an attacker who can edit the lock too.
+
+## Reproduce locally
+
+The explicit fetch command is the only network operation. It accepts no URL
+argument, sends no incident data, disables redirects and environment proxies,
+verifies TLS, bounds download size and checks every downloaded byte against the
+lock. Existing cached files are verified rather than overwritten.
+
+```powershell
+python -m rag.attack_import fetch
+python -m rag.attack_import prepare --bundle .cache/attack_source/enterprise-attack.json --license .cache/attack_source/LICENSE.txt --output .cache/attack_review_snapshot.json
+```
+
+`prepare` is offline and refuses to overwrite an existing output file. Use a new
+output path when repeating it. It writes a snapshot with `review_status: pending`,
+`approval_granted: false` and `active_corpus_changed: false`. Neither command is
+exposed as an agent tool. The full source bundle stays under ignored `.cache/`.
+The small extracted snapshot is committed for review with its attribution.
+It is stored in `datasets/attack_official_subset.json`. The lock fingerprint in
+the snapshot hashes canonical JSON, avoiding differences from Git line endings.
+
+Local verification extracted all nine selected records from the 55,277,605-byte
+bundle and preserved their original descriptions and license text. The source
+bundle SHA-256 is
+`539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5`.
+
+## Runtime adoption is a separate migration
+
+The current KnowledgeDocument and provenance contracts explicitly describe
+project-authored summaries and enforce a short text limit. We must not relabel
+official descriptions as project-authored summaries or silently truncate them.
+The existing runtime, Qdrant collection, graph namespace, corpus manifest and
+recorded baseline results therefore remain unchanged at this checkpoint.
+
+Next, review a proposed official-content representation and deterministic chunking
+with source IDs/chunk hashes. Update ingestion and provenance validation together,
+use a new versioned Qdrant collection and graph namespace, and rerun comparison
+and negative-case checks before switching runtime configuration. Preserve the old
+baseline for reproducibility. Team notification is required for any proposed
+contract/content-kind additions; no such shared payload changes are made here.
+
+The official source records can be inspected now. Independent content/license
+review remains pending and no CLI grants approval automatically. This extraction
+does not establish that a real host has any vulnerability or suffered an attack.

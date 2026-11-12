@@ -43,6 +43,11 @@
 
 ## Remaining Student 3 acceptance work
 
+An official ATT&CK STIX extraction path now prepares pinned source records and
+their license for review. Runtime still uses the authored development corpus;
+official-content chunking, adoption and re-evaluation remain pending. See
+Aya_official_attack_import.md. This does not import NVD/CWE or real SOC alerts.
+
 Repeated JSON tool-boundary timing is now available, with first-call separation,
 explicit failure accounting and successful/all-outcome percentiles. It complements
 direct-service timings, without claiming concurrency or LLM performance. See Aya_tool_latency.md.

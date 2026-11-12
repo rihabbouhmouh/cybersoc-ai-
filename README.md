@@ -82,6 +82,7 @@ Knowledge intake: [private candidate staging and review workflow](docs/Aya_candi
 Automated checks: [Student 3 offline CI and schema drift checks](docs/Aya_ci_checks.md).
 Tool performance: [repeated retrieval boundary timing](docs/Aya_tool_latency.md).
 Evaluation data: [candidate checks and independent review](docs/Aya_evaluation_data_review.md).
+Official knowledge: [pinned MITRE ATT&CK import and migration notes](docs/Aya_official_attack_import.md).
 The role list above predates the supplied team agreement; confirm ownership with
 the team before changing shared modules.
 
