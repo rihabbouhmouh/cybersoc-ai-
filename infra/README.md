@@ -107,7 +107,7 @@ This preserves the database data and downloaded model in named volumes. Adding `
 Start Grafana with the dashboard mounts (the other services are not required to load the dashboards):
 
 ```bash
-docker compose -f compose.yaml -f observability/compose.observability.yaml up -d --no-deps grafana
+docker compose --env-file .env -f infra/compose.yaml -f infra/observability/compose.observability.yaml up -d --no-deps grafana
 ```
 
 Open [Grafana](http://localhost:3000), sign in with your existing credentials
@@ -123,7 +123,8 @@ Dashboard JSON lives in `observability/monitoring/grafana/dashboards/`; the file
 `observability/monitoring/grafana/provisioning/dashboards/cybersoc.yaml`. Both directories are
 mounted read-only with Fedora SELinux `:ro,Z`. UI saves are disabled. Edit and
 commit the JSON in your Git checkout; Grafana polls it every 10 seconds. Keep
-secrets in `.env`, never in dashboard JSON. These files are tracked in this repository.
+secrets in the repository-root `.env`, never in dashboard JSON. This workspace currently has no usable
+Git metadata, so these files have not been committed here.
 
 The existing `grafana_data:/var/lib/grafana` mount is retained. Its explicit name
 defaults to the previously existing `project_grafana_data` volume, even when using
@@ -175,7 +176,7 @@ restart.
 ### Start Prometheus and provision its Grafana data source
 
 ```bash
-docker compose -f compose.yaml -f observability/compose.observability.yaml up -d --no-deps model-server prometheus grafana
+docker compose --env-file .env -f infra/compose.yaml -f infra/observability/compose.observability.yaml up -d --no-deps model-server prometheus grafana
 ```
 
 Prometheus keeps 15 days of metric history in `cybersoc_prometheus_data` and
