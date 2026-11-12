@@ -45,8 +45,11 @@
 
 An official ATT&CK STIX extraction path now prepares pinned source records and
 their license for review. Runtime still uses the authored development corpus;
-official-content chunking, adoption and re-evaluation remain pending. See
+official-content indexing, adoption and re-evaluation remain pending. See
 Aya_official_attack_import.md. This does not import NVD/CWE or real SOC alerts.
+Lossless deterministic official-content chunking is now implemented: 23 staged
+chunks cover all nine technique descriptions with stable IDs and source hashes.
+Tokenizer-aware validation, database indexing and runtime adoption remain pending.
 
 Repeated JSON tool-boundary timing is now available, with first-call separation,
 explicit failure accounting and successful/all-outcome percentiles. It complements

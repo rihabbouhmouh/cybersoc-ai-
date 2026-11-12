@@ -52,6 +52,37 @@ bundle SHA-256 is
 
 ## Runtime adoption is a separate migration
 
+### Deterministic chunks
+
+`rag.attack_chunks` now prepares `datasets/attack_official_chunks.json` from the
+pinned subset. The nine techniques yield 23 chunks using 800-character windows
+with a 100-character overlap. Offsets refer to the original technique name,
+two newlines, then its complete original description. No Markdown stripping,
+summary rewriting or silent text truncation is performed. Character windows may
+split words, links or sentences; this baseline is deterministic, not a semantic
+chunker. Character length is not a token guarantee; validate tokenizer lengths
+before indexing with a chosen embedder.
+
+Each chunk carries its parent technique/source URL, STIX identity and modified
+time, character offsets, original-object hash, full-text hash and chunk-text
+hash. UUID5 identities bind source commit, object hash, offsets and chunking
+configuration. The package preserves the source license and remains review
+pending. `datasets/attack_snapshot_manifest.json` pins the canonical subset;
+it is a consistency baseline, not a signed approval or independent review.
+
+```powershell
+python -m rag.attack_chunks --output .cache/attack_chunks_check.json
+```
+
+The command is offline, takes no external URL, refuses an existing output path,
+and never writes a database. Tests reconstruct all original text from overlapping
+chunks, verify hashes and stable IDs, and reject tampering. The committed chunk
+package is staging data, not an accepted KnowledgeDocument or retrieval response.
+Its `official_attack_excerpt` content kind is internal preparation metadata;
+it has **not** been added to the shared evidence-provenance contract.
+
+### Pending indexing and switch-over
+
 The current KnowledgeDocument and provenance contracts explicitly describe
 project-authored summaries and enforce a short text limit. We must not relabel
 official descriptions as project-authored summaries or silently truncate them.
