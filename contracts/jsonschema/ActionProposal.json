@@ -1,0 +1,265 @@
+{
+  "$defs": {
+    "ActionStatus": {
+      "enum": [
+        "pending_approval",
+        "approved",
+        "rejected",
+        "expired",
+        "executing",
+        "succeeded",
+        "failed"
+      ],
+      "title": "ActionStatus",
+      "type": "string"
+    },
+    "ActionType": {
+      "description": "PROPOSAL: the agreement only shows block_ip_temporarily.\nThis is the allowlist enforced by the backend policy gate.",
+      "enum": [
+        "block_ip_temporarily",
+        "isolate_host",
+        "disable_account",
+        "create_ticket",
+        "add_to_watchlist"
+      ],
+      "title": "ActionType",
+      "type": "string"
+    },
+    "AddToWatchlistParameters": {
+      "additionalProperties": false,
+      "properties": {
+        "ip": {
+          "format": "ipvanyaddress",
+          "title": "Ip",
+          "type": "string"
+        },
+        "duration_days": {
+          "maximum": 90,
+          "minimum": 1,
+          "title": "Duration Days",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ip",
+        "duration_days"
+      ],
+      "title": "AddToWatchlistParameters",
+      "type": "object"
+    },
+    "BlockIpParameters": {
+      "additionalProperties": false,
+      "properties": {
+        "ip": {
+          "format": "ipvanyaddress",
+          "title": "Ip",
+          "type": "string"
+        },
+        "duration_minutes": {
+          "maximum": 1440,
+          "minimum": 1,
+          "title": "Duration Minutes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ip",
+        "duration_minutes"
+      ],
+      "title": "BlockIpParameters",
+      "type": "object"
+    },
+    "CreateTicketParameters": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "severity"
+      ],
+      "title": "CreateTicketParameters",
+      "type": "object"
+    },
+    "DisableAccountParameters": {
+      "additionalProperties": false,
+      "properties": {
+        "account_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Account Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_id"
+      ],
+      "title": "DisableAccountParameters",
+      "type": "object"
+    },
+    "IsolateHostParameters": {
+      "additionalProperties": false,
+      "properties": {
+        "host_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Host Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "host_id"
+      ],
+      "title": "IsolateHostParameters",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "informational",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "correlation_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Correlation Id",
+      "type": "string"
+    },
+    "trace_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Trace Id"
+    },
+    "action_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Action Id",
+      "type": "string"
+    },
+    "incident_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "action_type": {
+      "$ref": "#/$defs/ActionType"
+    },
+    "parameters": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BlockIpParameters"
+        },
+        {
+          "$ref": "#/$defs/IsolateHostParameters"
+        },
+        {
+          "$ref": "#/$defs/DisableAccountParameters"
+        },
+        {
+          "$ref": "#/$defs/CreateTicketParameters"
+        },
+        {
+          "$ref": "#/$defs/AddToWatchlistParameters"
+        }
+      ],
+      "title": "Parameters"
+    },
+    "reason": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    },
+    "evidence_ids": {
+      "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Evidence Ids",
+      "type": "array"
+    },
+    "risk_level": {
+      "$ref": "#/$defs/Severity"
+    },
+    "approval_required": {
+      "title": "Approval Required",
+      "type": "boolean"
+    },
+    "status": {
+      "$ref": "#/$defs/ActionStatus",
+      "default": "pending_approval"
+    },
+    "expires_at": {
+      "format": "date-time",
+      "title": "Expires At",
+      "type": "string"
+    },
+    "proposal_hash": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Proposal Hash"
+    }
+  },
+  "required": [
+    "correlation_id",
+    "action_id",
+    "incident_id",
+    "action_type",
+    "parameters",
+    "reason",
+    "evidence_ids",
+    "risk_level",
+    "approval_required",
+    "expires_at"
+  ],
+  "title": "ActionProposal",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

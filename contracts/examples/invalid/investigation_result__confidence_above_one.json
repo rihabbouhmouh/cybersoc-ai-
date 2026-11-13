@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "correlation_id": "corr-7c1",
+  "investigation_id": "inv-001",
+  "incident_id": "inc-001",
+  "status": "completed",
+  "completed_at": "2026-10-10T21:00:15Z",
+  "classification": "suspected_brute_force",
+  "severity": "high",
+  "confidence": 1.5,
+  "summary": "Repeated SSH authentication failures observed.",
+  "evidence_ids": [
+    "ev-001"
+  ],
+  "model_id": "qwen-soc-v1",
+  "action_proposal_ids": [
+    "act-001"
+  ]
+}

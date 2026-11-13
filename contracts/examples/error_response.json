@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "correlation_id": "corr-7c1",
+  "error": {
+    "code": "ACTION_NOT_APPROVED",
+    "message": "Action requires valid human approval",
+    "details": {
+      "action_id": "act-001"
+    },
+    "retryable": false
+  }
+}

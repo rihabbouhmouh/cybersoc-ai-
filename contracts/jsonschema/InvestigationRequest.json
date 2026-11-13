@@ -1,0 +1,97 @@
+{
+  "$defs": {
+    "InvestigationMode": {
+      "description": "PROPOSAL: the agreement only shows \"hybrid_rag\".\nNote: retrieval modes (Student 3) are different: no_rag, vector, graph, hybrid.",
+      "enum": [
+        "no_rag",
+        "vector_rag",
+        "graph_rag",
+        "hybrid_rag"
+      ],
+      "title": "InvestigationMode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "correlation_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Correlation Id",
+      "type": "string"
+    },
+    "trace_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Trace Id"
+    },
+    "investigation_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Investigation Id",
+      "type": "string"
+    },
+    "incident_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "alert_ids": {
+      "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Alert Ids",
+      "type": "array"
+    },
+    "requested_at": {
+      "format": "date-time",
+      "title": "Requested At",
+      "type": "string"
+    },
+    "mode": {
+      "$ref": "#/$defs/InvestigationMode"
+    },
+    "model_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Model Id",
+      "type": "string"
+    },
+    "requested_by": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Requested By",
+      "type": "string"
+    }
+  },
+  "required": [
+    "correlation_id",
+    "investigation_id",
+    "incident_id",
+    "alert_ids",
+    "requested_at",
+    "mode",
+    "model_id",
+    "requested_by"
+  ],
+  "title": "InvestigationRequest",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}
