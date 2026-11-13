@@ -1,0 +1,331 @@
+"""API v1 tests (Student 4). Run from the repository root:  python -m pytest -q
+
+Before the first run (and after any route or model change):
+    python -m backend.export_openapi
+"""
+import copy
+import json
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from backend import gate  # noqa: E402
+from backend.app import create_app  # noqa: E402
+from backend.auth import User, get_current_user  # noqa: E402
+from backend.errors import ApiError  # noqa: E402
+from backend.store import InMemoryStore  # noqa: E402
+from contracts.models import ActionDecision  # noqa: E402
+
+EXAMPLES = ROOT / "contracts" / "examples"
+OPENAPI_FILE = ROOT / "contracts" / "openapi.json"
+NOW = datetime(2026, 11, 12, 10, 0, 0, tzinfo=timezone.utc)
+
+
+def example(name: str) -> dict:
+    return json.loads((EXAMPLES / name).read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+def clock():
+    return {"now": NOW}
+
+
+@pytest.fixture
+def app(clock):
+    return create_app(InMemoryStore.seeded(clock=lambda: clock["now"]))
+
+
+@pytest.fixture
+def client(app):
+    return TestClient(app)
+
+
+@pytest.fixture
+def store(app) -> InMemoryStore:
+    return app.state.store
+
+
+def new_alert(n: int, **alert_changes) -> dict:
+    data = example("alert_event.json")
+    data["event_id"] = f"evt-new-{n}"
+    data["alert"]["external_id"] = f"wazuh-new-{n}"
+    data["alert"].update(alert_changes)
+    return data
+
+
+def error_code(response) -> str:
+    return response.json()["error"]["code"]
+
+
+def shown_hash(client, action_id="act-001") -> str:
+    return client.get(f"/api/v1/actions/{action_id}").json()["proposal"]["proposal_hash"]
+
+
+def decision_body(client, **changes) -> dict:
+    body = example("action_decision.json")
+    body["proposal_hash"] = shown_hash(client)
+    body.update(changes)
+    return body
+
+
+def decide(client, body, action_id="act-001"):
+    return client.post(f"/api/v1/actions/{action_id}/decisions", json=body)
+
+
+# --------------------------------------------------------------------------- #
+# Health, correlation id, errors
+# --------------------------------------------------------------------------- #
+def test_health_and_legacy_routes(client):
+    r = client.get("/api/v1/health")
+    assert r.status_code == 200 and r.json()["status"] == "ok"
+    assert r.headers["X-Correlation-ID"].startswith("corr-")
+    assert client.get("/health").json() == {"status": "healthy"}
+    assert client.get("/").json()["status"] == "running"
+
+
+def test_safe_correlation_id_is_echoed_and_unsafe_one_replaced(client):
+    assert client.get("/api/v1/health", headers={"X-Correlation-ID": "my-corr-1"}).headers["X-Correlation-ID"] == "my-corr-1"
+    unsafe = client.get("/api/v1/health", headers={"X-Correlation-ID": "bad id with spaces"})
+    assert unsafe.headers["X-Correlation-ID"].startswith("corr-")
+
+
+def test_unknown_route_and_wrong_method_use_the_error_format(client):
+    r = client.get("/api/v1/nothing-here")
+    assert r.status_code == 404 and error_code(r) == "NOT_FOUND"
+    r = client.delete("/api/v1/health")
+    assert r.status_code == 405 and "error" in r.json() and r.headers["X-Correlation-ID"]
+
+
+def test_unhandled_exception_returns_500_without_details(app):
+    @app.get("/boom")
+    def boom():
+        raise RuntimeError("secret-internal-detail")
+
+    r = TestClient(app, raise_server_exceptions=False).get("/boom")
+    assert r.status_code == 500 and error_code(r) == "INTERNAL_ERROR"
+    assert "secret-internal-detail" not in r.text
+    assert r.headers["X-Correlation-ID"]
+
+
+# --------------------------------------------------------------------------- #
+# Alerts and incidents
+# --------------------------------------------------------------------------- #
+def test_alert_creates_incident_and_is_idempotent(client):
+    first = client.post("/api/v1/alerts", json=new_alert(1))
+    assert first.status_code == 202
+    ids = first.json()
+    again = client.post("/api/v1/alerts", json=new_alert(1))
+    assert again.status_code == 202
+    assert (again.json()["alert_id"], again.json()["incident_id"]) == (ids["alert_id"], ids["incident_id"])
+    incident = client.get(f"/api/v1/incidents/{ids['incident_id']}").json()
+    assert incident["status"] == "new" and incident["alert_ids"] == ["evt-new-1"]
+
+
+def test_invalid_alert_is_422_and_input_is_not_echoed(client):
+    r = client.post("/api/v1/alerts", json=new_alert(2, severity="urgent-secret-value"))
+    assert r.status_code == 422 and error_code(r) == "VALIDATION_ERROR"
+    assert "urgent-secret-value" not in r.text
+    assert r.json()["correlation_id"]
+
+
+def test_incident_list_filters_and_paging(client):
+    for n in range(3):
+        client.post("/api/v1/alerts", json=new_alert(10 + n))
+    page1 = client.get("/api/v1/incidents", params={"limit": 2}).json()
+    assert len(page1["items"]) == 2 and page1["next_cursor"]
+    page2 = client.get("/api/v1/incidents", params={"limit": 2, "cursor": page1["next_cursor"]}).json()
+    assert len(page2["items"]) == 2 and page2["next_cursor"] is None
+    seen = {i["incident_id"] for i in page1["items"] + page2["items"]}
+    assert len(seen) == 4
+    assert len(client.get("/api/v1/incidents", params={"status": "new"}).json()["items"]) == 3
+    assert len(client.get("/api/v1/incidents", params={"status": "awaiting_approval"}).json()["items"]) == 1
+    assert len(client.get("/api/v1/incidents", params={"severity": "low"}).json()["items"]) == 0
+
+
+@pytest.mark.parametrize("params", [{"cursor": "abc"}, {"limit": 0}, {"limit": 101}, {"status": "open"}])
+def test_incident_list_rejects_bad_parameters(client, params):
+    r = client.get("/api/v1/incidents", params=params)
+    assert r.status_code == 422 and error_code(r) == "VALIDATION_ERROR"
+
+
+def test_unknown_incident_is_404(client):
+    r = client.get("/api/v1/incidents/inc-missing")
+    assert r.status_code == 404 and error_code(r) == "NOT_FOUND"
+    assert r.json()["correlation_id"] == r.headers["X-Correlation-ID"]
+
+
+# --------------------------------------------------------------------------- #
+# Investigations and evidence
+# --------------------------------------------------------------------------- #
+def test_investigation_requires_a_valid_idempotency_key(client):
+    assert client.post("/api/v1/incidents/inc-001/investigations").status_code == 422
+    r = client.post("/api/v1/incidents/inc-001/investigations", headers={"Idempotency-Key": "short"})
+    assert r.status_code == 422 and error_code(r) == "VALIDATION_ERROR"
+
+
+def test_investigation_flow_is_idempotent_and_creates_a_proposal(client):
+    incident_id = client.post("/api/v1/alerts", json=new_alert(20)).json()["incident_id"]
+    headers = {"Idempotency-Key": "key-12345678"}
+    first = client.post(f"/api/v1/incidents/{incident_id}/investigations", headers=headers,
+                        json={"mode": "hybrid_rag"})
+    assert first.status_code == 202 and first.json()["status"] == "completed"
+    second = client.post(f"/api/v1/incidents/{incident_id}/investigations", headers=headers,
+                         json={"mode": "hybrid_rag"})
+    assert second.json()["job_id"] == first.json()["job_id"]
+
+    job = client.get(f"/api/v1/investigations/{first.json()['job_id']}").json()
+    assert job["status"] == "completed" and job["result"]["classification"] == "suspected_brute_force"
+    assert client.get(f"/api/v1/incidents/{incident_id}").json()["status"] == "awaiting_approval"
+
+    evidence = client.get(f"/api/v1/incidents/{incident_id}/evidence").json()["evidence"]
+    assert len(evidence) == 1 and evidence[0]["evidence_id"] in job["result"]["evidence_ids"]
+
+    action_id = job["result"]["action_proposal_ids"][0]
+    action = client.get(f"/api/v1/actions/{action_id}").json()
+    assert action["proposal"]["status"] == "pending_approval"
+    assert action["proposal"]["approval_required"] is True
+    assert action["proposal"]["proposal_hash"].startswith("sha256:")
+    assert action["decision"] is None and action["execution"] is None
+
+
+def test_investigation_edge_cases(client, store):
+    headers = {"Idempotency-Key": "key-12345678"}
+    assert client.post("/api/v1/incidents/inc-missing/investigations", headers=headers).status_code == 404
+    store.incidents["inc-001"] = store.incidents["inc-001"].model_copy(update={"status": "closed"})
+    r = client.post("/api/v1/incidents/inc-001/investigations", headers=headers)
+    assert r.status_code == 409 and error_code(r) == "CONFLICT"
+
+
+def test_viewer_cannot_start_an_investigation(app, client):
+    app.dependency_overrides[get_current_user] = lambda: User(id="viewer-01", role="viewer")
+    r = client.post("/api/v1/incidents/inc-001/investigations", headers={"Idempotency-Key": "key-12345678"})
+    assert r.status_code == 403 and error_code(r) == "FORBIDDEN"
+
+
+# --------------------------------------------------------------------------- #
+# Decisions: the security gate
+# --------------------------------------------------------------------------- #
+def test_approve_uses_server_time_and_updates_state(client, store):
+    body = decision_body(client, decided_at="2020-01-01T00:00:00Z")
+    r = decide(client, body)
+    assert r.status_code == 202
+    assert datetime.fromisoformat(r.json()["decided_at"].replace("Z", "+00:00")) == NOW  # client time ignored
+    action = client.get("/api/v1/actions/act-001").json()
+    assert action["proposal"]["status"] == "approved" and action["decision"]["decision_id"] == "dec-001"
+    assert client.get("/api/v1/incidents/inc-001").json()["status"] == "responding"
+    assert [a.event_type for a in store.audit_log].count("action.decision.recorded") == 1
+
+
+def test_same_decision_replayed_is_safe(client, store):
+    body = decision_body(client)
+    first, second = decide(client, body), decide(client, body)
+    assert first.status_code == second.status_code == 202 and first.json() == second.json()
+    assert [a.event_type for a in store.audit_log].count("action.decision.recorded") == 1
+
+
+def test_same_decision_id_with_other_content_is_a_conflict(client):
+    decide(client, decision_body(client))
+    r = decide(client, decision_body(client, comment="changed my mind"))
+    assert r.status_code == 409 and error_code(r) == "CONFLICT"
+
+
+def test_second_decision_on_same_action_is_refused(client):
+    decide(client, decision_body(client))
+    r = decide(client, decision_body(client, decision_id="dec-002", decision="rejected"))
+    assert r.status_code == 409 and error_code(r) == "ACTION_ALREADY_DECIDED"
+    assert client.get("/api/v1/actions/act-001").json()["proposal"]["status"] == "approved"
+
+
+def test_wrong_hash_is_refused_and_audited(client, store):
+    r = decide(client, decision_body(client, proposal_hash="sha256:" + "0" * 64))
+    assert r.status_code == 409 and error_code(r) == "ACTION_HASH_MISMATCH"
+    assert client.get("/api/v1/actions/act-001").json()["proposal"]["status"] == "pending_approval"
+    refused = [a for a in store.audit_log if a.event_type == "action.decision.refused"]
+    assert refused and refused[-1].details["reason"] == "ACTION_HASH_MISMATCH"
+
+
+def test_tampered_proposal_invalidates_the_hash_that_was_shown(client, store):
+    body = decision_body(client)  # hash of what the analyst saw
+    original = store.proposals["act-001"]
+    tampered = original.model_copy(update={"parameters": original.parameters.model_copy(
+        update={"duration_minutes": 1440})})
+    store.proposals["act-001"] = tampered  # proposal changed after being displayed
+    r = decide(client, body)
+    assert r.status_code == 409 and error_code(r) == "ACTION_HASH_MISMATCH"
+
+
+def test_expired_action_is_refused_and_marked_expired(client, clock):
+    body = decision_body(client)
+    clock["now"] = NOW + timedelta(hours=2)
+    r = decide(client, body)
+    assert r.status_code == 409 and error_code(r) == "ACTION_EXPIRED"
+    assert client.get("/api/v1/actions/act-001").json()["proposal"]["status"] == "expired"
+
+
+def test_cannot_decide_in_someone_elses_name(client, store):
+    r = decide(client, decision_body(client, approved_by="admin-99"))
+    assert r.status_code == 403 and error_code(r) == "FORBIDDEN"
+    assert client.get("/api/v1/actions/act-001").json()["proposal"]["status"] == "pending_approval"
+    assert any(a.event_type == "action.decision.refused" for a in store.audit_log)
+
+
+def test_viewer_cannot_decide(app, client):
+    body = decision_body(client)
+    app.dependency_overrides[get_current_user] = lambda: User(id="analyst-01", role="viewer")
+    r = decide(client, body)
+    assert r.status_code == 403 and error_code(r) == "FORBIDDEN"
+
+
+def test_unknown_action_and_path_body_mismatch(client):
+    assert decide(client, decision_body(client), action_id="act-999").status_code == 404
+    r = decide(client, decision_body(client, action_id="act-002"))
+    assert r.status_code == 422 and error_code(r) == "VALIDATION_ERROR"
+
+
+def test_reject_returns_200_and_does_not_start_a_response(client):
+    r = decide(client, decision_body(client, decision="rejected", comment="false positive"))
+    assert r.status_code == 200
+    assert client.get("/api/v1/actions/act-001").json()["proposal"]["status"] == "rejected"
+    assert client.get("/api/v1/incidents/inc-001").json()["status"] == "awaiting_approval"
+
+
+def test_concurrent_decisions_only_one_wins(store, client):
+    base = decision_body(client)
+
+    def attempt(n: int) -> str:
+        body = copy.deepcopy(base) | {"decision_id": f"dec-race-{n}"}
+        try:
+            gate.decide(store, "act-001", ActionDecision.model_validate(body),
+                        User(id="analyst-01", role="analyst"), "corr-race")
+            return "ok"
+        except ApiError as exc:
+            return exc.code.value
+
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        results = list(pool.map(attempt, range(10)))
+    assert results.count("ok") == 1
+    assert results.count("ACTION_ALREADY_DECIDED") == 9
+
+
+# --------------------------------------------------------------------------- #
+# OpenAPI
+# --------------------------------------------------------------------------- #
+def test_openapi_has_the_nine_routes_and_one_error_format(app):
+    spec = app.openapi()
+    assert len(spec["paths"]) == 9
+    assert "HTTPValidationError" not in spec["components"]["schemas"]
+    assert "ErrorResponse" in spec["components"]["schemas"]
+
+
+def test_openapi_file_is_up_to_date(app):
+    assert OPENAPI_FILE.exists(), "missing contracts/openapi.json: run python -m backend.export_openapi"
+    assert json.loads(OPENAPI_FILE.read_text(encoding="utf-8")) == json.loads(json.dumps(app.openapi())), (
+        "contracts/openapi.json is stale: run python -m backend.export_openapi"
+    )

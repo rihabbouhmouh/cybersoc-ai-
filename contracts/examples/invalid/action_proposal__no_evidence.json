@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "correlation_id": "corr-7c1",
+  "action_id": "act-001",
+  "incident_id": "inc-001",
+  "action_type": "block_ip_temporarily",
+  "parameters": {
+    "ip": "203.0.113.10",
+    "duration_minutes": 30
+  },
+  "reason": "High-rate SSH failures",
+  "evidence_ids": [],
+  "risk_level": "high",
+  "approval_required": true,
+  "status": "pending_approval",
+  "expires_at": "2026-10-10T22:00:00Z"
+}

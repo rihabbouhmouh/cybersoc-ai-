@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "correlation_id": "corr-7c1",
+  "decision_id": "dec-001",
+  "action_id": "act-001",
+  "decision": "approved",
+  "approved_by": "analyst-01",
+  "decided_at": "2026-10-10T21:01:00Z",
+  "proposal_hash": "sha256:example-replace-with-real-hash",
+  "comment": "Approved for sandbox only"
+}

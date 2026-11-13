@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "correlation_id": "corr-7c1",
+  "execution_id": "exec-001",
+  "action_id": "act-001",
+  "status": "succeeded",
+  "environment": "sandbox",
+  "started_at": "2026-10-10T21:01:02Z",
+  "finished_at": "2026-10-10T21:01:03Z",
+  "executor": "restricted-firewall-adapter",
+  "audit_event_id": "audit-001"
+}
