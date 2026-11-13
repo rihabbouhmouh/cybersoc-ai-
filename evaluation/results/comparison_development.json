@@ -1,0 +1,29 @@
+{
+  "scope": "12 development queries; not held-out; one pass; sequential runs",
+  "summaries": {
+    "no_rag": {
+      "recall_at_k": 0.0,
+      "mrr_at_k": 0.0,
+      "latency_p50_ms": 0.009900002623908222,
+      "latency_p95_ms": 0.01367499971820507
+    },
+    "vector": {
+      "recall_at_k": 0.9583333333333334,
+      "mrr_at_k": 0.9444444444444445,
+      "latency_p50_ms": 4144.913349995477,
+      "latency_p95_ms": 4161.987760003103
+    },
+    "graph": {
+      "recall_at_k": 1.0,
+      "mrr_at_k": 0.9583333333333334,
+      "latency_p50_ms": 12.29195000269101,
+      "latency_p95_ms": 22.325100000671224
+    },
+    "hybrid": {
+      "recall_at_k": 1.0,
+      "mrr_at_k": 1.0,
+      "latency_p50_ms": 4165.746349997789,
+      "latency_p95_ms": 4255.208545001005
+    }
+  }
+}

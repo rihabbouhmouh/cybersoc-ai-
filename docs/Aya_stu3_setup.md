@@ -12,9 +12,9 @@ proposed. Team review still needs to freeze the contracts.
   tests passed in 0.36 seconds, successful JSON Schema export, and FastAPI startup.
 - Swagger UI `/docs` and `/openapi.json` returned HTTP 200. This does not verify
   database connectivity or retrieval quality.
-- Docker CLI is installed, but its engine was stopped. Database startup and
-  Compose validation have not run.
-- `.env` still needs a local Neo4j password. No real knowledge was ingested.
+- The developer subsequently started both services: Neo4j returned 1 for
+  `RETURN 1 AS connection_test`, and Qdrant returned status `ok` with no collections.
+- See [Vector-RAG setup](Aya_vector_rag.md) for the next ingestion/search milestone.
 
 ## Windows setup
 
@@ -51,7 +51,8 @@ Activation is optional; these commands work without changing execution policy:
 
 The existing backend exposes `/`, `/health`, and `/docs`. Retrieval has no HTTP
 route yet. The isolated requirements omit the heavyweight training packages;
-the shared `requirements.txt` is unchanged. An embedding model is not installed.
+the shared `requirements.txt` is unchanged. Optional embedding dependencies are
+listed separately in `requirements-vector.txt`.
 
 Start Docker Desktop in Linux-container mode, then:
 
@@ -84,7 +85,9 @@ payload = result.model_dump(mode="json", exclude_unset=True)
 ```
 
 `no_rag` returns empty evidence without accessing a model or database.
-`vector`, `graph`, and `hybrid` raise `NotImplementedError` until adapters exist.
+`vector` now has an optional Qdrant adapter; see [Vector-RAG setup](Aya_vector_rag.md).
+`graph` now has a Neo4j adapter; see [Graph-RAG setup](Aya_graph_rag.md).
+`hybrid` now combines vector and graph evidence; see [Hybrid-RAG setup](Aya_hybrid_rag.md).
 Callers must handle that error; empty evidence must not imply successful retrieval
 when a dependency failed. IDs and optional trace IDs are propagated.
 

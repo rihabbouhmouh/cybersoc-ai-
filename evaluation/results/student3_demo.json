@@ -1,0 +1,279 @@
+{
+  "demo_version": "1.0",
+  "created_at": "2026-11-11T17:33:30.192772+00:00",
+  "completed": true,
+  "steps": [
+    {
+      "step": "no_rag",
+      "status": "completed",
+      "elapsed_ms": 1441.9868000004499,
+      "response": {
+        "schema_version": "1.0",
+        "correlation_id": "95565dd4-ce43-4a7e-b1a4-5987c8c4c672",
+        "request_id": "b348292f-697c-4bc2-add5-d40e01775c36",
+        "incident_id": "demo-inc-ssh",
+        "query": "Repeated failed authentication and password guessing",
+        "mode": "no_rag",
+        "top_k": 3,
+        "filters": {
+          "source_types": [
+            "mitre"
+          ]
+        },
+        "include_provenance": true,
+        "result": {
+          "evidence": []
+        }
+      }
+    },
+    {
+      "step": "vector",
+      "status": "completed",
+      "elapsed_ms": 10455.175199998848,
+      "response": {
+        "schema_version": "1.0",
+        "correlation_id": "95565dd4-ce43-4a7e-b1a4-5987c8c4c672",
+        "request_id": "2736bdb9-ecd7-4259-b08c-40380e90aed8",
+        "incident_id": "demo-inc-ssh",
+        "query": "Repeated failed authentication and password guessing",
+        "mode": "vector",
+        "top_k": 3,
+        "filters": {
+          "source_types": [
+            "mitre"
+          ]
+        },
+        "include_provenance": true,
+        "result": {
+          "evidence": [
+            {
+              "evidence_id": "82a3b33e-fcda-52ec-9aef-6a8a394dcc9d",
+              "source_type": "mitre",
+              "source_ref": "T1110",
+              "text_excerpt": "Brute force: adversaries repeatedly guess passwords or test acquired credentials to access accounts. Repeated authentication failures can be associated with password guessing, password spraying, or credential stuffing.",
+              "score": 0.9176811,
+              "retrieved_at": "2026-11-11T17:33:12.369388Z",
+              "provenance": {
+                "source_url": "https://attack.mitre.org/techniques/T1110/",
+                "content_kind": "project_authored_summary",
+                "corpus_version": "development-corpus-v1",
+                "content_sha256": "c22567b9251f76fbe7c4821281fc7473bac94e257ac84f9123a57a6402fd2cbb",
+                "manifest_sha256": "f9229de7eeeb9ebee68987f5b178f3e8ba319d42fc65020872c4adedf12b873f",
+                "review_status": "development_source_checked",
+                "validation_status": "manifest_matched",
+                "reviewed_on": "2026-11-09"
+              }
+            },
+            {
+              "evidence_id": "39b89a69-03b9-577c-9b52-1d593c2492ef",
+              "source_type": "mitre",
+              "source_ref": "T1078",
+              "text_excerpt": "Valid accounts: adversaries abuse existing account credentials to access systems, maintain persistence, or obtain privileges. Compromised accounts can provide access to remote services without deploying malware.",
+              "score": 0.8234097499999999,
+              "retrieved_at": "2026-11-11T17:33:12.370189Z",
+              "provenance": {
+                "source_url": "https://attack.mitre.org/techniques/T1078/",
+                "content_kind": "project_authored_summary",
+                "corpus_version": "development-corpus-v1",
+                "content_sha256": "4efd0ca4e337abccf5d1659617d7a44fc2548c1c7ae7706c058424463e46f501",
+                "manifest_sha256": "f9229de7eeeb9ebee68987f5b178f3e8ba319d42fc65020872c4adedf12b873f",
+                "review_status": "development_source_checked",
+                "validation_status": "manifest_matched",
+                "reviewed_on": "2026-11-09"
+              }
+            },
+            {
+              "evidence_id": "d5ca1bb1-c85c-5d6c-875b-9556c100c9cb",
+              "source_type": "mitre",
+              "source_ref": "T1003",
+              "text_excerpt": "OS credential dumping: adversaries extract password hashes or plaintext credentials from operating system memory, caches or credential stores. Targets include LSASS memory, the Security Account Manager database and Linux shadow password files. Obtained credentials may support lateral movement.",
+              "score": 0.81605363,
+              "retrieved_at": "2026-11-11T17:33:12.370189Z",
+              "provenance": {
+                "source_url": "https://attack.mitre.org/techniques/T1003/",
+                "content_kind": "project_authored_summary",
+                "corpus_version": "development-corpus-v1",
+                "content_sha256": "e40b4c4d39542aae10bb9e266a1c6915232e9df1e76859fd679fe53fa37c5dbd",
+                "manifest_sha256": "f9229de7eeeb9ebee68987f5b178f3e8ba319d42fc65020872c4adedf12b873f",
+                "review_status": "development_source_checked",
+                "validation_status": "manifest_matched",
+                "reviewed_on": "2026-11-09"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step": "graph",
+      "status": "completed",
+      "elapsed_ms": 4645.853199999692,
+      "response": {
+        "schema_version": "1.0",
+        "correlation_id": "95565dd4-ce43-4a7e-b1a4-5987c8c4c672",
+        "request_id": "6892f969-3584-40da-a417-d97d285aec78",
+        "incident_id": "demo-inc-ssh",
+        "query": "Repeated failed authentication and password guessing",
+        "mode": "graph",
+        "top_k": 3,
+        "filters": {
+          "source_types": [
+            "mitre"
+          ]
+        },
+        "include_provenance": true,
+        "result": {
+          "evidence": [
+            {
+              "evidence_id": "c75242a4-22ba-5018-8fe7-1aeb3a9aa4fa",
+              "source_type": "mitre",
+              "source_ref": "T1021",
+              "text_excerpt": "Remote services: adversaries connect to other systems through remote login services such as SSH, RDP, SMB or VNC. Valid credentials may let an attacker operate as the authenticated user and move laterally between hosts.",
+              "score": 0.9,
+              "retrieved_at": "2026-11-11T17:33:17.038809Z",
+              "provenance": {
+                "source_url": "https://attack.mitre.org/techniques/T1021/",
+                "content_kind": "project_authored_summary",
+                "corpus_version": "development-corpus-v1",
+                "content_sha256": "e94cde3341c162cb7c8bcdc4cde655e2914d6188425904d924c8bda1e6e2aa0e",
+                "manifest_sha256": "f9229de7eeeb9ebee68987f5b178f3e8ba319d42fc65020872c4adedf12b873f",
+                "review_status": "development_source_checked",
+                "validation_status": "manifest_matched",
+                "reviewed_on": "2026-11-09"
+              }
+            },
+            {
+              "evidence_id": "82a3b33e-fcda-52ec-9aef-6a8a394dcc9d",
+              "source_type": "mitre",
+              "source_ref": "T1110",
+              "text_excerpt": "Brute force: adversaries repeatedly guess passwords or test acquired credentials to access accounts. Repeated authentication failures can be associated with password guessing, password spraying, or credential stuffing.",
+              "score": 0.9,
+              "retrieved_at": "2026-11-11T17:33:17.038809Z",
+              "provenance": {
+                "source_url": "https://attack.mitre.org/techniques/T1110/",
+                "content_kind": "project_authored_summary",
+                "corpus_version": "development-corpus-v1",
+                "content_sha256": "c22567b9251f76fbe7c4821281fc7473bac94e257ac84f9123a57a6402fd2cbb",
+                "manifest_sha256": "f9229de7eeeb9ebee68987f5b178f3e8ba319d42fc65020872c4adedf12b873f",
+                "review_status": "development_source_checked",
+                "validation_status": "manifest_matched",
+                "reviewed_on": "2026-11-09"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step": "hybrid",
+      "status": "completed",
+      "elapsed_ms": 12216.11909999956,
+      "response": {
+        "schema_version": "1.0",
+        "correlation_id": "95565dd4-ce43-4a7e-b1a4-5987c8c4c672",
+        "request_id": "8a6a3397-a3d3-4676-a72c-d071062eeac0",
+        "incident_id": "demo-inc-ssh",
+        "query": "Repeated failed authentication and password guessing",
+        "mode": "hybrid",
+        "top_k": 3,
+        "filters": {
+          "source_types": [
+            "mitre"
+          ]
+        },
+        "include_provenance": true,
+        "result": {
+          "evidence": [
+            {
+              "evidence_id": "82a3b33e-fcda-52ec-9aef-6a8a394dcc9d",
+              "source_type": "mitre",
+              "source_ref": "T1110",
+              "text_excerpt": "Brute force: adversaries repeatedly guess passwords or test acquired credentials to access accounts. Repeated authentication failures can be associated with password guessing, password spraying, or credential stuffing.",
+              "score": 0.9919354838709679,
+              "retrieved_at": "2026-11-11T17:33:27.221484Z",
+              "provenance": {
+                "source_url": "https://attack.mitre.org/techniques/T1110/",
+                "content_kind": "project_authored_summary",
+                "corpus_version": "development-corpus-v1",
+                "content_sha256": "c22567b9251f76fbe7c4821281fc7473bac94e257ac84f9123a57a6402fd2cbb",
+                "manifest_sha256": "f9229de7eeeb9ebee68987f5b178f3e8ba319d42fc65020872c4adedf12b873f",
+                "review_status": "development_source_checked",
+                "validation_status": "manifest_matched",
+                "reviewed_on": "2026-11-09"
+              }
+            },
+            {
+              "evidence_id": "c75242a4-22ba-5018-8fe7-1aeb3a9aa4fa",
+              "source_type": "mitre",
+              "source_ref": "T1021",
+              "text_excerpt": "Remote services: adversaries connect to other systems through remote login services such as SSH, RDP, SMB or VNC. Valid credentials may let an attacker operate as the authenticated user and move laterally between hosts.",
+              "score": 0.9692307692307693,
+              "retrieved_at": "2026-11-11T17:33:27.224138Z",
+              "provenance": {
+                "source_url": "https://attack.mitre.org/techniques/T1021/",
+                "content_kind": "project_authored_summary",
+                "corpus_version": "development-corpus-v1",
+                "content_sha256": "e94cde3341c162cb7c8bcdc4cde655e2914d6188425904d924c8bda1e6e2aa0e",
+                "manifest_sha256": "f9229de7eeeb9ebee68987f5b178f3e8ba319d42fc65020872c4adedf12b873f",
+                "review_status": "development_source_checked",
+                "validation_status": "manifest_matched",
+                "reviewed_on": "2026-11-09"
+              }
+            },
+            {
+              "evidence_id": "39b89a69-03b9-577c-9b52-1d593c2492ef",
+              "source_type": "mitre",
+              "source_ref": "T1078",
+              "text_excerpt": "Valid accounts: adversaries abuse existing account credentials to access systems, maintain persistence, or obtain privileges. Compromised accounts can provide access to remote services without deploying malware.",
+              "score": 0.4919354838709677,
+              "retrieved_at": "2026-11-11T17:33:27.223059Z",
+              "provenance": {
+                "source_url": "https://attack.mitre.org/techniques/T1078/",
+                "content_kind": "project_authored_summary",
+                "corpus_version": "development-corpus-v1",
+                "content_sha256": "4efd0ca4e337abccf5d1659617d7a44fc2548c1c7ae7706c058424463e46f501",
+                "manifest_sha256": "f9229de7eeeb9ebee68987f5b178f3e8ba319d42fc65020872c4adedf12b873f",
+                "review_status": "development_source_checked",
+                "validation_status": "manifest_matched",
+                "reviewed_on": "2026-11-09"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step": "cve_offline",
+      "status": "completed",
+      "elapsed_ms": 711.1460000014631,
+      "response": {
+        "schema_version": "1.0",
+        "correlation_id": "95565dd4-ce43-4a7e-b1a4-5987c8c4c672",
+        "request_id": "6aaf767f-60af-4f8e-8c86-b812c2970f46",
+        "incident_id": "demo-inc-ssh",
+        "cve_id": "CVE-2021-44228",
+        "mode": "offline",
+        "result": {
+          "record": {
+            "cve_id": "CVE-2021-44228",
+            "state": "PUBLISHED",
+            "title": "Apache Log4j JNDI vulnerability",
+            "description": "Certain Apache Log4j2 versions process attacker-controlled JNDI lookups through logging features. In affected configurations, crafted input can lead to remote code execution. Consult the source record and vendor guidance to determine affected versions and remediation.",
+            "source_url": "https://cveawg.mitre.org/api/cve/CVE-2021-44228",
+            "content_kind": "project_authored_summary",
+            "source_checked_on": "2026-11-11",
+            "fetched_at": "2026-11-11T17:33:30.160386Z",
+            "raw_sha256": "02fb305cd04cb407d2fa046eae310a2880131f26d980d27f312a36269156c885"
+          },
+          "cache_hit": false
+        }
+      }
+    }
+  ],
+  "scope": "Public synthetic Student 3 demonstration; not an end-to-end SOC or model-generated investigation",
+  "notes": [
+    "The CVE lookup is independent enrichment, not evidence that this SSH incident involves Log4j.",
+    "No service startup, ingestion, approval or response execution is performed.",
+    "Ranking scores are not probabilities; no generated answer or semantic faithfulness is measured."
+  ]
+}

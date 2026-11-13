@@ -1,0 +1,384 @@
+{
+  "$defs": {
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence_id": {
+          "minLength": 1,
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "source_type": {
+          "minLength": 1,
+          "title": "Source Type",
+          "type": "string"
+        },
+        "source_ref": {
+          "minLength": 1,
+          "title": "Source Ref",
+          "type": "string"
+        },
+        "text_excerpt": {
+          "maxLength": 16000,
+          "minLength": 1,
+          "title": "Text Excerpt",
+          "type": "string"
+        },
+        "score": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Score",
+          "type": "number"
+        },
+        "retrieved_at": {
+          "format": "date-time",
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceProvenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "evidence_id",
+        "source_type",
+        "source_ref",
+        "text_excerpt",
+        "score",
+        "retrieved_at"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "EvidenceProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "source_url": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Source Url",
+          "type": "string"
+        },
+        "content_kind": {
+          "const": "project_authored_summary",
+          "title": "Content Kind",
+          "type": "string"
+        },
+        "corpus_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Corpus Version",
+          "type": "string"
+        },
+        "content_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Content Sha256",
+          "type": "string"
+        },
+        "manifest_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Manifest Sha256",
+          "type": "string"
+        },
+        "review_status": {
+          "const": "development_source_checked",
+          "title": "Review Status",
+          "type": "string"
+        },
+        "validation_status": {
+          "const": "manifest_matched",
+          "title": "Validation Status",
+          "type": "string"
+        },
+        "reviewed_on": {
+          "title": "Reviewed On",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_url",
+        "content_kind",
+        "corpus_version",
+        "content_sha256",
+        "manifest_sha256",
+        "review_status",
+        "validation_status",
+        "reviewed_on"
+      ],
+      "title": "EvidenceProvenance",
+      "type": "object"
+    },
+    "EvidenceResult": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "evidence"
+      ],
+      "title": "EvidenceResult",
+      "type": "object"
+    },
+    "RetrievalFilters": {
+      "additionalProperties": false,
+      "properties": {
+        "source_types": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "mitre",
+                  "cve",
+                  "soc_log",
+                  "threat_intel"
+                ],
+                "type": "string"
+              },
+              "maxItems": 20,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Types"
+        },
+        "source_refs": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "maxItems": 50,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Refs"
+        }
+      },
+      "title": "RetrievalFilters",
+      "type": "object"
+    },
+    "RetrievalResult": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "correlation_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Correlation Id",
+          "type": "string"
+        },
+        "trace_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trace Id"
+        },
+        "request_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Request Id",
+          "type": "string"
+        },
+        "incident_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Incident Id",
+          "type": "string"
+        },
+        "query": {
+          "maxLength": 8000,
+          "minLength": 1,
+          "title": "Query",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "no_rag",
+            "vector",
+            "graph",
+            "hybrid"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "top_k": {
+          "default": 5,
+          "maximum": 50,
+          "minimum": 1,
+          "title": "Top K",
+          "type": "integer"
+        },
+        "filters": {
+          "$ref": "#/$defs/RetrievalFilters"
+        },
+        "include_provenance": {
+          "default": false,
+          "title": "Include Provenance",
+          "type": "boolean"
+        },
+        "result": {
+          "$ref": "#/$defs/EvidenceResult"
+        }
+      },
+      "required": [
+        "correlation_id",
+        "request_id",
+        "incident_id",
+        "query",
+        "mode",
+        "result"
+      ],
+      "title": "RetrievalResult",
+      "type": "object"
+    },
+    "ToolError": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "correlation_id": {
+          "minLength": 1,
+          "title": "Correlation Id",
+          "type": "string"
+        },
+        "trace_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trace Id"
+        },
+        "error": {
+          "$ref": "#/$defs/ToolErrorBody"
+        }
+      },
+      "required": [
+        "correlation_id",
+        "error"
+      ],
+      "title": "ToolError",
+      "type": "object"
+    },
+    "ToolErrorBody": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "INVALID_RETRIEVAL_REQUEST",
+            "INVALID_TOOL_MODE",
+            "RETRIEVAL_TIMEOUT",
+            "RETRIEVAL_UNAVAILABLE",
+            "RETRIEVAL_VALIDATION_FAILED",
+            "RETRIEVAL_CONFIGURATION_ERROR",
+            "RETRIEVAL_INTERNAL_ERROR"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/$defs/ToolErrorDetails"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "details",
+        "retryable"
+      ],
+      "title": "ToolErrorBody",
+      "type": "object"
+    },
+    "ToolErrorDetails": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Request Id"
+        },
+        "incident_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Incident Id"
+        }
+      },
+      "title": "ToolErrorDetails",
+      "type": "object"
+    }
+  },
+  "anyOf": [
+    {
+      "$ref": "#/$defs/RetrievalResult"
+    },
+    {
+      "$ref": "#/$defs/ToolError"
+    }
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

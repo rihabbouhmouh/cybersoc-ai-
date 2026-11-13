@@ -34,6 +34,17 @@
           "format": "date-time",
           "title": "Retrieved At",
           "type": "string"
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceProvenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -45,6 +56,64 @@
         "retrieved_at"
       ],
       "title": "Evidence",
+      "type": "object"
+    },
+    "EvidenceProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "source_url": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Source Url",
+          "type": "string"
+        },
+        "content_kind": {
+          "const": "project_authored_summary",
+          "title": "Content Kind",
+          "type": "string"
+        },
+        "corpus_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Corpus Version",
+          "type": "string"
+        },
+        "content_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Content Sha256",
+          "type": "string"
+        },
+        "manifest_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Manifest Sha256",
+          "type": "string"
+        },
+        "review_status": {
+          "const": "development_source_checked",
+          "title": "Review Status",
+          "type": "string"
+        },
+        "validation_status": {
+          "const": "manifest_matched",
+          "title": "Validation Status",
+          "type": "string"
+        },
+        "reviewed_on": {
+          "title": "Reviewed On",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_url",
+        "content_kind",
+        "corpus_version",
+        "content_sha256",
+        "manifest_sha256",
+        "review_status",
+        "validation_status",
+        "reviewed_on"
+      ],
+      "title": "EvidenceProvenance",
       "type": "object"
     },
     "EvidenceResult": {
@@ -62,6 +131,53 @@
         "evidence"
       ],
       "title": "EvidenceResult",
+      "type": "object"
+    },
+    "RetrievalFilters": {
+      "additionalProperties": false,
+      "properties": {
+        "source_types": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "mitre",
+                  "cve",
+                  "soc_log",
+                  "threat_intel"
+                ],
+                "type": "string"
+              },
+              "maxItems": 20,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Types"
+        },
+        "source_refs": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "maxItems": 50,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Refs"
+        }
+      },
+      "title": "RetrievalFilters",
       "type": "object"
     }
   },
@@ -125,6 +241,14 @@
       "minimum": 1,
       "title": "Top K",
       "type": "integer"
+    },
+    "filters": {
+      "$ref": "#/$defs/RetrievalFilters"
+    },
+    "include_provenance": {
+      "default": false,
+      "title": "Include Provenance",
+      "type": "boolean"
     },
     "result": {
       "$ref": "#/$defs/EvidenceResult"

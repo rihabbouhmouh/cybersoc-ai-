@@ -1,0 +1,109 @@
+{
+  "$defs": {
+    "ToolErrorBody": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "INVALID_RETRIEVAL_REQUEST",
+            "INVALID_TOOL_MODE",
+            "RETRIEVAL_TIMEOUT",
+            "RETRIEVAL_UNAVAILABLE",
+            "RETRIEVAL_VALIDATION_FAILED",
+            "RETRIEVAL_CONFIGURATION_ERROR",
+            "RETRIEVAL_INTERNAL_ERROR"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/$defs/ToolErrorDetails"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "details",
+        "retryable"
+      ],
+      "title": "ToolErrorBody",
+      "type": "object"
+    },
+    "ToolErrorDetails": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Request Id"
+        },
+        "incident_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Incident Id"
+        }
+      },
+      "title": "ToolErrorDetails",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "correlation_id": {
+      "minLength": 1,
+      "title": "Correlation Id",
+      "type": "string"
+    },
+    "trace_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Trace Id"
+    },
+    "error": {
+      "$ref": "#/$defs/ToolErrorBody"
+    }
+  },
+  "required": [
+    "correlation_id",
+    "error"
+  ],
+  "title": "ToolError",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

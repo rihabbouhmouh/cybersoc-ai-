@@ -58,9 +58,31 @@ FastAPI, React Dashboard, LLMOps and Integration
 
 ## Project Status
 
-Project initialization in progress.
+Student 3's retrieval/enrichment baseline is implemented and independently testable.
+Team integration for model serving, agents, incident APIs/UI and controlled response
+remains pending; this repository does not yet demonstrate the complete SOC flow.
+
+Start here for Student 3: [baseline report](docs/Aya_student3_report.md) and
+[repeatable demo/team handoff](docs/Aya_integration_demo.md).
 
 Student 3: see [environment setup and integration review notes](docs/Aya_stu3_setup.md).
+Vector retrieval: [ingestion, queries and smoke evaluation](docs/Aya_vector_rag.md).
+Graph retrieval: [proposed schema, ingestion and verification](docs/Aya_graph_rag.md).
+Hybrid retrieval: [rank fusion, failure behavior and comparison](docs/Aya_hybrid_rag.md).
+Student 3 handoff: [RAG/KG tool contracts](docs/Aya_tools_handoff.md) and
+[progress and remaining work](docs/Aya_progress.md).
+Ingestion safety: [review manifest and index consistency](docs/Aya_ingestion_review.md).
+Threat intelligence: [offline/live CVE enrichment tool](docs/Aya_threat_intelligence.md).
+Contract proposal: [optional source filters and provenance](docs/Aya_filter_provenance_contract.md).
+Evaluation: [negative/adversarial retrieval cases and grounding review](docs/Aya_robustness_grounding.md).
+Reproducibility: [pinned embedding artifacts and runtime](docs/Aya_embedding_lock.md).
+Operations: [Student 3 status checks and local tool telemetry](docs/Aya_tool_operations.md).
+Experiment: [vector abstention calibration/validation study](docs/Aya_abstention_study.md).
+Knowledge intake: [private candidate staging and review workflow](docs/Aya_candidate_intake.md).
+Automated checks: [Student 3 offline CI and schema drift checks](docs/Aya_ci_checks.md).
+Tool performance: [repeated retrieval boundary timing](docs/Aya_tool_latency.md).
+Evaluation data: [candidate checks and independent review](docs/Aya_evaluation_data_review.md).
+Official knowledge: [pinned MITRE ATT&CK import and migration notes](docs/Aya_official_attack_import.md).
 The role list above predates the supplied team agreement; confirm ownership with
 the team before changing shared modules.
 

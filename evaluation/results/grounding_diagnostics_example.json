@@ -1,0 +1,67 @@
+{
+  "submission_id": "authored-grounding-example-v1",
+  "diagnostic_version": "1.0",
+  "claims": [
+    {
+      "claim_id": "claim-1",
+      "citations": [
+        {
+          "evidence_id": "82a3b33e-fcda-52ec-9aef-6a8a394dcc9d",
+          "evidence_id_valid": true,
+          "quote_present_exactly": true
+        }
+      ],
+      "has_valid_exact_quote": true,
+      "semantic_support": "not_evaluated"
+    },
+    {
+      "claim_id": "claim-2",
+      "citations": [],
+      "has_valid_exact_quote": false,
+      "semantic_support": "not_evaluated"
+    },
+    {
+      "claim_id": "claim-3",
+      "citations": [
+        {
+          "evidence_id": "nonexistent-evidence",
+          "evidence_id_valid": false,
+          "quote_present_exactly": false
+        }
+      ],
+      "has_valid_exact_quote": false,
+      "semantic_support": "not_evaluated"
+    },
+    {
+      "claim_id": "claim-4",
+      "citations": [
+        {
+          "evidence_id": "82a3b33e-fcda-52ec-9aef-6a8a394dcc9d",
+          "evidence_id_valid": true,
+          "quote_present_exactly": false
+        }
+      ],
+      "has_valid_exact_quote": false,
+      "semantic_support": "not_evaluated"
+    },
+    {
+      "claim_id": "claim-5",
+      "citations": [
+        {
+          "evidence_id": "82a3b33e-fcda-52ec-9aef-6a8a394dcc9d",
+          "evidence_id_valid": true,
+          "quote_present_exactly": true
+        }
+      ],
+      "has_valid_exact_quote": true,
+      "semantic_support": "not_evaluated"
+    }
+  ],
+  "citation_count": 4,
+  "valid_citation_id_rate": 0.75,
+  "exact_quote_rate": 0.5,
+  "quoted_evidence_coverage": 0.4,
+  "semantic_faithfulness": "not_evaluated",
+  "evidence_authenticity": "not_evaluated_by_this_diagnostic",
+  "warning": "A real citation or verbatim quote does not establish that evidence supports the claim. Independent semantic review is required."
+}

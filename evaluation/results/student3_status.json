@@ -1,0 +1,36 @@
+{
+  "report_version": "1.0",
+  "checked_at": "2026-11-11T17:38:27.471543+00:00",
+  "ready": true,
+  "checks": [
+    {
+      "component": "reviewed_corpus_and_graph_fixture",
+      "status": "passed"
+    },
+    {
+      "component": "embedding_artifacts_and_runtime",
+      "status": "passed"
+    },
+    {
+      "component": "no_rag_tool",
+      "status": "passed"
+    },
+    {
+      "component": "vector_retrieval",
+      "status": "passed"
+    },
+    {
+      "component": "graph_retrieval",
+      "status": "passed"
+    },
+    {
+      "component": "hybrid_tool",
+      "status": "passed"
+    },
+    {
+      "component": "offline_cve_tool",
+      "status": "passed"
+    }
+  ],
+  "scope": "Local Student 3 smoke checks only; not full SOC platform readiness or production security approval"
+}

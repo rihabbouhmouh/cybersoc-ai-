@@ -1,0 +1,11 @@
+{
+  "embedding_lock_sha256": "a854bc4c1eba338cea810449ad740602af273be958cc458b34908396bc0fb498",
+  "revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55",
+  "dimensions": 384,
+  "query_vector_max_abs_difference": 0.0,
+  "tolerance": 1e-07,
+  "equivalent_for_this_smoke_query": true,
+  "scope": "One query and all nine reviewed documents, same local CPU runtime; not a cross-platform determinism claim",
+  "corpus_documents_compared": 9,
+  "document_vector_max_abs_difference": 0.0
+}

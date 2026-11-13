@@ -1,0 +1,62 @@
+name: Student 3 checks
+
+on:
+  push:
+    paths:
+      - 'rag/**'
+      - 'knowledge_graph/**'
+      - 'threat_intel/**'
+      - 'contracts/**'
+      - 'datasets/**'
+      - 'evaluation/**'
+      - 'tests/**'
+      - 'requirements-rag.txt'
+      - '.github/workflows/student3-checks.yml'
+  pull_request:
+    paths:
+      - 'rag/**'
+      - 'knowledge_graph/**'
+      - 'threat_intel/**'
+      - 'contracts/**'
+      - 'datasets/**'
+      - 'evaluation/**'
+      - 'tests/**'
+      - 'requirements-rag.txt'
+      - '.github/workflows/student3-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    name: Offline / ${{ matrix.os }} / Python 3.11
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      CYBERSOC_GRAPH_INTEGRATION: '0'
+      CYBERSOC_EMBEDDING_INTEGRATION: '0'
+      CYBERSOC_TOOL_TELEMETRY: '0'
+      TI_ENABLE_LIVE: '0'
+      HF_HUB_OFFLINE: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements-rag.txt
+      - name: Install Student 3 base dependencies
+        run: python -m pip install -r requirements-rag.txt
+      - name: Run offline tests
+        run: python -m pytest -q -p no:cacheprovider -o faulthandler_timeout=30
+      - name: Verify exported contracts match Python models
+        run: python -m rag.export_schemas
+      - name: Reject schema drift
+        run: git diff --exit-code -- contracts/jsonschema

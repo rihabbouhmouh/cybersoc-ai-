@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0",
+  "correlation_id": "corr-enrichment-example",
+  "request_id": "ti-example",
+  "incident_id": "inc-example",
+  "cve_id": "CVE-2021-44228",
+  "mode": "offline"
+}

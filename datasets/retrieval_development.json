@@ -1,0 +1,18 @@
+{
+  "dataset_version": "retrieval-development-v1",
+  "split": "development",
+  "cases": [
+    {"case_id": "dev-01", "query": "A single internet address tried hundreds of different passwords against an SSH account.", "relevant_source_refs": ["T1110"]},
+    {"case_id": "dev-02", "query": "Many employee accounts received the same unsuccessful password attempt.", "relevant_source_refs": ["T1110"]},
+    {"case_id": "dev-03", "query": "An employee received an email pretending to be payroll with a dangerous attachment.", "relevant_source_refs": ["T1566"]},
+    {"case_id": "dev-04", "query": "An intruder signed in using a former employee's stolen account without installing malware.", "relevant_source_refs": ["T1078"]},
+    {"case_id": "dev-05", "query": "A suspicious PowerShell process launched a script on a workstation.", "relevant_source_refs": ["T1059"]},
+    {"case_id": "dev-06", "query": "A Linux process invoked bash to run a sequence of attacker commands.", "relevant_source_refs": ["T1059"]},
+    {"case_id": "dev-07", "query": "Thousands of documents became unreadable and a note demanded money to recover them.", "relevant_source_refs": ["T1486"]},
+    {"case_id": "dev-08", "query": "A workstation probed hundreds of TCP ports across neighboring servers.", "relevant_source_refs": ["T1046"]},
+    {"case_id": "dev-09", "query": "An unauthorized cron entry runs a payload every hour after reboot.", "relevant_source_refs": ["T1053"]},
+    {"case_id": "dev-10", "query": "A process read LSASS memory to obtain account password hashes.", "relevant_source_refs": ["T1003"]},
+    {"case_id": "dev-11", "query": "An attacker connected from a compromised workstation to another host using RDP.", "relevant_source_refs": ["T1021"]},
+    {"case_id": "dev-12", "query": "Stolen credentials were used to log into another machine over SSH.", "relevant_source_refs": ["T1078", "T1021"]}
+  ]
+}

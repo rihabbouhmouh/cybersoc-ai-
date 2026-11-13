@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "correlation_id": "corr-filter-example",
+  "request_id": "ret-filter-example",
+  "incident_id": "local-demo",
+  "query": "Repeated failed authentication and password guessing",
+  "mode": "hybrid",
+  "top_k": 3,
+  "filters": {
+    "source_types": [
+      "mitre"
+    ],
+    "source_refs": [
+      "T1110"
+    ]
+  },
+  "include_provenance": true,
+  "result": {
+    "evidence": [
+      {
+        "evidence_id": "82a3b33e-fcda-52ec-9aef-6a8a394dcc9d",
+        "source_type": "mitre",
+        "source_ref": "T1110",
+        "text_excerpt": "Brute force: adversaries repeatedly guess passwords or test acquired credentials to access accounts. Repeated authentication failures can be associated with password guessing, password spraying, or credential stuffing.",
+        "score": 1.0,
+        "retrieved_at": "2026-11-11T03:54:28.347480Z",
+        "provenance": {
+          "source_url": "https://attack.mitre.org/techniques/T1110/",
+          "content_kind": "project_authored_summary",
+          "corpus_version": "development-corpus-v1",
+          "content_sha256": "c22567b9251f76fbe7c4821281fc7473bac94e257ac84f9123a57a6402fd2cbb",
+          "manifest_sha256": "f9229de7eeeb9ebee68987f5b178f3e8ba319d42fc65020872c4adedf12b873f",
+          "review_status": "development_source_checked",
+          "validation_status": "manifest_matched",
+          "reviewed_on": "2026-11-09"
+        }
+      }
+    ]
+  }
+}

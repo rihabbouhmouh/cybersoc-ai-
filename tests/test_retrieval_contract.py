@@ -31,12 +31,6 @@ def test_invalid_requests(changes):
         request(**changes)
 
 
-@pytest.mark.parametrize("mode", ["vector", "graph", "hybrid"])
-def test_unimplemented_modes_fail_explicitly(mode):
-    with pytest.raises(NotImplementedError):
-        retrieve(request(mode=mode))
-
-
 def test_agreement_example():
     data = json.loads(Path("contracts/examples/retrieval_result.json").read_text())
     assert len(RetrievalResult.model_validate_json(json.dumps(data)).result.evidence) == 1

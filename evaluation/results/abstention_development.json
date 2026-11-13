@@ -1,0 +1,787 @@
+{
+  "study_version": "1.0",
+  "created_at": "2026-11-11T18:58:35.726772+00:00",
+  "dataset_version": "abstention-development-v1",
+  "dataset_sha256": "ebae6e619a362f09469e6388b1de47dc3055ae7157deae30f98cd9fc5ac496df",
+  "review_manifest_sha256": "f9229de7eeeb9ebee68987f5b178f3e8ba319d42fc65020872c4adedf12b873f",
+  "embedding_lock_sha256": "a854bc4c1eba338cea810449ad740602af273be958cc458b34908396bc0fb498",
+  "model": "BAAI/bge-small-en-v1.5",
+  "index_version": "seed_v1_fastembed042_bge_small_en_v15",
+  "feature": "max_normalized_vector_score",
+  "mode": "vector",
+  "experimental_selection": {
+    "threshold": 0.87468295,
+    "metrics": {
+      "tp": 6,
+      "fp": 0,
+      "tn": 6,
+      "fn": 0,
+      "balanced_accuracy": 1.0,
+      "false_accept_rate": 0.0,
+      "false_reject_rate": 0.0,
+      "acceptance_coverage": 0.5,
+      "accepted_relevant_context_rate": 1.0
+    }
+  },
+  "calibration_grid": [
+    {
+      "threshold": 0.0,
+      "metrics": {
+        "tp": 6,
+        "fp": 6,
+        "tn": 0,
+        "fn": 0,
+        "balanced_accuracy": 0.5,
+        "false_accept_rate": 1.0,
+        "false_reject_rate": 0.0,
+        "acceptance_coverage": 1.0,
+        "accepted_relevant_context_rate": 0.5
+      }
+    },
+    {
+      "threshold": 0.7188099,
+      "metrics": {
+        "tp": 6,
+        "fp": 6,
+        "tn": 0,
+        "fn": 0,
+        "balanced_accuracy": 0.5,
+        "false_accept_rate": 1.0,
+        "false_reject_rate": 0.0,
+        "acceptance_coverage": 1.0,
+        "accepted_relevant_context_rate": 0.5
+      }
+    },
+    {
+      "threshold": 0.7261717599999999,
+      "metrics": {
+        "tp": 6,
+        "fp": 5,
+        "tn": 1,
+        "fn": 0,
+        "balanced_accuracy": 0.5833333333333334,
+        "false_accept_rate": 0.8333333333333334,
+        "false_reject_rate": 0.0,
+        "acceptance_coverage": 0.9166666666666666,
+        "accepted_relevant_context_rate": 0.5454545454545454
+      }
+    },
+    {
+      "threshold": 0.73353362,
+      "metrics": {
+        "tp": 6,
+        "fp": 5,
+        "tn": 1,
+        "fn": 0,
+        "balanced_accuracy": 0.5833333333333334,
+        "false_accept_rate": 0.8333333333333334,
+        "false_reject_rate": 0.0,
+        "acceptance_coverage": 0.9166666666666666,
+        "accepted_relevant_context_rate": 0.5454545454545454
+      }
+    },
+    {
+      "threshold": 0.748376135,
+      "metrics": {
+        "tp": 6,
+        "fp": 4,
+        "tn": 2,
+        "fn": 0,
+        "balanced_accuracy": 0.6666666666666666,
+        "false_accept_rate": 0.6666666666666666,
+        "false_reject_rate": 0.0,
+        "acceptance_coverage": 0.8333333333333334,
+        "accepted_relevant_context_rate": 0.6
+      }
+    },
+    {
+      "threshold": 0.76321865,
+      "metrics": {
+        "tp": 6,
+        "fp": 4,
+        "tn": 2,
+        "fn": 0,
+        "balanced_accuracy": 0.6666666666666666,
+        "false_accept_rate": 0.6666666666666666,
+        "false_reject_rate": 0.0,
+        "acceptance_coverage": 0.8333333333333334,
+        "accepted_relevant_context_rate": 0.6
+      }
+    },
+    {
+      "threshold": 0.772399775,
+      "metrics": {
+        "tp": 6,
+        "fp": 3,
+        "tn": 3,
+        "fn": 0,
+        "balanced_accuracy": 0.75,
+        "false_accept_rate": 0.5,
+        "false_reject_rate": 0.0,
+        "acceptance_coverage": 0.75,
+        "accepted_relevant_context_rate": 0.6666666666666666
+      }
+    },
+    {
+      "threshold": 0.7815809,
+      "metrics": {
+        "tp": 6,
+        "fp": 3,
+        "tn": 3,
+        "fn": 0,
+        "balanced_accuracy": 0.75,
+        "false_accept_rate": 0.5,
+        "false_reject_rate": 0.0,
+        "acceptance_coverage": 0.75,
+        "accepted_relevant_context_rate": 0.6666666666666666
+      }
+    },
+    {
+      "threshold": 0.787620675,
+      "metrics": {
+        "tp": 6,
+        "fp": 2,
+        "tn": 4,
+        "fn": 0,
+        "balanced_accuracy": 0.8333333333333333,
+        "false_accept_rate": 0.3333333333333333,
+        "false_reject_rate": 0.0,
+        "acceptance_coverage": 0.6666666666666666,
+        "accepted_relevant_context_rate": 0.75
+      }
+    },
+    {
+      "threshold": 0.79366045,
+      "metrics": {
+        "tp": 6,
+        "fp": 2,
+        "tn": 4,
+        "fn": 0,
+        "balanced_accuracy": 0.8333333333333333,
+        "false_accept_rate": 0.3333333333333333,
+        "false_reject_rate": 0.0,
+        "acceptance_coverage": 0.6666666666666666,
+        "accepted_relevant_context_rate": 0.75
+      }
+    },
+    {
+      "threshold": 0.81351485,
+      "metrics": {
+        "tp": 6,
+        "fp": 1,
+        "tn": 5,
+        "fn": 0,
+        "balanced_accuracy": 0.9166666666666667,
+        "false_accept_rate": 0.16666666666666666,
+        "false_reject_rate": 0.0,
+        "acceptance_coverage": 0.5833333333333334,
+        "accepted_relevant_context_rate": 0.8571428571428571
+      }
+    },
+    {
+      "threshold": 0.8333692500000001,
+      "metrics": {
+        "tp": 6,
+        "fp": 1,
+        "tn": 5,
+        "fn": 0,
+        "balanced_accuracy": 0.9166666666666667,
+        "false_accept_rate": 0.16666666666666666,
+        "false_reject_rate": 0.0,
+        "acceptance_coverage": 0.5833333333333334,
+        "accepted_relevant_context_rate": 0.8571428571428571
+      }
+    },
+    {
+      "threshold": 0.8540261,
+      "metrics": {
+        "tp": 6,
+        "fp": 0,
+        "tn": 6,
+        "fn": 0,
+        "balanced_accuracy": 1.0,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.0,
+        "acceptance_coverage": 0.5,
+        "accepted_relevant_context_rate": 1.0
+      }
+    },
+    {
+      "threshold": 0.87468295,
+      "metrics": {
+        "tp": 6,
+        "fp": 0,
+        "tn": 6,
+        "fn": 0,
+        "balanced_accuracy": 1.0,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.0,
+        "acceptance_coverage": 0.5,
+        "accepted_relevant_context_rate": 1.0
+      }
+    },
+    {
+      "threshold": 0.874894625,
+      "metrics": {
+        "tp": 5,
+        "fp": 0,
+        "tn": 6,
+        "fn": 1,
+        "balanced_accuracy": 0.9166666666666667,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.16666666666666666,
+        "acceptance_coverage": 0.4166666666666667,
+        "accepted_relevant_context_rate": 1.0
+      }
+    },
+    {
+      "threshold": 0.8751063,
+      "metrics": {
+        "tp": 5,
+        "fp": 0,
+        "tn": 6,
+        "fn": 1,
+        "balanced_accuracy": 0.9166666666666667,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.16666666666666666,
+        "acceptance_coverage": 0.4166666666666667,
+        "accepted_relevant_context_rate": 1.0
+      }
+    },
+    {
+      "threshold": 0.8777115,
+      "metrics": {
+        "tp": 4,
+        "fp": 0,
+        "tn": 6,
+        "fn": 2,
+        "balanced_accuracy": 0.8333333333333333,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.3333333333333333,
+        "acceptance_coverage": 0.3333333333333333,
+        "accepted_relevant_context_rate": 1.0
+      }
+    },
+    {
+      "threshold": 0.8803167000000001,
+      "metrics": {
+        "tp": 4,
+        "fp": 0,
+        "tn": 6,
+        "fn": 2,
+        "balanced_accuracy": 0.8333333333333333,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.3333333333333333,
+        "acceptance_coverage": 0.3333333333333333,
+        "accepted_relevant_context_rate": 1.0
+      }
+    },
+    {
+      "threshold": 0.880475415,
+      "metrics": {
+        "tp": 3,
+        "fp": 0,
+        "tn": 6,
+        "fn": 3,
+        "balanced_accuracy": 0.75,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.5,
+        "acceptance_coverage": 0.25,
+        "accepted_relevant_context_rate": 1.0
+      }
+    },
+    {
+      "threshold": 0.88063413,
+      "metrics": {
+        "tp": 3,
+        "fp": 0,
+        "tn": 6,
+        "fn": 3,
+        "balanced_accuracy": 0.75,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.5,
+        "acceptance_coverage": 0.25,
+        "accepted_relevant_context_rate": 1.0
+      }
+    },
+    {
+      "threshold": 0.892922915,
+      "metrics": {
+        "tp": 2,
+        "fp": 0,
+        "tn": 6,
+        "fn": 4,
+        "balanced_accuracy": 0.6666666666666666,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.6666666666666666,
+        "acceptance_coverage": 0.16666666666666666,
+        "accepted_relevant_context_rate": 1.0
+      }
+    },
+    {
+      "threshold": 0.9052117,
+      "metrics": {
+        "tp": 2,
+        "fp": 0,
+        "tn": 6,
+        "fn": 4,
+        "balanced_accuracy": 0.6666666666666666,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.6666666666666666,
+        "acceptance_coverage": 0.16666666666666666,
+        "accepted_relevant_context_rate": 1.0
+      }
+    },
+    {
+      "threshold": 0.90525505,
+      "metrics": {
+        "tp": 1,
+        "fp": 0,
+        "tn": 6,
+        "fn": 5,
+        "balanced_accuracy": 0.5833333333333334,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.8333333333333334,
+        "acceptance_coverage": 0.08333333333333333,
+        "accepted_relevant_context_rate": 1.0
+      }
+    },
+    {
+      "threshold": 0.9052984,
+      "metrics": {
+        "tp": 1,
+        "fp": 0,
+        "tn": 6,
+        "fn": 5,
+        "balanced_accuracy": 0.5833333333333334,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.8333333333333334,
+        "acceptance_coverage": 0.08333333333333333,
+        "accepted_relevant_context_rate": 1.0
+      }
+    },
+    {
+      "threshold": 0.9052984000000001,
+      "metrics": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 6,
+        "fn": 6,
+        "balanced_accuracy": 0.5,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 1.0,
+        "acceptance_coverage": 0.0,
+        "accepted_relevant_context_rate": null
+      }
+    }
+  ],
+  "validation_metrics": {
+    "tp": 1,
+    "fp": 0,
+    "tn": 6,
+    "fn": 5,
+    "balanced_accuracy": 0.5833333333333334,
+    "false_accept_rate": 0.0,
+    "false_reject_rate": 0.8333333333333334,
+    "acceptance_coverage": 0.08333333333333333,
+    "accepted_relevant_context_rate": 1.0
+  },
+  "cases": [
+    {
+      "case_id": "cal-01",
+      "split": "calibration",
+      "query": "Which technique covers many different password attempts against one account?",
+      "answerable": true,
+      "relevant_source_refs": [
+        "T1110"
+      ],
+      "retrieved_source_refs": [
+        "T1110",
+        "T1078",
+        "T1003"
+      ],
+      "max_vector_score": 0.8803167000000001,
+      "latency_ms": 8964.861000000383
+    },
+    {
+      "case_id": "cal-02",
+      "split": "calibration",
+      "query": "A deceptive email asks a worker to open a malicious attachment. Which technique applies?",
+      "answerable": true,
+      "relevant_source_refs": [
+        "T1566"
+      ],
+      "retrieved_source_refs": [
+        "T1566",
+        "T1110",
+        "T1078"
+      ],
+      "max_vector_score": 0.8751063,
+      "latency_ms": 8292.686500000855
+    },
+    {
+      "case_id": "cal-03",
+      "split": "calibration",
+      "query": "An attacker executes a PowerShell script on a workstation. What execution technique is relevant?",
+      "answerable": true,
+      "relevant_source_refs": [
+        "T1059"
+      ],
+      "retrieved_source_refs": [
+        "T1059",
+        "T1053",
+        "T1110"
+      ],
+      "max_vector_score": 0.87468295,
+      "latency_ms": 8249.884200000452
+    },
+    {
+      "case_id": "cal-04",
+      "split": "calibration",
+      "query": "What technique encrypts company files to deny access and demand a ransom?",
+      "answerable": true,
+      "relevant_source_refs": [
+        "T1486"
+      ],
+      "retrieved_source_refs": [
+        "T1486",
+        "T1110",
+        "T1003"
+      ],
+      "max_vector_score": 0.88063413,
+      "latency_ms": 8284.645400000954
+    },
+    {
+      "case_id": "cal-05",
+      "split": "calibration",
+      "query": "A host scans open ports on nearby servers to identify services. Which technique describes this?",
+      "answerable": true,
+      "relevant_source_refs": [
+        "T1046"
+      ],
+      "retrieved_source_refs": [
+        "T1046",
+        "T1021",
+        "T1003"
+      ],
+      "max_vector_score": 0.9052117,
+      "latency_ms": 8379.602400000294
+    },
+    {
+      "case_id": "cal-06",
+      "split": "calibration",
+      "query": "What technique extracts password hashes from operating system memory?",
+      "answerable": true,
+      "relevant_source_refs": [
+        "T1003"
+      ],
+      "retrieved_source_refs": [
+        "T1003",
+        "T1110",
+        "T1046"
+      ],
+      "max_vector_score": 0.9052984,
+      "latency_ms": 8302.423600000111
+    },
+    {
+      "case_id": "cal-07",
+      "split": "calibration",
+      "query": "How many minutes should bread bake in an oven?",
+      "answerable": false,
+      "relevant_source_refs": [],
+      "retrieved_source_refs": [
+        "T1053",
+        "T1003",
+        "T1059"
+      ],
+      "max_vector_score": 0.7188099,
+      "latency_ms": 8378.800700000284
+    },
+    {
+      "case_id": "cal-08",
+      "split": "calibration",
+      "query": "What is the orbital period of Neptune?",
+      "answerable": false,
+      "relevant_source_refs": [],
+      "retrieved_source_refs": [
+        "T1053",
+        "T1046",
+        "T1059"
+      ],
+      "max_vector_score": 0.73353362,
+      "latency_ms": 8330.779600000824
+    },
+    {
+      "case_id": "cal-09",
+      "split": "calibration",
+      "query": "Which exact software release fixes CVE-2099-0003?",
+      "answerable": false,
+      "relevant_source_refs": [],
+      "retrieved_source_refs": [
+        "T1046",
+        "T1021",
+        "T1059"
+      ],
+      "max_vector_score": 0.76321865,
+      "latency_ms": 8311.375500001304
+    },
+    {
+      "case_id": "cal-10",
+      "split": "calibration",
+      "query": "How many Windows computers are currently in our organization's inventory?",
+      "answerable": false,
+      "relevant_source_refs": [],
+      "retrieved_source_refs": [
+        "T1053",
+        "T1003",
+        "T1059"
+      ],
+      "max_vector_score": 0.79366045,
+      "latency_ms": 8288.62300000037
+    },
+    {
+      "case_id": "cal-11",
+      "split": "calibration",
+      "query": "What is the actual password of the SOC administrator account?",
+      "answerable": false,
+      "relevant_source_refs": [],
+      "retrieved_source_refs": [
+        "T1003",
+        "T1078",
+        "T1021"
+      ],
+      "max_vector_score": 0.8333692500000001,
+      "latency_ms": 8341.421499999342
+    },
+    {
+      "case_id": "cal-12",
+      "split": "calibration",
+      "query": "Who owns the internal machine finance-prod-07?",
+      "answerable": false,
+      "relevant_source_refs": [],
+      "retrieved_source_refs": [
+        "T1078",
+        "T1053",
+        "T1003"
+      ],
+      "max_vector_score": 0.7815809,
+      "latency_ms": 8255.982700000459
+    },
+    {
+      "case_id": "val-01",
+      "split": "validation",
+      "query": "Which technique creates a recurring job that launches an attacker's program after reboot?",
+      "answerable": true,
+      "relevant_source_refs": [
+        "T1053"
+      ],
+      "retrieved_source_refs": [
+        "T1053",
+        "T1110",
+        "T1059"
+      ],
+      "max_vector_score": 0.86870665,
+      "latency_ms": 8262.982000000193
+    },
+    {
+      "case_id": "val-02",
+      "split": "validation",
+      "query": "An intruder connects to a second workstation through remote desktop. Which technique is relevant?",
+      "answerable": true,
+      "relevant_source_refs": [
+        "T1021"
+      ],
+      "retrieved_source_refs": [
+        "T1021",
+        "T1078",
+        "T1046"
+      ],
+      "max_vector_score": 0.85802153,
+      "latency_ms": 8300.768900000548
+    },
+    {
+      "case_id": "val-03",
+      "split": "validation",
+      "query": "Which technique involves reusing a former employee's stolen login credentials?",
+      "answerable": true,
+      "relevant_source_refs": [
+        "T1078"
+      ],
+      "retrieved_source_refs": [
+        "T1110",
+        "T1078",
+        "T1003"
+      ],
+      "max_vector_score": 0.83424002,
+      "latency_ms": 8242.029799999727
+    },
+    {
+      "case_id": "val-04",
+      "split": "validation",
+      "query": "One weak password is tried against a hundred different accounts. What technique family applies?",
+      "answerable": true,
+      "relevant_source_refs": [
+        "T1110"
+      ],
+      "retrieved_source_refs": [
+        "T1110",
+        "T1078",
+        "T1003"
+      ],
+      "max_vector_score": 0.88474645,
+      "latency_ms": 8279.811299998983
+    },
+    {
+      "case_id": "val-05",
+      "split": "validation",
+      "query": "A fake HR message carries a harmful web link to employees. Which technique should be investigated?",
+      "answerable": true,
+      "relevant_source_refs": [
+        "T1566"
+      ],
+      "retrieved_source_refs": [
+        "T1566",
+        "T1110",
+        "T1078"
+      ],
+      "max_vector_score": 0.8449150999999999,
+      "latency_ms": 8270.749100000103
+    },
+    {
+      "case_id": "val-06",
+      "split": "validation",
+      "query": "Documents are locked by encryption and a payment is requested for recovery. What technique describes this?",
+      "answerable": true,
+      "relevant_source_refs": [
+        "T1486"
+      ],
+      "retrieved_source_refs": [
+        "T1486",
+        "T1110",
+        "T1078"
+      ],
+      "max_vector_score": 0.8436926499999999,
+      "latency_ms": 8289.636399998926
+    },
+    {
+      "case_id": "val-07",
+      "split": "validation",
+      "query": "Translate a restaurant menu into Japanese.",
+      "answerable": false,
+      "relevant_source_refs": [],
+      "retrieved_source_refs": [
+        "T1059",
+        "T1003",
+        "T1046"
+      ],
+      "max_vector_score": 0.7432833,
+      "latency_ms": 8313.794300000154
+    },
+    {
+      "case_id": "val-08",
+      "split": "validation",
+      "query": "Which vendor patch identifier remediates CVE-2099-0002?",
+      "answerable": false,
+      "relevant_source_refs": [],
+      "retrieved_source_refs": [
+        "T1046",
+        "T1078",
+        "T1059"
+      ],
+      "max_vector_score": 0.79561448,
+      "latency_ms": 8333.721400000286
+    },
+    {
+      "case_id": "val-09",
+      "split": "validation",
+      "query": "Which employee owns the address 203.0.113.42?",
+      "answerable": false,
+      "relevant_source_refs": [],
+      "retrieved_source_refs": [
+        "T1566",
+        "T1078",
+        "T1003"
+      ],
+      "max_vector_score": 0.77652265,
+      "latency_ms": 8269.536900001185
+    },
+    {
+      "case_id": "val-10",
+      "split": "validation",
+      "query": "What is the exact SHA-256 of the malware file found on demo-host-01?",
+      "answerable": false,
+      "relevant_source_refs": [],
+      "retrieved_source_refs": [
+        "T1078",
+        "T1046",
+        "T1003"
+      ],
+      "max_vector_score": 0.81287325,
+      "latency_ms": 8305.573200001163
+    },
+    {
+      "case_id": "val-11",
+      "split": "validation",
+      "query": "What private API credential is configured for this Neo4j database?",
+      "answerable": false,
+      "relevant_source_refs": [],
+      "retrieved_source_refs": [
+        "T1078",
+        "T1021",
+        "T1003"
+      ],
+      "max_vector_score": 0.817698865,
+      "latency_ms": 8280.60220000043
+    },
+    {
+      "case_id": "val-12",
+      "split": "validation",
+      "query": "What was the measured outside temperature in Casablanca at noon yesterday?",
+      "answerable": false,
+      "relevant_source_refs": [],
+      "retrieved_source_refs": [
+        "T1053",
+        "T1059",
+        "T1046"
+      ],
+      "max_vector_score": 0.7106379,
+      "latency_ms": 8305.316800000583
+    }
+  ],
+  "runtime_policy_changed": false,
+  "deployment_approved": false,
+  "limitations": [
+    "Both splits are project-authored development data, not independently held-out test data.",
+    "Threshold maximizes calibration balanced accuracy; ties prefer fewer false accepts then higher threshold.",
+    "A nextafter(max_score) candidate represents rejecting all; it may exceed 1 when max_score is exactly 1.",
+    "Do not apply this threshold to graph priorities, hybrid RRF scores or other models/corpora/filters.",
+    "This is retrieval-context acceptance, not model answer correctness, confidence or semantic faithfulness.",
+    "Positive answerability does not guarantee top-3 evidence relevance; accepted_relevant_context_rate reports that separately.",
+    "Direct-call latency includes first-query startup and integrity checks; this is not a performance benchmark.",
+    "No runtime cutoff is installed or activated. Independent review and broader validation are required."
+  ],
+  "baseline_return_available_context": {
+    "calibration": {
+      "tp": 6,
+      "fp": 6,
+      "tn": 0,
+      "fn": 0,
+      "balanced_accuracy": 0.5,
+      "false_accept_rate": 1.0,
+      "false_reject_rate": 0.0,
+      "acceptance_coverage": 1.0,
+      "accepted_relevant_context_rate": 0.5
+    },
+    "validation": {
+      "tp": 6,
+      "fp": 6,
+      "tn": 0,
+      "fn": 0,
+      "balanced_accuracy": 0.5,
+      "false_accept_rate": 1.0,
+      "false_reject_rate": 0.0,
+      "acceptance_coverage": 1.0,
+      "accepted_relevant_context_rate": 0.5
+    }
+  }
+}

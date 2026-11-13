@@ -1,0 +1,225 @@
+{
+  "report_version": "1.0",
+  "created_at": "2026-11-11T02:12:29.939400+00:00",
+  "dataset_version": "retrieval-development-v1",
+  "split": "development",
+  "dataset_sha256": "e83e65877b8137e78c2c8ccbe872a90b1a1aad6266b1a4dd6d6100b817847e97",
+  "corpus_sha256": "185dde47bd30d9fe977369c856e3d99ed2158c1ca9b9ab98b3809f52a04a8a97",
+  "corpus_documents": 9,
+  "mode": "hybrid",
+  "k": 3,
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "index_version": "seed_v1_fastembed042_bge_small_en_v15",
+  "python": "3.11.17",
+  "platform": "Windows",
+  "graph_schema_version": "graph-v1",
+  "graph_fixture_sha256": "37edecafe185cd325c20612491e3206c8af41e6d28c5b6833e37eb69cbf36814",
+  "fusion": {
+    "algorithm": "equal_weight_rrf",
+    "constant": 60,
+    "candidates_per_branch": 10,
+    "failure_policy": "require_both"
+  },
+  "packages": {
+    "qdrant-client": "1.12.2",
+    "fastembed": "0.4.2",
+    "neo4j": "5.28.8"
+  },
+  "warmup_ms": 4155.514199999743,
+  "cases": [
+    {
+      "case_id": "dev-01",
+      "query": "A single internet address tried hundreds of different passwords against an SSH account.",
+      "relevant_source_refs": [
+        "T1110"
+      ],
+      "retrieved_source_refs": [
+        "T1110",
+        "T1021",
+        "T1078"
+      ],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 4190.956799997366
+    },
+    {
+      "case_id": "dev-02",
+      "query": "Many employee accounts received the same unsuccessful password attempt.",
+      "relevant_source_refs": [
+        "T1110"
+      ],
+      "retrieved_source_refs": [
+        "T1110",
+        "T1078",
+        "T1003"
+      ],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 4164.469399998779
+    },
+    {
+      "case_id": "dev-03",
+      "query": "An employee received an email pretending to be payroll with a dangerous attachment.",
+      "relevant_source_refs": [
+        "T1566"
+      ],
+      "retrieved_source_refs": [
+        "T1566",
+        "T1110",
+        "T1078"
+      ],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 4125.103600003058
+    },
+    {
+      "case_id": "dev-04",
+      "query": "An intruder signed in using a former employee's stolen account without installing malware.",
+      "relevant_source_refs": [
+        "T1078"
+      ],
+      "retrieved_source_refs": [
+        "T1078",
+        "T1110",
+        "T1566"
+      ],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 4179.98809999699
+    },
+    {
+      "case_id": "dev-05",
+      "query": "A suspicious PowerShell process launched a script on a workstation.",
+      "relevant_source_refs": [
+        "T1059"
+      ],
+      "retrieved_source_refs": [
+        "T1059",
+        "T1110",
+        "T1053"
+      ],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 4150.071999996726
+    },
+    {
+      "case_id": "dev-06",
+      "query": "A Linux process invoked bash to run a sequence of attacker commands.",
+      "relevant_source_refs": [
+        "T1059"
+      ],
+      "retrieved_source_refs": [
+        "T1059",
+        "T1003",
+        "T1110"
+      ],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 4152.93190000375
+    },
+    {
+      "case_id": "dev-07",
+      "query": "Thousands of documents became unreadable and a note demanded money to recover them.",
+      "relevant_source_refs": [
+        "T1486"
+      ],
+      "retrieved_source_refs": [
+        "T1486",
+        "T1110",
+        "T1003"
+      ],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 4243.609299999662
+    },
+    {
+      "case_id": "dev-08",
+      "query": "A workstation probed hundreds of TCP ports across neighboring servers.",
+      "relevant_source_refs": [
+        "T1046"
+      ],
+      "retrieved_source_refs": [
+        "T1046",
+        "T1021",
+        "T1110"
+      ],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 4167.023299996799
+    },
+    {
+      "case_id": "dev-09",
+      "query": "An unauthorized cron entry runs a payload every hour after reboot.",
+      "relevant_source_refs": [
+        "T1053"
+      ],
+      "retrieved_source_refs": [
+        "T1053",
+        "T1110",
+        "T1003"
+      ],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 4156.126900001254
+    },
+    {
+      "case_id": "dev-10",
+      "query": "A process read LSASS memory to obtain account password hashes.",
+      "relevant_source_refs": [
+        "T1003"
+      ],
+      "retrieved_source_refs": [
+        "T1003",
+        "T1110",
+        "T1078"
+      ],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 4269.385400002648
+    },
+    {
+      "case_id": "dev-11",
+      "query": "An attacker connected from a compromised workstation to another host using RDP.",
+      "relevant_source_refs": [
+        "T1021"
+      ],
+      "retrieved_source_refs": [
+        "T1021",
+        "T1078",
+        "T1110"
+      ],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 4125.422399993113
+    },
+    {
+      "case_id": "dev-12",
+      "query": "Stolen credentials were used to log into another machine over SSH.",
+      "relevant_source_refs": [
+        "T1078",
+        "T1021"
+      ],
+      "retrieved_source_refs": [
+        "T1021",
+        "T1078",
+        "T1003"
+      ],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 4224.880299996585
+    }
+  ],
+  "summary": {
+    "recall_at_k": 1.0,
+    "mrr_at_k": 1.0,
+    "latency_p50_ms": 4165.746349997789,
+    "latency_p95_ms": 4255.208545001005
+  },
+  "limitations": [
+    "Project-authored development queries and relevance labels; not held out or independently adjudicated.",
+    "One measured pass per case; latency is descriptive, not a load benchmark.",
+    "No LLM answer generation, faithfulness or action correctness measured.",
+    "Package/model identifier recorded; immutable model artifacts not yet frozen.",
+    "Graph mode uses manually curated term anchors; evaluation incident IDs have no seeded relationships."
+  ]
+}
