@@ -43,6 +43,12 @@
 
 ## Remaining Student 3 acceptance work
 
+A proposed IncidentGraphResult model and read-only incident view adapter now
+support Student 4's graph route proposal. This is a separate visualization
+payload, not a change to RAG evidence. Current data is synthetic; HTTP auth,
+canonical incident existence and real incident ingestion remain with integration.
+See Aya_incident_graph_view.md before adopting the contract.
+
 Two complete official CVE records now have provider-attributed structured CWE
 assertions. A separate graph contains nine nodes/seven edges, including three
 in-subset CVE/CWE links; one out-of-subset assertion is retained without inventing
