@@ -34,6 +34,12 @@ approval. Actual model-answer support is still unmeasured.
 
 ## Remaining priorities
 
+The frozen-dataset evaluation runner is now implemented and can be exercised
+with independently reviewed data once available. It validates data/source/config
+bindings, distinguishes errors from misses, and leaves independence unverified.
+See Aya_reviewed_evaluation_runner.md. Actual final cases/review and SLM-answer
+support assessment are still required; implementation is not final study evidence.
+
 1. Review/merge the branch chain and consumer enum changes. Student 4 owns the
    proposed public graph route. Main receives nothing until maintainers merge.
 2. Connect one authorized real incident using backend-owned IDs, agents and UI
