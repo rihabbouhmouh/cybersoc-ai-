@@ -43,6 +43,11 @@
 
 ## Remaining Student 3 acceptance work
 
+The shared embedding wrapper now rejects over-limit queries/document batches
+before inference, preventing silent 512-token truncation while preserving the
+existing request contract and sanitized error code. See Aya_embedding_token_limits.md.
+Downstream SLM prompt/context budgeting remains a separate integration task.
+
 The official preview can now opt into malware-name/ID/alias matching and verified
 USES traversal. It returns source-backed relationship evidence plus technique
 context, with a reserved association slot in hybrid results. This expands the

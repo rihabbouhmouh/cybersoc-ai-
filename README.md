@@ -88,6 +88,7 @@ Official retrieval: [opt-in preview and provenance contract notice](docs/Aya_off
 Graph matching: [official-source lexical anchors and limits](docs/Aya_official_graph_matching.md).
 Malware knowledge: [official ATT&CK USES relationships](docs/Aya_official_malware_graph.md).
 Malware retrieval: [opt-in graph/hybrid integration and contract notice](docs/Aya_malware_aware_retrieval.md).
+Embedding safety: [query/document token limits](docs/Aya_embedding_token_limits.md).
 The role list above predates the supplied team agreement; confirm ownership with
 the team before changing shared modules.
 
