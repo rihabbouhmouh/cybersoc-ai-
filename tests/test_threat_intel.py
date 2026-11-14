@@ -152,10 +152,10 @@ def test_retry_after_http_date_is_respected(tmp_path):
 
 
 def test_enrichment_process_deadline_kills_worker(monkeypatch):
-    original_run = subprocess.run
+    from rag.worker_process import run_worker
     def slow(*args, **kwargs):
-        return original_run([sys.executable, "-c", "import time; time.sleep(3)"], **kwargs)
-    monkeypatch.setattr("threat_intel.tools.subprocess.run", slow)
+        return run_worker([sys.executable, "-c", "import time; time.sleep(3)"], **kwargs)
+    monkeypatch.setattr("threat_intel.tools.run_worker", slow)
     output = json.loads(threat_intelligence_tool(request().model_dump_json(), deadline_seconds=.05))
     assert output["error"]["code"] == "TI_TIMEOUT"
     assert output["error"]["retryable"] is True
@@ -169,6 +169,6 @@ def test_tool_live_disabled_without_network(monkeypatch):
 
 def test_mismatched_worker_identity_rejected(monkeypatch):
     result = IntelService().lookup(request(incident_id="other"))
-    monkeypatch.setattr("threat_intel.tools.subprocess.run", lambda *a, **k: subprocess.CompletedProcess([], 0, result.model_dump_json(), ""))
+    monkeypatch.setattr("threat_intel.tools.run_worker", lambda *a, **k: subprocess.CompletedProcess([], 0, result.model_dump_json(), ""))
     output = json.loads(threat_intelligence_tool(request().model_dump_json()))
     assert output["error"]["code"] == "TI_VALIDATION_FAILED"

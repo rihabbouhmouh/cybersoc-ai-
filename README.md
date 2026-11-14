@@ -96,6 +96,8 @@ Vulnerability knowledge: [official CVE records and attributed CWE links](docs/Ay
 Incident visualization: [proposed graph view adapter for Student 4](docs/Aya_incident_graph_view.md).
 Vulnerability retrieval: [explicit CVE/CWE graph preview and contract notice](docs/Aya_vulnerability_graph_retrieval.md).
 Final evaluation preparation: [frozen-dataset runner and review boundary](docs/Aya_reviewed_evaluation_runner.md).
+Model-answer evaluation: [private capture and claim review](docs/Aya_model_answer_evaluation.md).
+Student 3 readiness: [independent work and remaining team inputs](docs/Aya_independent_work_complete.md).
 The role list above predates the supplied team agreement; confirm ownership with
 the team before changing shared modules.
 

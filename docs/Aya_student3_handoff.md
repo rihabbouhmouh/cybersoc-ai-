@@ -1,6 +1,6 @@
 # Student 3 integration handoff
 
-Checked against fetched origin/main at `8d32822` on 2026-11-14: the ten commits
+Checked against fetched origin/main at `8d32822` on 2026-11-14: the checkpoints
 below were not merged into main. Refresh remote refs/ancestry before acting;
 this is a dated observation. No merge was performed by this handoff.
 
@@ -23,8 +23,11 @@ squash/merge dependent PRs without rechecking their bases and remaining diffs.
 | 8 | feature/aya-official-cve-cwe-links | 4d16b9c | CVE records and CNA/ADP attribution |
 | 9 | feature/aya-incident-graph-adapter | b16552e | Proposed visualization model/helper |
 | 10 | feature/aya-vulnerability-graph-retrieval | 9514bbb | Explicit-ID CVE/CWE graph lookup |
+| 11 | feature/aya-student3-handoff | 7633f6e | Consolidated reports and ownership |
+| 12 | feature/aya-reviewed-evaluation-runner | 75c86b1 | Frozen independent-dataset runner |
+| 13 | feature/aya-answer-evaluation-handoff | This checkpoint | Model-answer capture, Windows deadline fix and readiness checklist |
 
-This handoff branch follows order 10. Keep .env, .cache, databases and model
+The current checkpoint follows order 12. Keep .env, .cache, databases and model
 weights out of Git. Review contracts, source data and licensing as well as code.
 Test counts do not establish production readiness or full SOC integration.
 

@@ -128,3 +128,26 @@ Team note:
 
 Suggested commit: `Add local tool telemetry and Student 3 status checks`.
 Commit code/tests/docs and sanitized smoke summaries, never .env or event caches.
+
+## Windows worker deadline follow-up
+
+The final readiness run reproduced the earlier intermittent timeout stall.
+subprocess.run with piped output could wait on handles inherited by the Windows
+venv launcher's child after killing the launcher. The shared run_worker helper
+now uses temporary file-backed streams and terminates the owned worker tree on
+timeout/cancellation. Windows uses taskkill /PID <owned-pid> /T /F with no shell;
+POSIX workers start in a separate session and their process group is terminated.
+Only the worker tree is targeted. Public tool JSON, error codes and configured
+deadline bounds are unchanged.
+
+The work timeout excludes process startup and bounded cleanup (up to roughly
+four additional seconds on the Windows fallback path). UTF-8 output is read with
+the existing byte caps before decoding, and stderr is never returned. This is
+process lifecycle management, not a CPU/memory/disk quota or permission sandbox.
+The deployment owner must permit termination of owned worker descendants and
+provide resource controls. A regression test starts a real child and verifies
+that timeout cleanup terminates it; it does not weaken or skip the deadline test.
+
+Native behavior references:
+[Python subprocess](https://docs.python.org/3.11/library/subprocess.html) and
+[Windows taskkill](https://learn.microsoft.com/windows-server/administration/windows-commands/taskkill).

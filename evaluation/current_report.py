@@ -117,6 +117,12 @@ They reuse source knowledge as expectations and are not independent quality
 benchmarks. Historical latency reports are descriptive, not controlled capacity
 measurements. Actual model-answer semantic support remains unmeasured.
 
+Final evaluation tooling now includes frozen reviewed-dataset runs and private
+model-answer capture with exact evidence/prompt binding, native token budgeting
+and blank human review worksheets. Transport fixtures validate the harness;
+they do not establish actual model quality. Independent preparation is ready
+for team review; see Aya_independent_work_complete.md for remaining owner inputs.
+
 ## Acceptance work still required
 
 1. Review/merge the branch chain; freeze optional provenance and graph-view contracts.

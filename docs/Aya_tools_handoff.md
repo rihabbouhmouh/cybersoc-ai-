@@ -31,8 +31,8 @@ print(response_json)
 - A successful empty evidence list is not an outage. On error there is an `error`
   object and no `result`; the orchestrator must branch on that distinction.
 
-Defaults: 30-second total worker deadline, 20,000-character JSON input limit and
-1,000,000-character worker stdout result limit. The input schema also limits query
+Defaults: 30-second processing deadline (plus startup/bounded cleanup), a
+20,000-character JSON input limit and 1,000,000-byte worker stdout limit. The input schema also limits query
 length, IDs and top_k. Deadline/mode allowlist are server-owned configuration,
 not model-selected arguments. Bind them in the application wrapper when creating
 the LangGraph tool; do not let the model call Python implementation kwargs.
@@ -43,7 +43,7 @@ the LangGraph tool; do not let the model call Python implementation kwargs.
 | --- | --- | --- |
 | INVALID_RETRIEVAL_REQUEST | no | Malformed, oversized or schema-invalid JSON |
 | INVALID_TOOL_MODE | no | Mode is not accepted by this role |
-| RETRIEVAL_TIMEOUT | yes | Total worker deadline elapsed |
+| RETRIEVAL_TIMEOUT | yes | Worker processing deadline elapsed |
 | RETRIEVAL_UNAVAILABLE | yes | Worker startup or dependency connection failure |
 | RETRIEVAL_VALIDATION_FAILED | no | Invalid, conflicting or mismatched evidence/output |
 | RETRIEVAL_CONFIGURATION_ERROR | no | Authentication, missing model/library/index or backend readiness requires attention |

@@ -40,6 +40,12 @@ bindings, distinguishes errors from misses, and leaves independence unverified.
 See Aya_reviewed_evaluation_runner.md. Actual final cases/review and SLM-answer
 support assessment are still required; implementation is not final study evidence.
 
+The answer-capture harness now freezes evidence/prompts, checks actual model
+token budgets, preserves failed outputs and prepares blank semantic-review
+worksheets. See Aya_model_answer_evaluation.md. It has been tested with transport
+fixtures, not genuine model answers. Planned independent preparation is complete;
+Aya_independent_work_complete.md lists the specific team inputs needed next.
+
 1. Review/merge the branch chain and consumer enum changes. Student 4 owns the
    proposed public graph route. Main receives nothing until maintainers merge.
 2. Connect one authorized real incident using backend-owned IDs, agents and UI
