@@ -2,7 +2,8 @@
 
 Owner: Student 4. Source: the Team Architecture and Integration Agreement, sections 6 to 8.
 
-- `models.py`: Pydantic models, the source of truth.
+- `models.py`: Pydantic models, the source of truth. `Evidence` is NOT defined here: it is imported from
+  Student 3's `rag/contracts.py` (one source of truth; a copy drifted and broke CI).
 - `hashing.py`: `compute_proposal_hash()`, binds an approval to the exact action and parameters.
 - `export_schemas.py`: writes `jsonschema/*.json` from the models.
 - `examples/`: valid payloads (from the agreement). `examples/invalid/`: payloads that must be rejected.

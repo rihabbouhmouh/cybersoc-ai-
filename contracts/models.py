@@ -22,6 +22,8 @@ from pydantic import (
     model_validator,
 )
 
+from rag.contracts import Evidence  # Student 3 owns this model
+
 # --------------------------------------------------------------------------- #
 # Basic types
 # --------------------------------------------------------------------------- #
@@ -187,18 +189,9 @@ class InvestigationRequest(Envelope):
 
 
 # --------------------------------------------------------------------------- #
-# 6.4 Evidence (owned by Student 3, mirrored here for the REST API).
-# A test checks this model stays identical to contracts/jsonschema/RetrievalResult.json.
+# 6.4 Evidence: owned by Student 3. Imported, never copied, so the two sides
+# cannot drift apart (a copy broke CI when "provenance" was added).
 # --------------------------------------------------------------------------- #
-class Evidence(Contract):
-    evidence_id: str = Field(min_length=1)
-    source_type: str = Field(min_length=1)
-    source_ref: str = Field(min_length=1)
-    text_excerpt: str = Field(min_length=1, max_length=16000)
-    score: float = Field(ge=0, le=1)
-    retrieved_at: AwareDatetime
-
-
 # --------------------------------------------------------------------------- #
 # 6.5 InvestigationResult: LangGraph -> backend
 # --------------------------------------------------------------------------- #
@@ -382,7 +375,6 @@ SCHEMA_REGISTRY: dict[str, type[Contract]] = {
     "AlertEvent": AlertEvent,
     "Incident": Incident,
     "InvestigationRequest": InvestigationRequest,
-    "Evidence": Evidence,
     "InvestigationResult": InvestigationResult,
     "ActionProposal": ActionProposal,
     "ActionDecision": ActionDecision,

@@ -1765,6 +1765,16 @@
             "type": "string",
             "format": "date-time",
             "title": "Retrieved At"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -1826,6 +1836,64 @@
           "evidence"
         ],
         "title": "EvidenceList"
+      },
+      "EvidenceProvenance": {
+        "properties": {
+          "source_url": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Source Url"
+          },
+          "content_kind": {
+            "type": "string",
+            "const": "project_authored_summary",
+            "title": "Content Kind"
+          },
+          "corpus_version": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Corpus Version"
+          },
+          "content_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Content Sha256"
+          },
+          "manifest_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Manifest Sha256"
+          },
+          "review_status": {
+            "type": "string",
+            "const": "development_source_checked",
+            "title": "Review Status"
+          },
+          "validation_status": {
+            "type": "string",
+            "const": "manifest_matched",
+            "title": "Validation Status"
+          },
+          "reviewed_on": {
+            "type": "string",
+            "title": "Reviewed On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_url",
+          "content_kind",
+          "corpus_version",
+          "content_sha256",
+          "manifest_sha256",
+          "review_status",
+          "validation_status",
+          "reviewed_on"
+        ],
+        "title": "EvidenceProvenance"
       },
       "HealthResponse": {
         "properties": {
