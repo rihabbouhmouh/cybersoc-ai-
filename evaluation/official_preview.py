@@ -20,8 +20,9 @@ from rag.service import retrieve
 def evaluate(case_limit=12, progress=None):
     from rag.graph_lexical import VERSION
     from rag.malware_retrieval import enabled
+    from rag.vulnerability_retrieval import enabled as vulnerability_enabled
     profile = selected_corpus()
-    if enabled():
+    if enabled() or vulnerability_enabled():
         raise ValueError("This report describes technique-only graph matching; disable malware preview")
     if profile != "official_attack20_1_preview" or not 1 <= case_limit <= 12:
         raise ValueError("Official preview profile and valid case limit required")

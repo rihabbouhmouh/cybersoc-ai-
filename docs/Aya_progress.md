@@ -43,6 +43,12 @@
 
 ## Remaining Student 3 acceptance work
 
+Explicit CVE/CWE lookup is now available behind a disabled-by-default official
+graph preview flag, with source records and provider-attributed relationship
+evidence. Provenance enums are expanded for review. This does not enable
+vulnerability-aware vector/hybrid retrieval or real host findings; see
+Aya_vulnerability_graph_retrieval.md.
+
 A proposed IncidentGraphResult model and read-only incident view adapter now
 support Student 4's graph route proposal. This is a separate visualization
 payload, not a change to RAG evidence. Current data is synthetic; HTTP auth,

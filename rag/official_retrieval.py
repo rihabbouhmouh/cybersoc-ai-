@@ -135,6 +135,10 @@ def retrieve(request):
             graph = connect()
             from rag.malware_retrieval import enabled, MalwareAwareGraphStore
             graph_store = MalwareAwareGraphStore(graph) if enabled() else OfficialGraphStore(graph)
+            if request.mode == "graph":
+                from rag.vulnerability_retrieval import enabled as vulnerability_enabled, VulnerabilityGraphRouter
+                if vulnerability_enabled():
+                    graph_store = VulnerabilityGraphRouter(graph_store)
         if request.mode == "hybrid":
             if isinstance(graph_store, MalwareAwareGraphStore):
                 from rag.malware_retrieval import preserve_association

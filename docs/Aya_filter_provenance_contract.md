@@ -1,5 +1,10 @@
 # Proposed v1 addition: source filters and opt-in evidence provenance
 
+The [CVE/CWE graph preview](Aya_vulnerability_graph_retrieval.md) additionally
+proposes `official_vulnerability_excerpt` and `official_cve_cwe_relationship`
+provenance kinds. Review consumer enums before opt-in; request fields remain
+unchanged and the feature applies to graph mode only.
+
 Further opt-in extension: [malware-aware retrieval](Aya_malware_aware_retrieval.md)
 adds `official_attack_relationship` as a provenance content kind, using the
 existing `threat_intel` evidence type and software IDs. Review consumer enums

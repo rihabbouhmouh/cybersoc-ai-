@@ -92,6 +92,7 @@ Embedding safety: [query/document token limits](docs/Aya_embedding_token_limits.
 Weakness knowledge: [official CWE subset and graph](docs/Aya_official_cwe_import.md).
 Vulnerability knowledge: [official CVE records and attributed CWE links](docs/Aya_official_cve_cwe_links.md).
 Incident visualization: [proposed graph view adapter for Student 4](docs/Aya_incident_graph_view.md).
+Vulnerability retrieval: [explicit CVE/CWE graph preview and contract notice](docs/Aya_vulnerability_graph_retrieval.md).
 The role list above predates the supplied team agreement; confirm ownership with
 the team before changing shared modules.
 

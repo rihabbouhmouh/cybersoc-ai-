@@ -71,7 +71,9 @@
           "enum": [
             "project_authored_summary",
             "official_attack_excerpt",
-            "official_attack_relationship"
+            "official_attack_relationship",
+            "official_vulnerability_excerpt",
+            "official_cve_cwe_relationship"
           ],
           "title": "Content Kind",
           "type": "string"
