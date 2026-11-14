@@ -1,0 +1,17 @@
+{
+  "report_version": "1.0",
+  "scope": "isolated_qdrant_auth_and_retrieval_compatibility",
+  "server_image": "qdrant/qdrant:v1.15.5",
+  "client_version": "1.12.2",
+  "unauthenticated_status": 401,
+  "authenticated_ingestion_points": 9,
+  "filtered_retrieval_source_refs": [
+    "T1110"
+  ],
+  "provenance_validated": true,
+  "official_staging_points": 23,
+  "existing_databases_modified": false,
+  "limitations": [
+    "Disposable container on port 16333; this does not validate the full infrastructure stack or all client/server features."
+  ]
+}
