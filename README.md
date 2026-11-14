@@ -86,6 +86,7 @@ Official knowledge: [pinned MITRE ATT&CK import and migration notes](docs/Aya_of
 Team integration: [Student 1 infrastructure review](docs/Aya_student1_integration_review.md).
 Official retrieval: [opt-in preview and provenance contract notice](docs/Aya_official_retrieval_preview.md).
 Graph matching: [official-source lexical anchors and limits](docs/Aya_official_graph_matching.md).
+Malware knowledge: [official ATT&CK USES relationships](docs/Aya_official_malware_graph.md).
 The role list above predates the supplied team agreement; confirm ownership with
 the team before changing shared modules.
 

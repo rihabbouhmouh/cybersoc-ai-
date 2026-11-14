@@ -43,6 +43,12 @@
 
 ## Remaining Student 3 acceptance work
 
+Official malware source associations now exist in a separate staging namespace:
+20 malware records and 20 genuine USES relationships to selected techniques,
+with full source records/license, pin checks and operator-only neighbor queries.
+This does not enable malware-aware runtime retrieval or imply real host findings;
+see Aya_official_malware_graph.md. Shared HTTP/JSON interfaces remain unchanged.
+
 Official preview graph matching now uses BM25 anchors from pinned source content
 and source-diverse chunk selection, without adding development-query synonyms.
 This is lexical graph entry/traversal, not semantic reasoning or real incident
