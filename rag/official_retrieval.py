@@ -72,17 +72,29 @@ class OfficialGraphStore:
         self.store = store
         self.store.namespace = NAMESPACE
 
-    def retrieve(self, request):
+    def verify_graph(self, package):
         from knowledge_graph.official_stage import verify
+        verify(self.store, package)
+
+    def retrieve(self, request, *, extra_techniques=()):
         from rag.attack_import import ROOT, parse
         package = verified_package()
-        verify(self.store, package)
+        self.verify_graph(package)
         snapshot = parse((ROOT / "datasets/attack_official_subset.json").read_bytes())
         from rag.graph_lexical import anchors, select_chunks
         allowed = request.filters.source_refs
         if request.filters.source_types is not None and "mitre" not in request.filters.source_types:
             return result(request, [])
         ranked = anchors(request.query, snapshot["objects"], allowed_refs=allowed)
+        known = {chunk["source_ref"] for chunk in package["chunks"]}
+        by_ref = {row["source_ref"]: row for row in ranked}
+        for ref in sorted(set(extra_techniques) & known):
+            if allowed is not None and ref not in allowed:
+                continue
+            current = by_ref.get(ref)
+            if current is None or current["priority"] < 2:
+                by_ref[ref] = {"source_ref": ref, "priority": 1.5, "lexical_score": 0., "score": .9}
+        ranked = sorted(by_ref.values(), key=lambda row: (-row["priority"], -row["lexical_score"], row["source_ref"]))
         if not ranked:
             return result(request, [])
         refs = {row["source_ref"] for row in ranked}
@@ -121,8 +133,20 @@ def retrieve(request):
             vector = OfficialVectorStore(client, Embedder())
         if request.mode in ("graph", "hybrid"):
             graph = connect()
-            graph_store = OfficialGraphStore(graph)
+            from rag.malware_retrieval import enabled, MalwareAwareGraphStore
+            graph_store = MalwareAwareGraphStore(graph) if enabled() else OfficialGraphStore(graph)
         if request.mode == "hybrid":
+            if isinstance(graph_store, MalwareAwareGraphStore):
+                from rag.malware_retrieval import preserve_association
+                branches = {}
+                def vector_branch(child):
+                    branches["vector"] = vector.retrieve(child)
+                    return branches["vector"]
+                def graph_branch(child):
+                    branches["graph"] = graph_store.retrieve(child)
+                    return branches["graph"]
+                fused = retrieve_hybrid(request, vector_retrieve=vector_branch, graph_retrieve=graph_branch)
+                return preserve_association(request, fused, branches["vector"], branches["graph"])
             return retrieve_hybrid(request, vector_retrieve=vector.retrieve, graph_retrieve=graph_store.retrieve)
         return vector.retrieve(request) if request.mode == "vector" else graph_store.retrieve(request)
     finally:

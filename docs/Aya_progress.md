@@ -43,6 +43,12 @@
 
 ## Remaining Student 3 acceptance work
 
+The official preview can now opt into malware-name/ID/alias matching and verified
+USES traversal. It returns source-backed relationship evidence plus technique
+context, with a reserved association slot in hybrid results. This expands the
+optional provenance content-kind enum; defaults stay unchanged. See
+Aya_malware_aware_retrieval.md for team review and source-filter semantics.
+
 Official malware source associations now exist in a separate staging namespace:
 20 malware records and 20 genuine USES relationships to selected techniques,
 with full source records/license, pin checks and operator-only neighbor queries.

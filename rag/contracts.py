@@ -61,7 +61,7 @@ class RetrievalRequest(Contract):
 class EvidenceProvenance(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     source_url: str = Field(min_length=1, max_length=2048)
-    content_kind: Literal["project_authored_summary", "official_attack_excerpt"]
+    content_kind: Literal["project_authored_summary", "official_attack_excerpt", "official_attack_relationship"]
     corpus_version: str = Field(min_length=1, max_length=100)
     content_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     manifest_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
@@ -71,7 +71,7 @@ class EvidenceProvenance(BaseModel):
 
     @model_validator(mode="after")
     def honest_review_state(self):
-        if self.content_kind == "official_attack_excerpt":
+        if self.content_kind in ("official_attack_excerpt", "official_attack_relationship"):
             if (self.review_status, self.validation_status, self.reviewed_on) != (
                 "pending_source_review", "pinned_snapshot_matched", None
             ):

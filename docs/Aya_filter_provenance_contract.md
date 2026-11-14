@@ -1,5 +1,10 @@
 # Proposed v1 addition: source filters and opt-in evidence provenance
 
+Further opt-in extension: [malware-aware retrieval](Aya_malware_aware_retrieval.md)
+adds `official_attack_relationship` as a provenance content kind, using the
+existing `threat_intel` evidence type and software IDs. Review consumer enums
+before enabling it; request fields are unchanged.
+
 Follow-up proposal: [official ATT&CK preview](Aya_official_retrieval_preview.md)
 expands provenance content/review/validation enums and permits an absent/null
 review date for official excerpts awaiting review. Closed-enum consumers must

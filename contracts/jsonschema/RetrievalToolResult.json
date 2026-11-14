@@ -70,7 +70,8 @@
         "content_kind": {
           "enum": [
             "project_authored_summary",
-            "official_attack_excerpt"
+            "official_attack_excerpt",
+            "official_attack_relationship"
           ],
           "title": "Content Kind",
           "type": "string"
