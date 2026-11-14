@@ -189,5 +189,6 @@ def configured_store():
         raise ValueError("RETRIEVAL_TIMEOUT_SECONDS must be between 1 and 60")
     # Separate collection leaves any existing shared collection untouched.
     collection = os.getenv("QDRANT_VECTOR_COLLECTION", DEFAULT_COLLECTION)
-    client = QdrantClient(url=os.getenv("QDRANT_URL", "http://localhost:6333"), timeout=timeout)
+    from rag.qdrant_connection import configured_client
+    client = configured_client(timeout)
     return VectorStore(client, Embedder(), collection, timeout)

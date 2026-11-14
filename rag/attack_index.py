@@ -71,7 +71,8 @@ def main():
     try:
         package = verified_package()
         load_dotenv(ROOT / ".env")
-        client = QdrantClient(url=os.getenv("QDRANT_URL", "http://localhost:6333"), timeout=10)
+        from rag.qdrant_connection import configured_client
+        client = configured_client(timeout=10)
         try:
             if args.command == "ingest":
                 report = check()
