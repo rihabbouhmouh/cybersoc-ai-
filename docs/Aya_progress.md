@@ -43,6 +43,11 @@
 
 ## Remaining Student 3 acceptance work
 
+Official preview graph matching now uses BM25 anchors from pinned source content
+and source-diverse chunk selection, without adding development-query synonyms.
+This is lexical graph entry/traversal, not semantic reasoning or real incident
+integration. Unanswerable behavior is explicitly checked; see Aya_official_graph_matching.md.
+
 An opt-in official ATT&CK retrieval preview now routes vector/graph/hybrid calls
 to the separate official stores. Development remains default. Its expanded
 provenance enums and optional pending-review date require consumer/team review;

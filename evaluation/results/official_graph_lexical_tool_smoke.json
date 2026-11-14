@@ -1,0 +1,11 @@
+{
+  "scope": "official_graph_lexical_json_tool_smoke",
+  "evidence_count": 3,
+  "source_refs": [
+    "T1110",
+    "T1053",
+    "T1003"
+  ],
+  "source_diversity": 3,
+  "provenance_validated": true
+}

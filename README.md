@@ -85,6 +85,7 @@ Evaluation data: [candidate checks and independent review](docs/Aya_evaluation_d
 Official knowledge: [pinned MITRE ATT&CK import and migration notes](docs/Aya_official_attack_import.md).
 Team integration: [Student 1 infrastructure review](docs/Aya_student1_integration_review.md).
 Official retrieval: [opt-in preview and provenance contract notice](docs/Aya_official_retrieval_preview.md).
+Graph matching: [official-source lexical anchors and limits](docs/Aya_official_graph_matching.md).
 The role list above predates the supplied team agreement; confirm ownership with
 the team before changing shared modules.
 

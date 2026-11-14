@@ -63,7 +63,7 @@ class OfficialVectorStore:
 GRAPH_QUERY = """MATCH (t:AttackTechnique {namespace: $namespace})-[:HAS_CHUNK]->(c:AttackChunk {namespace: $namespace})
 WHERE t.id IN $refs AND ($source_types IS NULL OR 'mitre' IN $source_types)
 AND ($source_refs IS NULL OR t.id IN $source_refs)
-RETURN properties(c) AS chunk ORDER BY CASE WHEN t.id IN $explicit_refs THEN 0 ELSE 1 END, t.id, c.start_character LIMIT $limit"""
+RETURN properties(c) AS chunk ORDER BY t.id, c.start_character LIMIT $limit"""
 
 
 class OfficialGraphStore:
@@ -78,27 +78,32 @@ class OfficialGraphStore:
         package = verified_package()
         verify(self.store, package)
         snapshot = parse((ROOT / "datasets/attack_official_subset.json").read_bytes())
-        explicit = set(re.findall(r"\bT[0-9]{4}\b", request.query.upper()))
-        named = set()
-        for obj in snapshot["objects"]:
-            if re.search(r"(?<!\w)" + re.escape(obj["name"]) + r"(?!\w)", request.query, re.IGNORECASE):
-                named.update(r["external_id"] for r in obj["external_references"] if r.get("source_name") == "mitre-attack")
-        if not explicit and not named:
+        from rag.graph_lexical import anchors, select_chunks
+        allowed = request.filters.source_refs
+        if request.filters.source_types is not None and "mitre" not in request.filters.source_types:
             return result(request, [])
-        records = self.store._read(GRAPH_QUERY, refs=sorted(explicit | named),
-            explicit_refs=sorted(explicit),
-            source_types=request.filters.source_types, source_refs=request.filters.source_refs, limit=request.top_k)
+        ranked = anchors(request.query, snapshot["objects"], allowed_refs=allowed)
+        if not ranked:
+            return result(request, [])
+        refs = {row["source_ref"] for row in ranked}
+        records = self.store._read(GRAPH_QUERY, refs=sorted(refs),
+            source_types=request.filters.source_types, source_refs=allowed, limit=len(package["chunks"]))
         expected = {row["chunk_id"]: row for row in package["chunks"]}
-        rows = []
+        candidates = []
         for record in records:
             actual = record["chunk"]
             chunk = expected.get(actual.get("chunk_id"))
             if chunk is None or actual != {"namespace": self.store.namespace, "id": chunk["chunk_id"], **chunk}:
                 raise ValueError("Official graph evidence mismatch")
-            if not request.filters.matches("mitre", chunk["source_ref"]) or chunk["source_ref"] not in explicit | named:
+            if not request.filters.matches("mitre", chunk["source_ref"]) or chunk["source_ref"] not in refs:
                 raise ValueError("Official graph filter mismatch")
-            rows.append(evidence(chunk, 1.0 if chunk["source_ref"] in explicit else .8, request, package))
-        return result(request, rows)
+            candidates.append(chunk)
+        if len({chunk["chunk_id"] for chunk in candidates}) != len(candidates):
+            raise ValueError("Duplicate official graph evidence")
+        if {chunk["chunk_id"] for chunk in candidates} != {chunk["chunk_id"] for chunk in package["chunks"] if chunk["source_ref"] in refs}:
+            raise ValueError("Official graph candidate set changed during retrieval")
+        selected = select_chunks(request.query, ranked, candidates, request.top_k)
+        return result(request, [evidence(chunk, score, request, package) for chunk, score in selected])
 
 
 def retrieve(request):

@@ -97,7 +97,8 @@ def test_live_official_graph_lookup_and_filters():
         result = graph.retrieve(request(mode="graph", filters=RetrievalFilters(source_refs=["T1110"])))
         assert result.result.evidence
         assert all(row.source_ref == "T1110" for row in result.result.evidence)
-        assert graph.retrieve(request(mode="graph", query="unknown unrelated question")).result.evidence == []
+        # Only zero lexical overlap guarantees an empty result; this is not an abstention model.
+        assert graph.retrieve(request(mode="graph", query="zzzxxyyq")).result.evidence == []
         assert graph.retrieve(request(mode="graph", filters=RetrievalFilters(source_types=[]))).result.evidence == []
     finally:
         store.driver.close()

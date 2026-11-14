@@ -55,6 +55,10 @@ incompatible store fails; no fallback to the other corpus/branch is performed.
 
 ## Retrieval behavior and limits
 
+Follow-up: [official graph lexical matching](Aya_official_graph_matching.md) adds
+source-derived BM25 anchors and source-diverse excerpt selection. The exact-only
+behavior and initial results below are retained as the historical first preview.
+
 Vector filtering happens before top_k. Graph preview recognizes explicit parent
 technique IDs or exact official technique names, then traverses HAS_CHUNK edges
 using fixed parameterized Cypher. Explicit IDs take priority. Within a technique,
