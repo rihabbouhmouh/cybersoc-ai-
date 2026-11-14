@@ -209,6 +209,29 @@ def test_viewer_cannot_start_an_investigation(app, client):
     assert r.status_code == 403 and error_code(r) == "FORBIDDEN"
 
 
+def test_evidence_route_returns_student3_provenance(client, store):
+    import hashlib
+
+    from contracts.models import Evidence
+
+    text = "Brute Force technique"
+    item = Evidence.model_validate_json(json.dumps({
+        "evidence_id": "ev-prov", "source_type": "mitre", "source_ref": "T1110", "text_excerpt": text,
+        "score": 0.9, "retrieved_at": "2026-11-12T10:00:00Z",
+        "provenance": {
+            "source_url": "https://attack.mitre.org/techniques/T1110/",
+            "content_kind": "project_authored_summary", "corpus_version": "v1",
+            "content_sha256": hashlib.sha256(text.encode()).hexdigest(), "manifest_sha256": "0" * 64,
+            "review_status": "development_source_checked", "validation_status": "manifest_matched",
+            "reviewed_on": "2026-11-01"},
+    }))
+    store.evidence["inc-001"].append(item)
+    rows = client.get("/api/v1/incidents/inc-001/evidence").json()["evidence"]
+    with_prov = [r for r in rows if r["evidence_id"] == "ev-prov"][0]
+    assert with_prov["provenance"]["source_url"] == "https://attack.mitre.org/techniques/T1110/"
+    assert "provenance" not in [r for r in rows if r["evidence_id"] != "ev-prov"][0]
+
+
 # --------------------------------------------------------------------------- #
 # Decisions: the security gate
 # --------------------------------------------------------------------------- #

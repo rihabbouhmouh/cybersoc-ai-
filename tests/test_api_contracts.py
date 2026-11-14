@@ -74,7 +74,8 @@ def proposal_data(**changes) -> dict:
 def test_valid_example_roundtrips(stem):
     model = MODEL_BY_FILE[stem]
     raw = load(EXAMPLES / f"{stem}.json")
-    obj = model.model_validate(raw)
+    # JSON mode: Student 3's strict models only accept ISO date strings in JSON input.
+    obj = model.model_validate_json((EXAMPLES / f"{stem}.json").read_text(encoding="utf-8"))
     assert model.model_validate_json(obj.model_dump_json()) == obj
     assert obj.model_dump(mode="json", exclude_none=True) == raw
 
@@ -90,7 +91,7 @@ def test_invalid_fixtures_exist():
 def test_invalid_fixture_is_rejected(path):
     model = MODEL_BY_FILE[path.stem.split("__")[0]]
     with pytest.raises(ValidationError):
-        model.model_validate(load(path))
+        model.model_validate_json(path.read_text(encoding="utf-8"))
 
 
 # --------------------------------------------------------------------------- #
@@ -105,11 +106,30 @@ def test_schema_file_is_up_to_date(name):
     )
 
 
-def test_evidence_matches_student3_retrieval_schema():
-    path = SCHEMAS / "RetrievalResult.json"
-    if not path.exists():
-        pytest.skip("RetrievalResult.json not present")
-    assert Evidence.model_json_schema() == load(path)["$defs"]["Evidence"]
+def test_evidence_is_student3_model_not_a_copy():
+    from rag.contracts import Evidence as Student3Evidence
+
+    assert Evidence is Student3Evidence
+
+
+def test_evidence_with_provenance_is_accepted():
+    import hashlib
+
+    text = "Brute Force technique"
+    data = load(EXAMPLES / "evidence.json")
+    data["provenance"] = {
+        "source_url": "https://attack.mitre.org/techniques/T1110/",
+        "content_kind": "project_authored_summary",
+        "corpus_version": "v1",
+        "content_sha256": hashlib.sha256(text.encode()).hexdigest(),
+        "manifest_sha256": "0" * 64,
+        "review_status": "development_source_checked",
+        "validation_status": "manifest_matched",
+        "reviewed_on": "2026-11-01",
+    }
+    obj = Evidence.model_validate_json(json.dumps(data))
+    assert obj.provenance is not None
+    assert json.loads(obj.model_dump_json())["provenance"]["source_url"].startswith("https://")
 
 
 # --------------------------------------------------------------------------- #
