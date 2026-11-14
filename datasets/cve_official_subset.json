@@ -1,0 +1,1223 @@
+{
+  "snapshot_version": "1.0",
+  "source_commit": "3b7e8618cd94528ef41872f9539cad541980b08d",
+  "source_lock_sha256": "cd26106e0c7066b36aecabda0221d4e5cf1ac5f300c2b0fd6c8037ab262f3b68",
+  "cwe_snapshot_sha256": "9e986187e4472b400b5601a40503222d6bba99cb31b85c6b50a660893af87cc7",
+  "records": [
+    {
+      "source_ref": "CVE-2021-44228",
+      "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/3b7e8618cd94528ef41872f9539cad541980b08d/cves/2021/44xxx/CVE-2021-44228.json",
+      "raw_sha256": "3339a1f92543f173c820b6037b6cbc4e008723d5ef545be9f073029e871e8d28",
+      "record": {
+        "dataType": "CVE_RECORD",
+        "dataVersion": "5.1",
+        "cveMetadata": {
+          "state": "PUBLISHED",
+          "cveId": "CVE-2021-44228",
+          "assignerOrgId": "f0158376-9dc2-43b6-827c-5f631a4d8d09",
+          "assignerShortName": "apache",
+          "dateUpdated": "2025-10-21T23:25:23.121Z",
+          "dateReserved": "2021-11-26T00:00:00.000Z",
+          "datePublished": "2021-12-10T00:00:00.000Z"
+        },
+        "containers": {
+          "cna": {
+            "title": "Apache Log4j2 JNDI features do not protect against attacker controlled LDAP and other JNDI related endpoints",
+            "providerMetadata": {
+              "orgId": "f0158376-9dc2-43b6-827c-5f631a4d8d09",
+              "shortName": "apache",
+              "dateUpdated": "2023-04-03T00:00:00.000Z"
+            },
+            "descriptions": [
+              {
+                "lang": "en",
+                "value": "Apache Log4j2 2.0-beta9 through 2.15.0 (excluding security releases 2.12.2, 2.12.3, and 2.3.1) JNDI features used in configuration, log messages, and parameters do not protect against attacker controlled LDAP and other JNDI related endpoints. An attacker who can control log messages or log message parameters can execute arbitrary code loaded from LDAP servers when message lookup substitution is enabled. From log4j 2.15.0, this behavior has been disabled by default. From version 2.16.0 (along with 2.12.2, 2.12.3, and 2.3.1), this functionality has been completely removed. Note that this vulnerability is specific to log4j-core and does not affect log4net, log4cxx, or other Apache Logging Services projects."
+              }
+            ],
+            "affected": [
+              {
+                "vendor": "Apache Software Foundation",
+                "product": "Apache Log4j2",
+                "versions": [
+                  {
+                    "version": "2.0-beta9",
+                    "status": "affected",
+                    "lessThan": "log4j-core*",
+                    "versionType": "custom",
+                    "changes": [
+                      {
+                        "at": "2.3.1",
+                        "status": "unaffected"
+                      },
+                      {
+                        "at": "2.4",
+                        "status": "affected"
+                      },
+                      {
+                        "at": "2.12.2",
+                        "status": "unaffected"
+                      },
+                      {
+                        "at": "2.13.0",
+                        "status": "affected"
+                      },
+                      {
+                        "at": "2.15.0",
+                        "status": "unaffected"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "references": [
+              {
+                "url": "https://logging.apache.org/log4j/2.x/security.html"
+              },
+              {
+                "name": "[oss-security] 20211210 CVE-2021-44228: Apache Log4j2 JNDI features do not protect against attacker controlled LDAP and other JNDI related endpoints",
+                "tags": [
+                  "mailing-list"
+                ],
+                "url": "http://www.openwall.com/lists/oss-security/2021/12/10/1"
+              },
+              {
+                "name": "[oss-security] 20211210 Re: CVE-2021-44228: Apache Log4j2 JNDI features do not protect against attacker controlled LDAP and other JNDI related endpoints",
+                "tags": [
+                  "mailing-list"
+                ],
+                "url": "http://www.openwall.com/lists/oss-security/2021/12/10/2"
+              },
+              {
+                "name": "20211210 Vulnerability in Apache Log4j Library Affecting Cisco Products: December 2021",
+                "tags": [
+                  "vendor-advisory"
+                ],
+                "url": "https://tools.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-apache-log4j-qRuKNEbd"
+              },
+              {
+                "name": "[oss-security] 20211210 Re: CVE-2021-44228: Apache Log4j2 JNDI features do not protect against attacker controlled LDAP and other JNDI related endpoints",
+                "tags": [
+                  "mailing-list"
+                ],
+                "url": "http://www.openwall.com/lists/oss-security/2021/12/10/3"
+              },
+              {
+                "url": "https://security.netapp.com/advisory/ntap-20211210-0007/"
+              },
+              {
+                "url": "http://packetstormsecurity.com/files/165225/Apache-Log4j2-2.14.1-Remote-Code-Execution.html"
+              },
+              {
+                "url": "https://psirt.global.sonicwall.com/vuln-detail/SNWLID-2021-0032"
+              },
+              {
+                "url": "https://www.oracle.com/security-alerts/alert-cve-2021-44228.html"
+              },
+              {
+                "name": "DSA-5020",
+                "tags": [
+                  "vendor-advisory"
+                ],
+                "url": "https://www.debian.org/security/2021/dsa-5020"
+              },
+              {
+                "name": "[debian-lts-announce] 20211212 [SECURITY] [DLA 2842-1] apache-log4j2 security update",
+                "tags": [
+                  "mailing-list"
+                ],
+                "url": "https://lists.debian.org/debian-lts-announce/2021/12/msg00007.html"
+              },
+              {
+                "name": "FEDORA-2021-f0f501d01f",
+                "tags": [
+                  "vendor-advisory"
+                ],
+                "url": "https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/VU57UJDCFIASIO35GC55JMKSRXJMCDFM/"
+              },
+              {
+                "name": "Microsoft’s Response to CVE-2021-44228 Apache Log4j 2",
+                "tags": [
+                  "vendor-advisory"
+                ],
+                "url": "https://msrc-blog.microsoft.com/2021/12/11/microsofts-response-to-cve-2021-44228-apache-log4j2/"
+              },
+              {
+                "name": "[oss-security] 20211213 Re: CVE-2021-4104: Deserialization of untrusted data in JMSAppender in Apache Log4j 1.2",
+                "tags": [
+                  "mailing-list"
+                ],
+                "url": "http://www.openwall.com/lists/oss-security/2021/12/13/2"
+              },
+              {
+                "name": "[oss-security] 20211213 CVE-2021-4104: Deserialization of untrusted data in JMSAppender in Apache Log4j 1.2",
+                "tags": [
+                  "mailing-list"
+                ],
+                "url": "http://www.openwall.com/lists/oss-security/2021/12/13/1"
+              },
+              {
+                "name": "[oss-security] 20211214 CVE-2021-45046: Apache Log4j2 Thread Context Message Pattern and Context Lookup Pattern vulnerable to a denial of service attack",
+                "tags": [
+                  "mailing-list"
+                ],
+                "url": "http://www.openwall.com/lists/oss-security/2021/12/14/4"
+              },
+              {
+                "name": "20211210 A Vulnerability in Apache Log4j Library Affecting Cisco Products: December 2021",
+                "tags": [
+                  "vendor-advisory"
+                ],
+                "url": "https://tools.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-apache-log4j-qRuKNEbd"
+              },
+              {
+                "name": "VU#930724",
+                "tags": [
+                  "third-party-advisory"
+                ],
+                "url": "https://www.kb.cert.org/vuls/id/930724"
+              },
+              {
+                "url": "https://twitter.com/kurtseifried/status/1469345530182455296"
+              },
+              {
+                "url": "https://cert-portal.siemens.com/productcert/pdf/ssa-661247.pdf"
+              },
+              {
+                "url": "http://packetstormsecurity.com/files/165260/VMware-Security-Advisory-2021-0028.html"
+              },
+              {
+                "url": "http://packetstormsecurity.com/files/165270/Apache-Log4j2-2.14.1-Remote-Code-Execution.html"
+              },
+              {
+                "url": "http://packetstormsecurity.com/files/165261/Apache-Log4j2-2.14.1-Information-Disclosure.html"
+              },
+              {
+                "url": "https://www.intel.com/content/www/us/en/security-center/advisory/intel-sa-00646.html"
+              },
+              {
+                "name": "20211210 Vulnerabilities in Apache Log4j Library Affecting Cisco Products: December 2021",
+                "tags": [
+                  "vendor-advisory"
+                ],
+                "url": "https://tools.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-apache-log4j-qRuKNEbd"
+              },
+              {
+                "name": "[oss-security] 20211215 Re: CVE-2021-45046: Apache Log4j2 Thread Context Message Pattern and Context Lookup Pattern vulnerable to a denial of service attack",
+                "tags": [
+                  "mailing-list"
+                ],
+                "url": "http://www.openwall.com/lists/oss-security/2021/12/15/3"
+              },
+              {
+                "url": "http://packetstormsecurity.com/files/165282/Log4j-Payload-Generator.html"
+              },
+              {
+                "url": "http://packetstormsecurity.com/files/165281/Log4j2-Log4Shell-Regexes.html"
+              },
+              {
+                "url": "http://packetstormsecurity.com/files/165307/Log4j-Remote-Code-Execution-Word-Bypassing.html"
+              },
+              {
+                "url": "http://packetstormsecurity.com/files/165311/log4j-scan-Extensive-Scanner.html"
+              },
+              {
+                "url": "http://packetstormsecurity.com/files/165306/L4sh-Log4j-Remote-Code-Execution.html"
+              },
+              {
+                "url": "https://cert-portal.siemens.com/productcert/pdf/ssa-714170.pdf"
+              },
+              {
+                "name": "FEDORA-2021-66d6c484f3",
+                "tags": [
+                  "vendor-advisory"
+                ],
+                "url": "https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/M5CSVUNV4HWZZXGOKNSK6L7RPM7BOKIB/"
+              },
+              {
+                "url": "http://packetstormsecurity.com/files/165371/VMware-Security-Advisory-2021-0028.4.html"
+              },
+              {
+                "url": "https://cert-portal.siemens.com/productcert/pdf/ssa-397453.pdf"
+              },
+              {
+                "url": "https://cert-portal.siemens.com/productcert/pdf/ssa-479842.pdf"
+              },
+              {
+                "url": "https://www.oracle.com/security-alerts/cpujan2022.html"
+              },
+              {
+                "url": "http://packetstormsecurity.com/files/165532/Log4Shell-HTTP-Header-Injection.html"
+              },
+              {
+                "url": "https://github.com/cisagov/log4j-affected-db/blob/develop/SOFTWARE-LIST.md"
+              },
+              {
+                "url": "http://packetstormsecurity.com/files/165642/VMware-vCenter-Server-Unauthenticated-Log4Shell-JNDI-Injection-Remote-Code-Execution.html"
+              },
+              {
+                "url": "http://packetstormsecurity.com/files/165673/UniFi-Network-Application-Unauthenticated-Log4Shell-Remote-Code-Execution.html"
+              },
+              {
+                "name": "20220314 APPLE-SA-2022-03-14-7 Xcode 13.3",
+                "tags": [
+                  "mailing-list"
+                ],
+                "url": "http://seclists.org/fulldisclosure/2022/Mar/23"
+              },
+              {
+                "url": "https://www.bentley.com/en/common-vulnerability-exposure/be-2022-0001"
+              },
+              {
+                "url": "https://github.com/cisagov/log4j-affected-db"
+              },
+              {
+                "url": "https://support.apple.com/kb/HT213189"
+              },
+              {
+                "url": "https://www.oracle.com/security-alerts/cpuapr2022.html"
+              },
+              {
+                "url": "https://github.com/nu11secur1ty/CVE-mitre/tree/main/CVE-2021-44228"
+              },
+              {
+                "url": "https://www.nu11secur1ty.com/2021/12/cve-2021-44228.html"
+              },
+              {
+                "name": "20220721 Open-Xchange Security Advisory 2022-07-21",
+                "tags": [
+                  "mailing-list"
+                ],
+                "url": "http://seclists.org/fulldisclosure/2022/Jul/11"
+              },
+              {
+                "url": "http://packetstormsecurity.com/files/167794/Open-Xchange-App-Suite-7.10.x-Cross-Site-Scripting-Command-Injection.html"
+              },
+              {
+                "url": "http://packetstormsecurity.com/files/167917/MobileIron-Log4Shell-Remote-Command-Execution.html"
+              },
+              {
+                "name": "20221208 Intel Data Center Manager <= 5.1 Local Privileges Escalation",
+                "tags": [
+                  "mailing-list"
+                ],
+                "url": "http://seclists.org/fulldisclosure/2022/Dec/2"
+              },
+              {
+                "url": "http://packetstormsecurity.com/files/171626/AD-Manager-Plus-7122-Remote-Code-Execution.html"
+              }
+            ],
+            "credits": [
+              {
+                "lang": "en",
+                "value": "This issue was discovered by Chen Zhaojun of Alibaba Cloud Security Team."
+              }
+            ],
+            "metrics": [
+              {
+                "other": {
+                  "type": "unknown",
+                  "content": {
+                    "other": "critical"
+                  }
+                }
+              }
+            ],
+            "problemTypes": [
+              {
+                "descriptions": [
+                  {
+                    "type": "CWE",
+                    "lang": "en",
+                    "description": "CWE-502 Deserialization of Untrusted Data",
+                    "cweId": "CWE-502"
+                  }
+                ]
+              },
+              {
+                "descriptions": [
+                  {
+                    "type": "CWE",
+                    "lang": "en",
+                    "description": "CWE-400 Uncontrolled Resource Consumption",
+                    "cweId": "CWE-400"
+                  }
+                ]
+              },
+              {
+                "descriptions": [
+                  {
+                    "type": "CWE",
+                    "lang": "en",
+                    "description": "CWE-20 Improper Input Validation",
+                    "cweId": "CWE-20"
+                  }
+                ]
+              }
+            ],
+            "x_generator": {
+              "engine": "Vulnogram 0.0.9"
+            },
+            "source": {
+              "discovery": "UNKNOWN"
+            }
+          },
+          "adp": [
+            {
+              "providerMetadata": {
+                "orgId": "af854a3a-2127-422b-91ae-364da2661108",
+                "shortName": "CVE",
+                "dateUpdated": "2024-08-04T04:17:24.696Z"
+              },
+              "title": "CVE Program Container",
+              "references": [
+                {
+                  "url": "https://logging.apache.org/log4j/2.x/security.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "name": "[oss-security] 20211210 CVE-2021-44228: Apache Log4j2 JNDI features do not protect against attacker controlled LDAP and other JNDI related endpoints",
+                  "tags": [
+                    "mailing-list",
+                    "x_transferred"
+                  ],
+                  "url": "http://www.openwall.com/lists/oss-security/2021/12/10/1"
+                },
+                {
+                  "name": "[oss-security] 20211210 Re: CVE-2021-44228: Apache Log4j2 JNDI features do not protect against attacker controlled LDAP and other JNDI related endpoints",
+                  "tags": [
+                    "mailing-list",
+                    "x_transferred"
+                  ],
+                  "url": "http://www.openwall.com/lists/oss-security/2021/12/10/2"
+                },
+                {
+                  "name": "20211210 Vulnerability in Apache Log4j Library Affecting Cisco Products: December 2021",
+                  "tags": [
+                    "vendor-advisory",
+                    "x_transferred"
+                  ],
+                  "url": "https://tools.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-apache-log4j-qRuKNEbd"
+                },
+                {
+                  "name": "[oss-security] 20211210 Re: CVE-2021-44228: Apache Log4j2 JNDI features do not protect against attacker controlled LDAP and other JNDI related endpoints",
+                  "tags": [
+                    "mailing-list",
+                    "x_transferred"
+                  ],
+                  "url": "http://www.openwall.com/lists/oss-security/2021/12/10/3"
+                },
+                {
+                  "url": "https://security.netapp.com/advisory/ntap-20211210-0007/",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "http://packetstormsecurity.com/files/165225/Apache-Log4j2-2.14.1-Remote-Code-Execution.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "https://psirt.global.sonicwall.com/vuln-detail/SNWLID-2021-0032",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "https://www.oracle.com/security-alerts/alert-cve-2021-44228.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "name": "DSA-5020",
+                  "tags": [
+                    "vendor-advisory",
+                    "x_transferred"
+                  ],
+                  "url": "https://www.debian.org/security/2021/dsa-5020"
+                },
+                {
+                  "name": "[debian-lts-announce] 20211212 [SECURITY] [DLA 2842-1] apache-log4j2 security update",
+                  "tags": [
+                    "mailing-list",
+                    "x_transferred"
+                  ],
+                  "url": "https://lists.debian.org/debian-lts-announce/2021/12/msg00007.html"
+                },
+                {
+                  "name": "FEDORA-2021-f0f501d01f",
+                  "tags": [
+                    "vendor-advisory",
+                    "x_transferred"
+                  ],
+                  "url": "https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/VU57UJDCFIASIO35GC55JMKSRXJMCDFM/"
+                },
+                {
+                  "name": "Microsoft’s Response to CVE-2021-44228 Apache Log4j 2",
+                  "tags": [
+                    "vendor-advisory",
+                    "x_transferred"
+                  ],
+                  "url": "https://msrc-blog.microsoft.com/2021/12/11/microsofts-response-to-cve-2021-44228-apache-log4j2/"
+                },
+                {
+                  "name": "[oss-security] 20211213 Re: CVE-2021-4104: Deserialization of untrusted data in JMSAppender in Apache Log4j 1.2",
+                  "tags": [
+                    "mailing-list",
+                    "x_transferred"
+                  ],
+                  "url": "http://www.openwall.com/lists/oss-security/2021/12/13/2"
+                },
+                {
+                  "name": "[oss-security] 20211213 CVE-2021-4104: Deserialization of untrusted data in JMSAppender in Apache Log4j 1.2",
+                  "tags": [
+                    "mailing-list",
+                    "x_transferred"
+                  ],
+                  "url": "http://www.openwall.com/lists/oss-security/2021/12/13/1"
+                },
+                {
+                  "name": "[oss-security] 20211214 CVE-2021-45046: Apache Log4j2 Thread Context Message Pattern and Context Lookup Pattern vulnerable to a denial of service attack",
+                  "tags": [
+                    "mailing-list",
+                    "x_transferred"
+                  ],
+                  "url": "http://www.openwall.com/lists/oss-security/2021/12/14/4"
+                },
+                {
+                  "name": "20211210 A Vulnerability in Apache Log4j Library Affecting Cisco Products: December 2021",
+                  "tags": [
+                    "vendor-advisory",
+                    "x_transferred"
+                  ],
+                  "url": "https://tools.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-apache-log4j-qRuKNEbd"
+                },
+                {
+                  "name": "VU#930724",
+                  "tags": [
+                    "third-party-advisory",
+                    "x_transferred"
+                  ],
+                  "url": "https://www.kb.cert.org/vuls/id/930724"
+                },
+                {
+                  "url": "https://twitter.com/kurtseifried/status/1469345530182455296",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "https://cert-portal.siemens.com/productcert/pdf/ssa-661247.pdf",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "http://packetstormsecurity.com/files/165260/VMware-Security-Advisory-2021-0028.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "http://packetstormsecurity.com/files/165270/Apache-Log4j2-2.14.1-Remote-Code-Execution.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "http://packetstormsecurity.com/files/165261/Apache-Log4j2-2.14.1-Information-Disclosure.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "https://www.intel.com/content/www/us/en/security-center/advisory/intel-sa-00646.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "name": "20211210 Vulnerabilities in Apache Log4j Library Affecting Cisco Products: December 2021",
+                  "tags": [
+                    "vendor-advisory",
+                    "x_transferred"
+                  ],
+                  "url": "https://tools.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-apache-log4j-qRuKNEbd"
+                },
+                {
+                  "name": "[oss-security] 20211215 Re: CVE-2021-45046: Apache Log4j2 Thread Context Message Pattern and Context Lookup Pattern vulnerable to a denial of service attack",
+                  "tags": [
+                    "mailing-list",
+                    "x_transferred"
+                  ],
+                  "url": "http://www.openwall.com/lists/oss-security/2021/12/15/3"
+                },
+                {
+                  "url": "http://packetstormsecurity.com/files/165282/Log4j-Payload-Generator.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "http://packetstormsecurity.com/files/165281/Log4j2-Log4Shell-Regexes.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "http://packetstormsecurity.com/files/165307/Log4j-Remote-Code-Execution-Word-Bypassing.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "http://packetstormsecurity.com/files/165311/log4j-scan-Extensive-Scanner.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "http://packetstormsecurity.com/files/165306/L4sh-Log4j-Remote-Code-Execution.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "https://cert-portal.siemens.com/productcert/pdf/ssa-714170.pdf",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "name": "FEDORA-2021-66d6c484f3",
+                  "tags": [
+                    "vendor-advisory",
+                    "x_transferred"
+                  ],
+                  "url": "https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/M5CSVUNV4HWZZXGOKNSK6L7RPM7BOKIB/"
+                },
+                {
+                  "url": "http://packetstormsecurity.com/files/165371/VMware-Security-Advisory-2021-0028.4.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "https://cert-portal.siemens.com/productcert/pdf/ssa-397453.pdf",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "https://cert-portal.siemens.com/productcert/pdf/ssa-479842.pdf",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "https://www.oracle.com/security-alerts/cpujan2022.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "http://packetstormsecurity.com/files/165532/Log4Shell-HTTP-Header-Injection.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "https://github.com/cisagov/log4j-affected-db/blob/develop/SOFTWARE-LIST.md",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "http://packetstormsecurity.com/files/165642/VMware-vCenter-Server-Unauthenticated-Log4Shell-JNDI-Injection-Remote-Code-Execution.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "http://packetstormsecurity.com/files/165673/UniFi-Network-Application-Unauthenticated-Log4Shell-Remote-Code-Execution.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "name": "20220314 APPLE-SA-2022-03-14-7 Xcode 13.3",
+                  "tags": [
+                    "mailing-list",
+                    "x_transferred"
+                  ],
+                  "url": "http://seclists.org/fulldisclosure/2022/Mar/23"
+                },
+                {
+                  "url": "https://www.bentley.com/en/common-vulnerability-exposure/be-2022-0001",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "https://github.com/cisagov/log4j-affected-db",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "https://support.apple.com/kb/HT213189",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "https://www.oracle.com/security-alerts/cpuapr2022.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "https://github.com/nu11secur1ty/CVE-mitre/tree/main/CVE-2021-44228",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "https://www.nu11secur1ty.com/2021/12/cve-2021-44228.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "name": "20220721 Open-Xchange Security Advisory 2022-07-21",
+                  "tags": [
+                    "mailing-list",
+                    "x_transferred"
+                  ],
+                  "url": "http://seclists.org/fulldisclosure/2022/Jul/11"
+                },
+                {
+                  "url": "http://packetstormsecurity.com/files/167794/Open-Xchange-App-Suite-7.10.x-Cross-Site-Scripting-Command-Injection.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "http://packetstormsecurity.com/files/167917/MobileIron-Log4Shell-Remote-Command-Execution.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "name": "20221208 Intel Data Center Manager <= 5.1 Local Privileges Escalation",
+                  "tags": [
+                    "mailing-list",
+                    "x_transferred"
+                  ],
+                  "url": "http://seclists.org/fulldisclosure/2022/Dec/2"
+                },
+                {
+                  "url": "http://packetstormsecurity.com/files/171626/AD-Manager-Plus-7122-Remote-Code-Execution.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                }
+              ]
+            },
+            {
+              "metrics": [
+                {
+                  "cvssV3_1": {
+                    "scope": "CHANGED",
+                    "version": "3.1",
+                    "baseScore": 10,
+                    "attackVector": "NETWORK",
+                    "baseSeverity": "CRITICAL",
+                    "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H",
+                    "integrityImpact": "HIGH",
+                    "userInteraction": "NONE",
+                    "attackComplexity": "LOW",
+                    "availabilityImpact": "HIGH",
+                    "privilegesRequired": "NONE",
+                    "confidentialityImpact": "HIGH"
+                  }
+                },
+                {
+                  "other": {
+                    "type": "ssvc",
+                    "content": {
+                      "id": "CVE-2021-44228",
+                      "role": "CISA Coordinator",
+                      "options": [
+                        {
+                          "Exploitation": "active"
+                        },
+                        {
+                          "Automatable": "yes"
+                        },
+                        {
+                          "Technical Impact": "total"
+                        }
+                      ],
+                      "version": "2.0.3",
+                      "timestamp": "2025-02-04T14:25:34.416117Z"
+                    }
+                  }
+                },
+                {
+                  "other": {
+                    "type": "kev",
+                    "content": {
+                      "dateAdded": "2021-12-10",
+                      "reference": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2021-44228"
+                    }
+                  }
+                }
+              ],
+              "references": [
+                {
+                  "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2021-44228",
+                  "tags": [
+                    "government-resource"
+                  ]
+                }
+              ],
+              "timeline": [
+                {
+                  "time": "2021-12-10T00:00:00.000Z",
+                  "lang": "en",
+                  "value": "CVE-2021-44228 added to CISA KEV"
+                }
+              ],
+              "title": "CISA ADP Vulnrichment",
+              "providerMetadata": {
+                "orgId": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+                "shortName": "CISA-ADP",
+                "dateUpdated": "2025-10-21T23:25:23.121Z"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "source_ref": "CVE-2023-34362",
+      "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/3b7e8618cd94528ef41872f9539cad541980b08d/cves/2023/34xxx/CVE-2023-34362.json",
+      "raw_sha256": "4754c2f88fe058490c50e971dce855f4823cc6d733cf41f9aa81b88b8997051b",
+      "record": {
+        "dataType": "CVE_RECORD",
+        "dataVersion": "5.1",
+        "cveMetadata": {
+          "state": "PUBLISHED",
+          "cveId": "CVE-2023-34362",
+          "assignerOrgId": "8254265b-2729-46b6-b9e3-3dfca2d5bfca",
+          "assignerShortName": "mitre",
+          "dateUpdated": "2025-10-21T23:05:46.909Z",
+          "dateReserved": "2023-06-02T00:00:00.000Z",
+          "datePublished": "2023-06-02T00:00:00.000Z"
+        },
+        "containers": {
+          "cna": {
+            "providerMetadata": {
+              "orgId": "8254265b-2729-46b6-b9e3-3dfca2d5bfca",
+              "shortName": "mitre",
+              "dateUpdated": "2023-06-23T00:00:00.000Z"
+            },
+            "descriptions": [
+              {
+                "lang": "en",
+                "value": "In Progress MOVEit Transfer before 2021.0.6 (13.0.6), 2021.1.4 (13.1.4), 2022.0.4 (14.0.4), 2022.1.5 (14.1.5), and 2023.0.1 (15.0.1), a SQL injection vulnerability has been found in the MOVEit Transfer web application that could allow an unauthenticated attacker to gain access to MOVEit Transfer's database. Depending on the database engine being used (MySQL, Microsoft SQL Server, or Azure SQL), an attacker may be able to infer information about the structure and contents of the database, and execute SQL statements that alter or delete database elements. NOTE: this is exploited in the wild in May and June 2023; exploitation of unpatched systems can occur via HTTP or HTTPS. All versions (e.g., 2020.0 and 2019x) before the five explicitly mentioned versions are affected, including older unsupported versions."
+              }
+            ],
+            "affected": [
+              {
+                "vendor": "n/a",
+                "product": "n/a",
+                "versions": [
+                  {
+                    "version": "n/a",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ],
+            "references": [
+              {
+                "url": "https://community.progress.com/s/article/MOVEit-Transfer-Critical-Vulnerability-31May2023"
+              },
+              {
+                "url": "http://packetstormsecurity.com/files/172883/MOVEit-Transfer-SQL-Injection-Remote-Code-Execution.html"
+              },
+              {
+                "url": "http://packetstormsecurity.com/files/173110/MOVEit-SQL-Injection.html"
+              }
+            ],
+            "problemTypes": [
+              {
+                "descriptions": [
+                  {
+                    "type": "text",
+                    "lang": "en",
+                    "description": "n/a"
+                  }
+                ]
+              }
+            ]
+          },
+          "adp": [
+            {
+              "metrics": [
+                {
+                  "cvssV3_1": {
+                    "scope": "UNCHANGED",
+                    "version": "3.1",
+                    "baseScore": 9.8,
+                    "attackVector": "NETWORK",
+                    "baseSeverity": "CRITICAL",
+                    "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+                    "integrityImpact": "HIGH",
+                    "userInteraction": "NONE",
+                    "attackComplexity": "LOW",
+                    "availabilityImpact": "HIGH",
+                    "privilegesRequired": "NONE",
+                    "confidentialityImpact": "HIGH"
+                  }
+                },
+                {
+                  "other": {
+                    "type": "ssvc",
+                    "content": {
+                      "id": "CVE-2023-34362",
+                      "role": "CISA Coordinator",
+                      "options": [
+                        {
+                          "Exploitation": "active"
+                        },
+                        {
+                          "Automatable": "yes"
+                        },
+                        {
+                          "Technical Impact": "total"
+                        }
+                      ],
+                      "version": "2.0.3",
+                      "timestamp": "2024-06-27T03:55:18.412801Z"
+                    }
+                  }
+                },
+                {
+                  "other": {
+                    "type": "kev",
+                    "content": {
+                      "dateAdded": "2023-06-02",
+                      "reference": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2023-34362"
+                    }
+                  }
+                }
+              ],
+              "affected": [
+                {
+                  "cpes": [
+                    "cpe:2.3:a:progress:moveit_transfer:-:*:*:*:*:*:*:*"
+                  ],
+                  "vendor": "progress",
+                  "product": "moveit_transfer",
+                  "versions": [
+                    {
+                      "status": "affected",
+                      "version": "0",
+                      "lessThan": "2020.0",
+                      "versionType": "custom"
+                    }
+                  ],
+                  "defaultStatus": "unknown"
+                },
+                {
+                  "cpes": [
+                    "cpe:2.3:a:progress:moveit_transfer:2020.1:*:*:*:*:*:*:*"
+                  ],
+                  "vendor": "progress",
+                  "product": "moveit_transfer",
+                  "versions": [
+                    {
+                      "status": "affected",
+                      "version": "2020.1"
+                    }
+                  ],
+                  "defaultStatus": "unknown"
+                },
+                {
+                  "cpes": [
+                    "cpe:2.3:a:progress:moveit_transfer:2021.0:*:*:*:*:*:*:*"
+                  ],
+                  "vendor": "progress",
+                  "product": "moveit_transfer",
+                  "versions": [
+                    {
+                      "status": "affected",
+                      "version": "2021.0",
+                      "lessThan": "2021.0.7",
+                      "versionType": "custom"
+                    }
+                  ],
+                  "defaultStatus": "unknown"
+                },
+                {
+                  "cpes": [
+                    "cpe:2.3:a:progress:moveit_transfer:2021.1.0:*:*:*:*:*:*:*"
+                  ],
+                  "vendor": "progress",
+                  "product": "moveit_transfer",
+                  "versions": [
+                    {
+                      "status": "affected",
+                      "version": "2021.1.0",
+                      "lessThan": "2021.1.5",
+                      "versionType": "custom"
+                    }
+                  ],
+                  "defaultStatus": "unknown"
+                },
+                {
+                  "cpes": [
+                    "cpe:2.3:a:progress:moveit_transfer:2022.0.0:*:*:*:*:*:*:*"
+                  ],
+                  "vendor": "progress",
+                  "product": "moveit_transfer",
+                  "versions": [
+                    {
+                      "status": "affected",
+                      "version": "2022.0.0",
+                      "lessThan": "2022.0.5",
+                      "versionType": "custom"
+                    }
+                  ],
+                  "defaultStatus": "unknown"
+                },
+                {
+                  "cpes": [
+                    "cpe:2.3:a:progress:moveit_transfer:2022.1.0:*:*:*:*:*:*:*"
+                  ],
+                  "vendor": "progress",
+                  "product": "moveit_transfer",
+                  "versions": [
+                    {
+                      "status": "affected",
+                      "version": "2022.1.0",
+                      "lessThan": "2022.1.6",
+                      "versionType": "custom"
+                    }
+                  ],
+                  "defaultStatus": "unknown"
+                },
+                {
+                  "cpes": [
+                    "cpe:2.3:a:progress:moveit_transfer:2023.0.0:*:*:*:*:*:*:*"
+                  ],
+                  "vendor": "progress",
+                  "product": "moveit_transfer",
+                  "versions": [
+                    {
+                      "status": "affected",
+                      "version": "2023.0.0",
+                      "lessThan": "2023.0.2",
+                      "versionType": "custom"
+                    }
+                  ],
+                  "defaultStatus": "unknown"
+                },
+                {
+                  "cpes": [
+                    "cpe:2.3:a:progress:moveit_cloud:14.1.0.0:*:*:*:*:*:*:*"
+                  ],
+                  "vendor": "progress",
+                  "product": "moveit_cloud",
+                  "versions": [
+                    {
+                      "status": "affected",
+                      "version": "14.1.0.0",
+                      "versionType": "custom",
+                      "lessThanOrEqual": "14.1.6.97"
+                    }
+                  ],
+                  "defaultStatus": "unknown"
+                },
+                {
+                  "cpes": [
+                    "cpe:2.3:a:progress:moveit_cloud:14.0.5.45:*:*:*:*:*:*:*"
+                  ],
+                  "vendor": "progress",
+                  "product": "moveit_cloud",
+                  "versions": [
+                    {
+                      "status": "affected",
+                      "version": "14.0.5.45"
+                    }
+                  ],
+                  "defaultStatus": "unknown"
+                }
+              ],
+              "references": [
+                {
+                  "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2023-34362",
+                  "tags": [
+                    "government-resource"
+                  ]
+                }
+              ],
+              "problemTypes": [
+                {
+                  "descriptions": [
+                    {
+                      "lang": "en",
+                      "type": "CWE",
+                      "cweId": "CWE-89",
+                      "description": "CWE-89 Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"
+                    }
+                  ]
+                }
+              ],
+              "timeline": [
+                {
+                  "time": "2023-06-02T00:00:00.000Z",
+                  "lang": "en",
+                  "value": "CVE-2023-34362 added to CISA KEV"
+                }
+              ],
+              "title": "CISA ADP Vulnrichment",
+              "providerMetadata": {
+                "orgId": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+                "shortName": "CISA-ADP",
+                "dateUpdated": "2025-10-21T23:05:46.909Z"
+              }
+            },
+            {
+              "providerMetadata": {
+                "orgId": "af854a3a-2127-422b-91ae-364da2661108",
+                "shortName": "CVE",
+                "dateUpdated": "2024-08-02T16:10:06.378Z"
+              },
+              "title": "CVE Program Container",
+              "references": [
+                {
+                  "url": "https://community.progress.com/s/article/MOVEit-Transfer-Critical-Vulnerability-31May2023",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "http://packetstormsecurity.com/files/172883/MOVEit-Transfer-SQL-Injection-Remote-Code-Execution.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                },
+                {
+                  "url": "http://packetstormsecurity.com/files/173110/MOVEit-SQL-Injection.html",
+                  "tags": [
+                    "x_transferred"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "weakness_assertions": [
+    {
+      "cve_id": "CVE-2021-44228",
+      "cwe_id": "CWE-502",
+      "container_path": "/containers/cna",
+      "assertion_path": "/containers/cna/problemTypes/0/descriptions/0",
+      "provider": {
+        "orgId": "f0158376-9dc2-43b6-827c-5f631a4d8d09",
+        "shortName": "apache",
+        "dateUpdated": "2023-04-03T00:00:00.000Z"
+      },
+      "assertion": {
+        "type": "CWE",
+        "lang": "en",
+        "description": "CWE-502 Deserialization of Untrusted Data",
+        "cweId": "CWE-502"
+      },
+      "assertion_sha256": "9210b36beb266ce6dce4107fad4685c89c371ef72a60cf563d6aac2b60fa39f7",
+      "source_record_sha256": "ed3cc6d61929bc2abb4b5343f617e18ce973f60abeb82d48495700ed8531cad4",
+      "weakness_in_subset": true
+    },
+    {
+      "cve_id": "CVE-2021-44228",
+      "cwe_id": "CWE-400",
+      "container_path": "/containers/cna",
+      "assertion_path": "/containers/cna/problemTypes/1/descriptions/0",
+      "provider": {
+        "orgId": "f0158376-9dc2-43b6-827c-5f631a4d8d09",
+        "shortName": "apache",
+        "dateUpdated": "2023-04-03T00:00:00.000Z"
+      },
+      "assertion": {
+        "type": "CWE",
+        "lang": "en",
+        "description": "CWE-400 Uncontrolled Resource Consumption",
+        "cweId": "CWE-400"
+      },
+      "assertion_sha256": "294b34377db06306da7365b9400af2cb7a31c5eab72581e541ad83a6e399b247",
+      "source_record_sha256": "ed3cc6d61929bc2abb4b5343f617e18ce973f60abeb82d48495700ed8531cad4",
+      "weakness_in_subset": false
+    },
+    {
+      "cve_id": "CVE-2021-44228",
+      "cwe_id": "CWE-20",
+      "container_path": "/containers/cna",
+      "assertion_path": "/containers/cna/problemTypes/2/descriptions/0",
+      "provider": {
+        "orgId": "f0158376-9dc2-43b6-827c-5f631a4d8d09",
+        "shortName": "apache",
+        "dateUpdated": "2023-04-03T00:00:00.000Z"
+      },
+      "assertion": {
+        "type": "CWE",
+        "lang": "en",
+        "description": "CWE-20 Improper Input Validation",
+        "cweId": "CWE-20"
+      },
+      "assertion_sha256": "60c51b72ef2332ccffb2f346ba510ecfc5634bacb23d2b0c2f859c0aa4f0ec51",
+      "source_record_sha256": "ed3cc6d61929bc2abb4b5343f617e18ce973f60abeb82d48495700ed8531cad4",
+      "weakness_in_subset": true
+    },
+    {
+      "cve_id": "CVE-2023-34362",
+      "cwe_id": "CWE-89",
+      "container_path": "/containers/adp/0",
+      "assertion_path": "/containers/adp/0/problemTypes/0/descriptions/0",
+      "provider": {
+        "orgId": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+        "shortName": "CISA-ADP",
+        "dateUpdated": "2025-10-21T23:05:46.909Z"
+      },
+      "assertion": {
+        "lang": "en",
+        "type": "CWE",
+        "cweId": "CWE-89",
+        "description": "CWE-89 Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"
+      },
+      "assertion_sha256": "b12d55875c5f2f0b2915401b5ef3fbf9f1c8076874a140359e6ed26825b764d3",
+      "source_record_sha256": "c6be86027b2fbb53e02633076e9d87cb65e330c3e5c36696835a4610a718df40",
+      "weakness_in_subset": true
+    }
+  ],
+  "terms_of_use": {
+    "url": "https://cveproject.github.io/docs/terms.html",
+    "raw_sha256": "41702bb4a02d035017fe02f008928bb9dfd649ac58c628f95f41208bb5e7a473",
+    "html": "<!DOCTYPE html>\n<html>\n\n  <head>\n  <meta charset=\"utf-8\">\n  <meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\n  <title>Terms of Use</title>\n  <meta name=\"description\" content=\"Common Vulnerabilities and Exposures (CVE&reg;) is a dictionary of common names (i.e., CVE Identifiers) for publicly known information security vulnerabilities. CVE's common identifiers enable data exchange between security products and provide a baseline index point for evaluating coverage of tools and services.\n\">\n\n  <link href=\"/css/site.css\" rel=\"stylesheet\">\n  <!-- Bootstrap -->\n  <link href=\"/css/bootstrap.min.css\" rel=\"stylesheet\">\n\n  <link rel=\"canonical\" href=\"https://cveproject.github.io/docs/terms.html\">\n  <!-- HTML5 shim and Respond.js for IE8 support of HTML5 elements and media queries -->\n  <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->\n  <!--[if lt IE 9]>\n    <script src=\"https://oss.maxcdn.com/html5shiv/3.7.2/html5shiv.min.js\"></script>\n    <script src=\"https://oss.maxcdn.com/respond/1.4.2/respond.min.js\"></script>\n  <![endif]-->\n</head>\n\n\n  <body>\n\n    <header class=\"site-header\">\n\n  <div class=\"wrapper\">\n\n    <nav class=\"navbar navbar-default\">\n      <div class=\"container\">\n        <div class=\"navbar-header\">\n          <button type=\"button\" class=\"navbar-toggle collapsed\" data-toggle=\"collapse\" data-target=\"#navbar\" aria-expanded=\"false\" aria-controls=\"navbar\">\n            <span class=\"sr-only\">Toggle navigation</span>\n            <span class=\"icon-bar\"></span>\n            <span class=\"icon-bar\"></span>\n          </button>\n            <a href=\"https://www.cve.org\" class=\"pull-left\"><img src=\"/img/CVE_r.png\" style=\"max-height: 125px; max-width: 150px; margin-top: 6px; margin-bottom: 3px; margin-right: 20px; \"></a>\n    </div>\n\n    <div class=\"collapse navbar-collapse\">\n         <ul class=\"nav navbar-nav\">\t      \n\t      \t <li><a href=\"https://www.cve.org\">CVE.ORG main website</a></li>\n\t\t\t <li><a href=\"https://github.com/CVEProject/cvelistV5\">CVE Program Bulk Data Distribution Capability</a></li>\n          </ul>\n        </div><!--/.nav-collapse -->\n      </div>\n    </nav>\n\n  </div>\n\n</header>\n\n\n    <div class=\"container\">\n\n      <article class=\"post\">\n\n  <header class=\"post-header\">\n    <h1 class=\"post-title\">Terms of Use</h1>\n  </header>\n\n  <div class=\"post-content\">\n    <h2 id=\"license\">LICENSE</h2>\n\n<p>Submissions: For all materials you submit to the Common Vulnerabilities and \nExposures (CVE®), you hereby grant to The MITRE Corporation (MITRE) and all \nCVE Numbering Authorities (CNAs) a perpetual, worldwide, non-exclusive, \nno-charge, royalty-free, irrevocable copyright license to reproduce, prepare \nderivative works of, publicly display, publicly perform, sublicense, and \ndistribute such materials and derivative works. Unless required by applicable \nlaw or agreed to in writing, you provide such materials on an “AS IS” BASIS, \nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied, \nincluding, without limitation, any warranties or conditions of TITLE, \nNON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A PARTICULAR PURPOSE.</p>\n\n<p>CVE Usage: MITRE hereby grants you a perpetual, worldwide, non-exclusive, \nno-charge, royalty-free, irrevocable copyright license to reproduce, prepare \nderivative works of, publicly display, publicly perform, sublicense, and \ndistribute Common Vulnerabilities and Exposures (CVE®). Any copy you make for \nsuch purposes is authorized provided that you reproduce MITRE’s copyright \ndesignation and this license in any such copy.</p>\n\n<h2 id=\"disclaimers\">DISCLAIMERS</h2>\n\n<p>ALL DOCUMENTS AND THE INFORMATION CONTAINED THEREIN PROVIDED BY MITRE ARE \nPROVIDED ON AN “AS IS” BASIS AND THE CONTRIBUTOR, THE ORGANIZATION HE/SHE \nREPRESENTS OR IS SPONSORED BY (IF ANY), THE MITRE CORPORATION, ITS BOARD OF \nTRUSTEES, OFFICERS, AGENTS, AND EMPLOYEES, DISCLAIM ALL WARRANTIES, EXPRESS OR \nIMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTY THAT THE USE OF THE \nINFORMATION THEREIN WILL NOT INFRINGE ANY RIGHTS OR ANY IMPLIED WARRANTIES OF \nMERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.</p>\n\n  </div>\n\n</article>\n\n    </div>\n\n    <footer class=\"footer\">\n\n  <div class=\"container\">\n    <p>\n      Use of the CVE&trade; List and the associated\n      references are subject to the\n      <a href=\"https://www.cve.org/Legal/TermsOfUse\" target=\"_blank\">Terms of Use</a>.\n      For more information, please <a href=\"https://cveform.mitre.org/\" target=\"_blank\">contact us</a>. <a href=\"https://www.cve.org/\" target=\"_blank\">CVE</a> is sponsored by the <a href=\"https://www.dhs.gov/\" target=\"_blank\">U.S. Department of Homeland Security</a> (DHS) <a href=\"https://www.dhs.gov/cisa/cybersecurity-division/\" target=\"_blank\">Cybersecurity and Infrastructure Security Agency</a> (CISA). Copyright © 1999–2026, <a href=\"https://www.mitre.org/\" target=\"_blank\">The MITRE Corporation</a>. CVE is a trademark and the CVE logo is a registered trademark of The MITRE Corporation.\n    </p>\n  </div>\n\n</footer>\n\n<!-- jQuery (necessary for Bootstrap's JavaScript plugins) -->\n<script src=\"https://ajax.googleapis.com/ajax/libs/jquery/1.11.3/jquery.min.js\"></script>\n<!-- Include all compiled plugins (below), or include individual files as needed -->\n<script src=\"/js/bootstrap.min.js\"></script>\n\n\n  </body>\n\n</html>\n"
+  },
+  "repository_readme": ">**Note 2026-2-17 Adding Additional day of processing for date normalization to addreess potential inconsistencies**\n> New Date Normalization schedule: (2/16/26 - 2/28/26)\n>\n>**Note 2026-2-10 Record Date Normalization `deltaLog.json` file change**\n>The deltaLog.json file normally retains a rolling 30 days worth of CVE record modification history. However, for the duration of the **Date Normalization process (2/16/26 - 2/28/26)**, the deltaLog.json file will temporarily only retain 15 days worth of history. As a significant number of records will be modified, this will limit the deltaLog.json file size. During this process, the file size will be monitored to see if the number of days stored needs to be further reduced to stay under the size limit. Please note, the full history of the deltaLog file is viewable in the Git history. Once the Date Normalization process is complete, the log file will be set to once again store 30 days worth of history.\n\n\n>**Note 2025-10-29 CVE Record Format Version 5.2.0 update as of Wednesday 10/29 at 10:30 AM EST; Supporting Package URL (PURL) identifiers:**    This update to the CVE Record Format (to version 5.2.0) introduces \"non breaking\" changes to include:\n> - Adding support for PURL identifiers using the packageURL propertiy with the affected array items\n> - Adding additionaProperites equal to false for the affected array items.\n> - Updating example records CVE Records (including a PURL example)\n> - Adding Documentation and infrastructure improvemente preparing to better support future CVE Record Format updates.\n>   \n> For more details see:\n>   - The [CVE Program general announcement](https://www.cve.org/Media/News/item/blog/2025/10/29/CVE-Record-Format-CVE-Services-Updated)\n>   - The [CVE Record Format 5.2.0 Release notes](https://github.com/CVEProject/cve-schema/releases/tag/v5.2.0)\n>   - The [CVE Services 2.6.0 Release Notes](https://github.com/CVEProject/cve-services/releases/tag/v2.6.0)\n\n>**Note 2024-12-4 CVE REST Services was updated to use the CVE Record Format Schema 5.1.1 on Wednesday 12/4 at 4.00PM EST:** This update introduces “non breaking” changes containing new features that some CNAs may be interested in using in the future  (see  [CVE Record Format version 5.1.1 Release notes](https://github.com/CVEProject/cve-schema/releases/tag/v5.1.1-rc2).  As a fully backwards compatible update (meaning that all previously published CVE Records will validate using this schema), most users will see no operational impact as a result of this change. This schema defines the data format for CVE Records, regardless of whether they were published before or after December 4.  \n\n>**Note 2024-09-17 CVE Repository Historical Record Correction:** CVE Records originally published prior to 2023 with incorrect Reserved/Published/Update dates have been corrected.  This action corrected approximately 27,000 records that had been assigned incorrect Reserved, Published, or Updated dates as part of JSON 5.0 CVE Record adoption.\n\n> **Note 2024-07-31 CVE Records may now contain a new container called the *CVE Program Container***:  This new container provides additional information added by the CVE Program to include Program-added references.  Users of this repository may need to process two containers.  See below for more information.   \n\n> **Note 2024-05-08 5:30pm**:  CVE REST Services was updated to the CVE Record Format Schema 5.1 on 2024-05-08 at 5:30pm EDT.  With this update, a CVE Record in this repository may now be either a 5.0 or a 5.1 formatted record.  The format is reflected in the \"dataversion\" field.  Users of this repository who \"validate\" CVE Records are advised to validate records by using the appropriate version of the schema (i.e., 5.0 or 5.1) as reflected in this field.  Users should not determine which schema to use based on the deployment date of the new format (i.e., 2024-05-08 at 5:30pm EDT) as there are inconsistencies in published/updated date values.\n>  \n# CVE List V5\n\nThis repository is the official [CVE List](https://www.cve.org/ResourcesSupport/Glossary?activeTerm=glossaryCVEList).  It is a catalog of all [CVE Records](https://www.cve.org/ResourcesSupport/Glossary?activeTerm=glossaryRecord) identified by, or reported to, the [CVE Program](https://www.cve.org/).\n\nThis repository hosts downloadable files of CVE Records in the [CVE Record Format](https://www.cve.org/AllResources/CveServices#cve-json-5) (view the [schema](https://github.com/CVEProject/cve-schema)). They are updated regularly (about every 7 minutes) using the official CVE Services API.  You may search, download, and use the content hosted in this repository, per the [CVE Program Terms of Use](https://www.cve.org/Legal/TermsOfUse).\n\n**Legacy Format Downloads No Longer Supported**—All support for the legacy CVE content download formats (i.e., CSV, HTML, XML, and CVRF) ended on June 30, 2024. These legacy download formats, which will no longer be updated and were phased out over the first six months of 2024, have been replaced by this repository as the only supported method for CVE Record downloads. Learn more [here](https://www.cve.org/Media/News/item/blog/2024/07/02/Legacy-CVE-Download-Formats-No-Longer-Supported). \n\n## CVE Record Containers\n\nCVE Records may now consist of multiple containers:\n* A CNA container\n* The CVE Program Container\n* Optional multiple ADP-specific containers\n\n### CVE Program Container\n\nAll CVE Program-added references after 7/31/2024 for a CVE Record will be stored in the CVE Program Container of that Record.  CNA-provided references will continue to be stored in the CNA Container. \n\nThe CVE Program Container is implemented in an [ADP container format](https://cveproject.github.io/cve-schema/schema/docs/#oneOf_i0_containers_adp) in the CVE Record.\n\nSpecific JSON/CVE Record fields that will be in the CVE Program Container are as follows:\n* adp:title field: \"**CVE Program Container**\"\n* adp:providerMetadata:shortName:\"**CVE**\"\n* adp:references field as described [here](https://cveproject.github.io/cve-schema/schema/docs/#oneOf_i0_containers_adp_items_references)\n\nReferences in the CVE Program Container maintain the same format as references in a CNA Container.\n\nThe CVE Program container may contain references that have the *x_transferred* tag.  References with this tag were read from the CNA container on 7/31/2024.  This is a \"one time\" copy to maintain the \"state\" of the CNA reference list as of 7/31/2024.  CVE Program-added references after this date will not have the *x_transfered\" tag.\n\nIn the case of new CVE records created after 7/31/2024, if no Program provided enriched data is added, there will be no CVE Program Container associated with the CVE Record. \n\n#### Implementation Considerations: \n\n*Required Containers processing:*  After 7/31//2024, to retrieve all information about a reported vulnerability in the CVE Repository, tool vendors and community users will need to examine the CVE Record CNA Container and the CVE Program Container (if one exists).  These two containers are minimally required to obtain the core information required by the Program.  All other ADP constainers remain optional from a Program perspective.\n\n*Potential for Duplicate References* The possibility of reference duplications is an artifact of having more than one organization providing references in separate locations.  Downstream users will have to determine the appropriate way to resolve potential reference duplications between the CNA container and the CVE Program Container.   \n\n### CISA-ADP Container\n\nThe CISA-ADP Container was launched on June 4 to provide value added information for CVE Records going forward, and retroactively to February, 2024.\n\nThe CISA ADP is providing three components to enrich CVE Records:\n1. [Stakeholder-Specific vulnerability Categorization (SSVC)](https://www.cisa.gov/stakeholder-specific-vulnerability-categorization-ssvc)\n1. [Known Exploitable Vulnerabilities (KEV)](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) catalog data\n1. \"Vulnrichment\" updates (e.g., missing [CVSS](https://www.first.org/cvss/), [CWE](https://cwe.mitre.org/), [CPE information](https://nvd.nist.gov/products/cpe) for CVE Records that meet specific threat characteristics, and for when CNAs do not provide it themselves)\n\nReference the [CISA ADP Process](https://www.cve.org/ProgramOrganization/ADPs)  or the [CISA Vulnrichment github site](https://github.com/cisagov/vulnrichment) for a full description of what information is provided and the format in which it is recorded. \n\n## How to Download the CVE List\n\nThere are 2 main ways to download CVE Records from this repository:\n1. using [`git` clients](https://git-scm.com/) — this is the fastest way to keep the CVE List up-to-date using tools most developers are familiar with.  For more information, see [the `git` section ](#git), below\n2. using the Releases zip files.  For more information, see [the Releases section](#releases), below.\n\n## git\n\nUsing the [`git` command line tool](https://git-scm.com/) or [any git UI clients](https://git-scm.com/downloads/guis) is the easiest way to stay up-to-date with the CVE List.  To get started, clone this repository:  `git clone git@github.com:CVEProject/cvelistV5.git`.\nOnce cloned, `git pull` at any time you need to get the latest updates, just like any other GitHub repository.\n\n## Releases\n\nThis repository includes [release versions](https://github.com/CVEProject/cvelistV5/releases) of all current CVE Records generated from the official CVE Services API. All times are listed in [Coordinated Universal Time (UTC)](https://en.wikipedia.org/wiki/Coordinated_Universal_Time).  Each release contains a description of CVEs added or updated since the last release, and an Assets section containing the downloads.  Note that the zip files are quite large and so will take some time to download.\n* Baseline downloads are issued at the end of each day at midnight and posted under Assets in the following file name format: `Year-Month-Day_all_CVEs_at_midnight.zip`, (e.g., `2024-04-04_all_CVEs_at_midnight.zip`).  This file remains unchanged for 24 hours.  If you are updating your CVE List using zip files daily (or less frequently), this is the best one to use.\n* Hourly updates are also provided under Assets using the file name format: `Year-Month-Day _delta_CVEs_at_Hour 00Z.zip`, (e.g., `2024-04-04_delta_CVEs_at_0100Z.zip`).  This is useful if you need your CVE List to be accurate hourly.  Be aware that this file only contains the deltas since the baseline zip file.\n\n## Known Issues with the cvelistV5 repository\n\nThe CVE Program is currently aware of the following issues with regard to CVE List downloads. These issues are currently being addressed by the [CVE Automation Working Group (AWG)](https://www.cve.org/ProgramOrganization/WorkingGroups#AutomationWorkingGroupAWG). Updates or resolutions will be noted here when available.\n\n1. **Updated 9/17/2024:** Some CVE Records published prior to 2023 had incorrect publication, reserved, and update date. As of 9/17/2024 this has been corrected.\n   \n1. **Added 9/17/2024:** Publication and update date discrepancies exist for CVE Records published by the MITRE CNA-LR between May 8, 2024 and June 7, 2024 (affecting approximately 515 records).  \nUsers of this repository for CVE metrics (and other publication/update data sensitive analysis) should be aware of this issue.  A fix will be forthcoming.\n\n## Reporting Issues \n\nPlease use one of the following: \n\n- [Report repository and download file issues](https://github.com/CVEProject/cvelistV5/issues) (via the cvelistV5 repository Issue Tracker on GitHub)\n- [Report issues with the content of a CVE Record](https://cveform.mitre.org/) (via the CVE Program Request Web Forms) \n\n## Pull Requests Not Allowed \n\nThis repository contains CVE Records published by CVE Program partners. It does not accept pull requests.\n\n## Cloning this Repository\n\nYou may clone the repository using [git clone](https://github.com/git-guides/git-clone). However, pull requests will not be accepted. \n\n## Help\n\nPlease use the [CVE Request Web Forms](https://cveform.mitre.org/) and select “Other” from the dropdown.\n\n",
+  "review_status": "pending",
+  "approval_granted": false,
+  "active_corpus_changed": false
+}

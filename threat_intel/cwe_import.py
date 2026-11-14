@@ -63,12 +63,12 @@ def load_snapshot():
     return snapshot
 
 
-def fetch(directory):
-    lock = load_lock()
+def fetch_files(directory, files):
+    """Internal helper: callers must validate filenames/URLs using their source lock."""
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     with httpx.Client(verify=ssl.create_default_context(), trust_env=False, follow_redirects=False, timeout=30) as client:
-        for name, entry in lock["files"].items():
+        for name, entry in files.items():
             destination = directory / name
             if destination.exists():
                 verified_bytes(destination, entry)
@@ -85,6 +85,10 @@ def fetch(directory):
                 raise ValueError("CWE source changed; review a new lock instead of silently updating")
             with destination.open("xb") as stream:
                 stream.write(body)
+
+
+def fetch(directory):
+    fetch_files(directory, load_lock()["files"])
 
 
 def main():

@@ -43,6 +43,11 @@
 
 ## Remaining Student 3 acceptance work
 
+Two complete official CVE records now have provider-attributed structured CWE
+assertions. A separate graph contains nine nodes/seven edges, including three
+in-subset CVE/CWE links; one out-of-subset assertion is retained without inventing
+a weakness node. Runtime integration remains pending. See Aya_official_cve_cwe_links.md.
+
 A bounded official CWE API snapshot now contains six weakness records with full
 source data/terms and an isolated seven-node/four-edge CHILD_OF staging graph.
 Runtime CWE retrieval and source-supported CVE mappings remain pending. Source
