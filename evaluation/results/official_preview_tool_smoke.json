@@ -1,0 +1,42 @@
+{
+  "scope": "official_preview_json_tool_smoke",
+  "checks": [
+    {
+      "mode": "no_rag",
+      "evidence_count": 0,
+      "source_refs": [],
+      "provenance_validated": true
+    },
+    {
+      "mode": "vector",
+      "evidence_count": 3,
+      "source_refs": [
+        "T1110",
+        "T1110",
+        "T1110"
+      ],
+      "provenance_validated": true
+    },
+    {
+      "mode": "graph",
+      "evidence_count": 3,
+      "source_refs": [
+        "T1110",
+        "T1110",
+        "T1110"
+      ],
+      "provenance_validated": true
+    },
+    {
+      "mode": "hybrid",
+      "evidence_count": 3,
+      "source_refs": [
+        "T1110",
+        "T1110",
+        "T1110"
+      ],
+      "provenance_validated": true
+    }
+  ],
+  "approval_granted": false
+}

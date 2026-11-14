@@ -3,6 +3,13 @@ from rag.contracts import EvidenceResult, RetrievalRequest, RetrievalResult
 
 
 def retrieve(request: RetrievalRequest) -> RetrievalResult:
+    # Server-side preview configuration, never a model-controlled request field.
+    if request.mode != "no_rag":
+        from rag.corpus_config import selected_corpus
+        corpus = selected_corpus()
+        if corpus == "official_attack20_1_preview":
+            from rag.official_retrieval import retrieve as official_retrieve
+            return official_retrieve(request)
     if request.mode == "hybrid":
         from rag.hybrid import retrieve_hybrid
         return retrieve_hybrid(request)

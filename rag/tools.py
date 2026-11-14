@@ -4,6 +4,7 @@ Each call runs a fixed local worker in a subprocess so a deadline can stop the
 retrieval process, rather than leaving an abandoned model/database thread alive.
 """
 import subprocess
+import os
 import sys
 from uuid import uuid4
 
@@ -50,8 +51,9 @@ def call_tool(request_json: str, *, allowed_modes=("no_rag", "vector", "graph", 
         completed = subprocess.run(
             [sys.executable, "-m", "rag.tool_worker"], input=request.model_dump_json(),
             text=True, encoding="utf-8", capture_output=True, shell=False,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
             cwd=root, timeout=deadline_seconds, check=False)
-        if completed.returncode != 0 or len(completed.stdout) > 1_000_000:
+        if completed.returncode != 0 or not isinstance(completed.stdout, str) or len(completed.stdout) > 1_000_000:
             result = error_result(request, "RETRIEVAL_INTERNAL_ERROR", "Retrieval worker failed")
         else:
             result = RESULT_ADAPTER.validate_json(completed.stdout)

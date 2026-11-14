@@ -43,6 +43,12 @@
 
 ## Remaining Student 3 acceptance work
 
+An opt-in official ATT&CK retrieval preview now routes vector/graph/hybrid calls
+to the separate official stores. Development remains default. Its expanded
+provenance enums and optional pending-review date require consumer/team review;
+see Aya_official_retrieval_preview.md. Official graph lookup currently uses only
+explicit technique IDs/names and has no real incident association.
+
 An official ATT&CK STIX extraction path now prepares pinned source records and
 their license for review. Runtime still uses the authored development corpus;
 official-content graph indexing, runtime adoption and re-evaluation remain pending. See

@@ -35,6 +35,8 @@ class ChallengeSet(BaseModel):
 
 
 def run(modes=("no_rag", "vector", "graph", "hybrid"), progress=None):
+    from rag.corpus_config import require_development_corpus
+    require_development_corpus()
     path = ROOT / "datasets/retrieval_challenges.json"
     dataset = ChallengeSet.model_validate_json(path.read_text(encoding="utf-8"))
     if len({case.case_id for case in dataset.cases}) != len(dataset.cases):

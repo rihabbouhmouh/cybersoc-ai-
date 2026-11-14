@@ -68,7 +68,10 @@
           "type": "string"
         },
         "content_kind": {
-          "const": "project_authored_summary",
+          "enum": [
+            "project_authored_summary",
+            "official_attack_excerpt"
+          ],
           "title": "Content Kind",
           "type": "string"
         },
@@ -89,18 +92,32 @@
           "type": "string"
         },
         "review_status": {
-          "const": "development_source_checked",
+          "enum": [
+            "development_source_checked",
+            "pending_source_review"
+          ],
           "title": "Review Status",
           "type": "string"
         },
         "validation_status": {
-          "const": "manifest_matched",
+          "enum": [
+            "manifest_matched",
+            "pinned_snapshot_matched"
+          ],
           "title": "Validation Status",
           "type": "string"
         },
         "reviewed_on": {
-          "title": "Reviewed On",
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewed On"
         }
       },
       "required": [
@@ -110,8 +127,7 @@
         "content_sha256",
         "manifest_sha256",
         "review_status",
-        "validation_status",
-        "reviewed_on"
+        "validation_status"
       ],
       "title": "EvidenceProvenance",
       "type": "object"
