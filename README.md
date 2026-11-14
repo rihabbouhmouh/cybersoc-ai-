@@ -89,6 +89,7 @@ Graph matching: [official-source lexical anchors and limits](docs/Aya_official_g
 Malware knowledge: [official ATT&CK USES relationships](docs/Aya_official_malware_graph.md).
 Malware retrieval: [opt-in graph/hybrid integration and contract notice](docs/Aya_malware_aware_retrieval.md).
 Embedding safety: [query/document token limits](docs/Aya_embedding_token_limits.md).
+Weakness knowledge: [official CWE subset and graph](docs/Aya_official_cwe_import.md).
 The role list above predates the supplied team agreement; confirm ownership with
 the team before changing shared modules.
 

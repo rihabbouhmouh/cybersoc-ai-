@@ -43,6 +43,11 @@
 
 ## Remaining Student 3 acceptance work
 
+A bounded official CWE API snapshot now contains six weakness records with full
+source data/terms and an isolated seven-node/four-edge CHILD_OF staging graph.
+Runtime CWE retrieval and source-supported CVE mappings remain pending. Source
+statuses and observed API version are preserved; see Aya_official_cwe_import.md.
+
 The shared embedding wrapper now rejects over-limit queries/document batches
 before inference, preventing silent 512-token truncation while preserving the
 existing request contract and sanitized error code. See Aya_embedding_token_limits.md.
