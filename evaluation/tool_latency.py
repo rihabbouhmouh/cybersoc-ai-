@@ -19,6 +19,8 @@ MODES = ("no_rag", "vector", "graph", "hybrid")
 
 
 def benchmark(mode="no_rag", rounds=3, case_limit=3, top_k=3, deadline_seconds=30):
+    from rag.corpus_config import require_development_corpus
+    require_development_corpus()
     if mode not in MODES or not 1 <= rounds <= 10 or not 1 <= case_limit <= 12 or not 1 <= top_k <= 50:
         raise ValueError("Invalid benchmark bounds")
     if not .01 <= deadline_seconds <= 120:

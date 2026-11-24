@@ -88,6 +88,8 @@ def select_threshold(calibration):
 
 
 def run(progress=None):
+    from rag.corpus_config import require_development_corpus
+    require_development_corpus()
     path = ROOT / "datasets/abstention_development.json"
     dataset = StudyDataset.model_validate_json(path.read_text(encoding="utf-8"))
     known = {doc.source_ref for doc in load_seed()}

@@ -1,5 +1,6 @@
 """JSON tool with an application-owned total process deadline."""
 import subprocess
+import os
 import sys
 from pathlib import Path
 from uuid import uuid4
@@ -34,8 +35,9 @@ def threat_intelligence_tool(request_json: str, *, deadline_seconds=30) -> str:
     try:
         worker = subprocess.run([sys.executable, "-m", "threat_intel.worker"],
             input=request.model_dump_json(), text=True, encoding="utf-8", capture_output=True,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
             shell=False, cwd=Path(__file__).resolve().parents[1], timeout=deadline_seconds, check=False)
-        if worker.returncode != 0 or len(worker.stdout) > 100_000:
+        if worker.returncode != 0 or not isinstance(worker.stdout, str) or len(worker.stdout) > 100_000:
             raise ValueError("Invalid worker output")
         result = RESULT_ADAPTER.validate_json(worker.stdout)
         if isinstance(result, EnrichmentResult):

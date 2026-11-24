@@ -43,6 +43,50 @@
 
 ## Remaining Student 3 acceptance work
 
+A proposed IncidentGraphResult model and read-only incident view adapter now
+support Student 4's graph route proposal. This is a separate visualization
+payload, not a change to RAG evidence. Current data is synthetic; HTTP auth,
+canonical incident existence and real incident ingestion remain with integration.
+See Aya_incident_graph_view.md before adopting the contract.
+
+Two complete official CVE records now have provider-attributed structured CWE
+assertions. A separate graph contains nine nodes/seven edges, including three
+in-subset CVE/CWE links; one out-of-subset assertion is retained without inventing
+a weakness node. Runtime integration remains pending. See Aya_official_cve_cwe_links.md.
+
+A bounded official CWE API snapshot now contains six weakness records with full
+source data/terms and an isolated seven-node/four-edge CHILD_OF staging graph.
+Runtime CWE retrieval and source-supported CVE mappings remain pending. Source
+statuses and observed API version are preserved; see Aya_official_cwe_import.md.
+
+The shared embedding wrapper now rejects over-limit queries/document batches
+before inference, preventing silent 512-token truncation while preserving the
+existing request contract and sanitized error code. See Aya_embedding_token_limits.md.
+Downstream SLM prompt/context budgeting remains a separate integration task.
+
+The official preview can now opt into malware-name/ID/alias matching and verified
+USES traversal. It returns source-backed relationship evidence plus technique
+context, with a reserved association slot in hybrid results. This expands the
+optional provenance content-kind enum; defaults stay unchanged. See
+Aya_malware_aware_retrieval.md for team review and source-filter semantics.
+
+Official malware source associations now exist in a separate staging namespace:
+20 malware records and 20 genuine USES relationships to selected techniques,
+with full source records/license, pin checks and operator-only neighbor queries.
+This does not enable malware-aware runtime retrieval or imply real host findings;
+see Aya_official_malware_graph.md. Shared HTTP/JSON interfaces remain unchanged.
+
+Official preview graph matching now uses BM25 anchors from pinned source content
+and source-diverse chunk selection, without adding development-query synonyms.
+This is lexical graph entry/traversal, not semantic reasoning or real incident
+integration. Unanswerable behavior is explicitly checked; see Aya_official_graph_matching.md.
+
+An opt-in official ATT&CK retrieval preview now routes vector/graph/hybrid calls
+to the separate official stores. Development remains default. Its expanded
+provenance enums and optional pending-review date require consumer/team review;
+see Aya_official_retrieval_preview.md. Official graph lookup currently uses only
+explicit technique IDs/names and has no real incident association.
+
 An official ATT&CK STIX extraction path now prepares pinned source records and
 their license for review. Runtime still uses the authored development corpus;
 official-content graph indexing, runtime adoption and re-evaluation remain pending. See
@@ -51,9 +95,15 @@ Lossless deterministic official-content chunking is now implemented: 23 staged
 chunks cover all nine technique descriptions with stable IDs and source hashes.
 Tokenizer-aware preflight now passes for all 23 chunks (maximum 233/512 tokens),
 and a separate official Qdrant staging index contains 23 verified points.
-Neo4j official-content staging, shared provenance support, runtime adoption and
+Neo4j official-content staging now has 33 verified nodes and 23 HAS_CHUNK edges
+in a separate namespace. Shared provenance support, runtime adoption and
 re-evaluation remain pending. Do not select the staging collection in the old
 runtime configuration.
+
+Student 1's infrastructure merge was reviewed: optional Qdrant API-key support,
+observability mounts/docs and a Wazuh URL value were corrected. Actual isolated
+Qdrant 1.15.5/client 1.12.2 ingestion/retrieval passed; full model/monitoring/Wazuh
+deployment remains unverified. See Aya_student1_integration_review.md.
 
 Repeated JSON tool-boundary timing is now available, with first-call separation,
 explicit failure accounting and successful/all-outcome percentiles. It complements

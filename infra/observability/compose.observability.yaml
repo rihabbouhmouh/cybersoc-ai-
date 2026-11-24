@@ -7,9 +7,9 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
     volumes:
       - grafana_data:/var/lib/grafana
-      - ./monitoring/grafana/provisioning/datasources/prometheus.json:/etc/grafana/provisioning/datasources/prometheus.yaml:ro,Z
-      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro,Z
-      - ./monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro,Z
+      - ./observability/monitoring/grafana/provisioning/datasources/prometheus.json:/etc/grafana/provisioning/datasources/prometheus.yaml:ro,Z
+      - ./observability/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro,Z
+      - ./observability/monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro,Z
     configs:
       - source: grafana_datasource
         target: /etc/grafana/provisioning/datasources/loki.yaml
@@ -44,7 +44,7 @@ services:
       - --storage.tsdb.retention.time=15d
     volumes:
       - prometheus_data:/prometheus
-      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro,Z
+      - ./observability/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro,Z
 
 volumes:
   prometheus_data:

@@ -61,11 +61,16 @@ class Embedder:
     def __init__(self):
         from rag.pinned_embedding import create_model
         self.model, self.lock_sha256 = create_model()
+        from rag.token_guard import TokenGuard
+        self.token_guard = TokenGuard.from_runtime_tokenizer(self.model.model.tokenizer)
 
     def documents(self, texts):
+        texts = list(texts)
+        self.token_guard.validate(texts)
         return [v.tolist() for v in self.model.passage_embed(texts)]
 
     def query(self, text):
+        self.token_guard.validate([text])
         return next(self.model.query_embed(text)).tolist()
 
 
@@ -189,5 +194,6 @@ def configured_store():
         raise ValueError("RETRIEVAL_TIMEOUT_SECONDS must be between 1 and 60")
     # Separate collection leaves any existing shared collection untouched.
     collection = os.getenv("QDRANT_VECTOR_COLLECTION", DEFAULT_COLLECTION)
-    client = QdrantClient(url=os.getenv("QDRANT_URL", "http://localhost:6333"), timeout=timeout)
+    from rag.qdrant_connection import configured_client
+    client = configured_client(timeout)
     return VectorStore(client, Embedder(), collection, timeout)
