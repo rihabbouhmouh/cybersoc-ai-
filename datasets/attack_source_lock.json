@@ -1,0 +1,16 @@
+{
+  "lock_version": "1.0",
+  "attack_version": "20.1",
+  "commit": "a8db2f52eb933c9c99060c123e088b3326d3a607",
+  "bundle": {
+    "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/a8db2f52eb933c9c99060c123e088b3326d3a607/enterprise-attack/enterprise-attack-20.1.json",
+    "bytes": 55277605,
+    "sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5"
+  },
+  "license": {
+    "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/a8db2f52eb933c9c99060c123e088b3326d3a607/LICENSE.txt",
+    "bytes": 1354,
+    "sha256": "738144f7fb054722a4ef9d3367c51710341dc12fc574c6ac3a41daaaecd8bf5e"
+  },
+  "technique_ids": ["T1003", "T1021", "T1046", "T1053", "T1059", "T1078", "T1110", "T1486", "T1566"]
+}

@@ -43,6 +43,18 @@
 
 ## Remaining Student 3 acceptance work
 
+An official ATT&CK STIX extraction path now prepares pinned source records and
+their license for review. Runtime still uses the authored development corpus;
+official-content graph indexing, runtime adoption and re-evaluation remain pending. See
+Aya_official_attack_import.md. This does not import NVD/CWE or real SOC alerts.
+Lossless deterministic official-content chunking is now implemented: 23 staged
+chunks cover all nine technique descriptions with stable IDs and source hashes.
+Tokenizer-aware preflight now passes for all 23 chunks (maximum 233/512 tokens),
+and a separate official Qdrant staging index contains 23 verified points.
+Neo4j official-content staging, shared provenance support, runtime adoption and
+re-evaluation remain pending. Do not select the staging collection in the old
+runtime configuration.
+
 Repeated JSON tool-boundary timing is now available, with first-call separation,
 explicit failure accounting and successful/all-outcome percentiles. It complements
 direct-service timings, without claiming concurrency or LLM performance. See Aya_tool_latency.md.

@@ -1,0 +1,187 @@
+{
+  "report_version": "1.0",
+  "scope": "official_attack_embedding_preflight",
+  "chunk_package_sha256": "e654e830253bd05d2a41d20096919c9498c187eb13db5361e7253dc6ea462329",
+  "embedding_lock_sha256": "a854bc4c1eba338cea810449ad740602af273be958cc458b34908396bc0fb498",
+  "token_limit": 512,
+  "special_tokens_included": true,
+  "truncation_disabled_for_check": true,
+  "chunk_count": 23,
+  "max_tokens": 233,
+  "all_chunks_fit": true,
+  "samples": [
+    {
+      "chunk_id": "e0a582bd-8ba1-536e-9084-d5e5a1529710",
+      "source_ref": "T1003",
+      "content_sha256": "711122bfb1c9fd065949a6b262503f8dbaf79c3cfad447e1e4e03e9e5d0c7915",
+      "tokens_including_special": 131,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "bacc855d-c6b6-5bf3-8d97-cc7c7991623f",
+      "source_ref": "T1021",
+      "content_sha256": "7277cc3f5fef98313f4b5d582373f25ae6478be7b0a5de889840a9db30ca4ada",
+      "tokens_including_special": 180,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "fd753223-1020-5e69-a72f-dd4d962518fb",
+      "source_ref": "T1021",
+      "content_sha256": "fd646a40e47df49f7cc4f44a7043a3ee7ca2570b3863f73f46fe66e5ad4c2645",
+      "tokens_including_special": 210,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "17e50407-2ee1-5c17-a677-a50db9d84b86",
+      "source_ref": "T1021",
+      "content_sha256": "8e0fd25ad120ae2c3a465174f4f8a52c0f8a5ab8ff5ffda1448c2c7f65e3b052",
+      "tokens_including_special": 175,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "b902e247-6b7e-5e33-ac83-92f7dd6453f0",
+      "source_ref": "T1046",
+      "content_sha256": "779c3dfd9a9fc342c9f58ca397365a30d790efe041b3e564a53744da5766d889",
+      "tokens_including_special": 155,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "f2e0d61e-51be-591e-b332-1d385529aecb",
+      "source_ref": "T1046",
+      "content_sha256": "38f57057d1f93f56b1750bbef4722608e5f2cd3711bcb9c0b2bcb1cec36af639",
+      "tokens_including_special": 119,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "8eb60f27-3ce9-5a0e-9987-8fad32c3da89",
+      "source_ref": "T1053",
+      "content_sha256": "d1263b31768668d1b382834e3dca0e8c24cae2f7bc82d51ad48c7e86a87f7c4b",
+      "tokens_including_special": 153,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "10ac7236-d27e-5670-a147-758069029c0d",
+      "source_ref": "T1053",
+      "content_sha256": "cc6eb8d2986bf83a39edb36cec6ac6ff8eac9988c6280d2337e7a8657936df28",
+      "tokens_including_special": 89,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "e7cbbdb5-f10f-5360-8dda-a27ee4b60e8e",
+      "source_ref": "T1059",
+      "content_sha256": "164009e0a3c6a554b4e9b6998ae806cf617a4f830583e7c693d6bc3c4b31f3f6",
+      "tokens_including_special": 201,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "7672a94c-7c15-5a9f-af5f-7e454830c11f",
+      "source_ref": "T1059",
+      "content_sha256": "b330045583381e58d36b49089e459a473a2052bc6aebf63cadf45ec8ff921708",
+      "tokens_including_special": 214,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "a25b1ae9-0056-5813-a72a-3010ba710c3c",
+      "source_ref": "T1059",
+      "content_sha256": "41a5f35f76b03b55350098a50679c9171b0e8f0f9c1a85dd74fe1a1a586c68cc",
+      "tokens_including_special": 52,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "6afe8d91-969b-5e1f-bf7a-02705ba41c14",
+      "source_ref": "T1078",
+      "content_sha256": "a8dd1f55985eca4156a3d2e35ba90616294a87c118aeea59b8e3f0795a7fa070",
+      "tokens_including_special": 154,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "9f60555f-687f-5690-bdb5-14addf4a4f00",
+      "source_ref": "T1078",
+      "content_sha256": "28d4a7639b95788ab705c3b873da656fc3eebe1d36bfafe46195823ecbca1d19",
+      "tokens_including_special": 160,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "88b5f6ca-ac6a-5c23-ba65-0b0fc0fc3c90",
+      "source_ref": "T1110",
+      "content_sha256": "3108d027deb0d1bbce242c30759f5c7839c46914afd1e4fbc563de91dfc48f43",
+      "tokens_including_special": 168,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "ed3a2c18-f67f-5566-a145-01710b81617d",
+      "source_ref": "T1110",
+      "content_sha256": "445c387d84dddcdfdf1c7827067df7899e1b1f8d9cbeacf92e3c415b34b5529a",
+      "tokens_including_special": 206,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "08770210-7369-5015-a094-366ccc6d2bdc",
+      "source_ref": "T1110",
+      "content_sha256": "b3f7a59b416cd6e653f93481d1935e54e5efd85051350b1957bc4afefecc734b",
+      "tokens_including_special": 39,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "99dc59e2-9ed1-5911-9d11-6fe93615d0ff",
+      "source_ref": "T1486",
+      "content_sha256": "0ddece6cba823e3a5831bbf3f2c3c6e80ec3084edc10e83282c591d5e5fe2268",
+      "tokens_including_special": 187,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "c2a34258-1fce-57ae-88a9-1207cbce25a7",
+      "source_ref": "T1486",
+      "content_sha256": "71be76458fc9fbe1e8f4d15ebf114b43b6fac1901818de7c1f0e11ed664fb050",
+      "tokens_including_special": 217,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "dda24f42-d7f2-59cf-baf9-73fbbf125c14",
+      "source_ref": "T1486",
+      "content_sha256": "8273a2041c787f598dcd684a5eb53baeb52ffe97e9a0ad019e22abe612a4d8b5",
+      "tokens_including_special": 233,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "bb4ec011-eb97-5673-a2f6-c90ce3252daa",
+      "source_ref": "T1486",
+      "content_sha256": "60f1ef958b3f39b41c198f031be9026112fd1c0b8a010f478f8a484c2bfcfe3e",
+      "tokens_including_special": 135,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "a26b966c-e824-5b7e-a588-4934e86fede4",
+      "source_ref": "T1566",
+      "content_sha256": "9fe896033de96e6897f378c8afead1d24fc27f383e2f83e9d6339f41938fddf1",
+      "tokens_including_special": 158,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "a3f194f1-7f01-5ceb-b05e-505a403edba6",
+      "source_ref": "T1566",
+      "content_sha256": "a9d68e27c4e7f17e86244a1cf61ae501f86fd607f4d71e80f899bdde3384d585",
+      "tokens_including_special": 216,
+      "fits_model_limit": true
+    },
+    {
+      "chunk_id": "d8934c6e-9918-5c8a-8ec4-7a9fbec5e7b0",
+      "source_ref": "T1566",
+      "content_sha256": "5d814c21892ced8ff94a3bab5f77e4061e1d5fb39eca1fb7bf65de6366e81112",
+      "tokens_including_special": 136,
+      "fits_model_limit": true
+    }
+  ],
+  "embedding_check": {
+    "performed": true,
+    "vectors": 23,
+    "dimensions": 384
+  },
+  "approval_granted": false,
+  "active_corpus_changed": false,
+  "limitations": [
+    "Checks apply only to the pinned package, tokenizer/runtime and unprefixed passage inputs.",
+    "No query length policy, retrieval quality, graph ingestion or deployment readiness is established.",
+    "No database writes or automatic corpus promotion are performed."
+  ]
+}
