@@ -11,6 +11,14 @@ Severity = Literal[
 ]
 
 
+InvestigationMode = Literal[
+    "no_rag",
+    "vector_rag",
+    "graph_rag",
+    "hybrid_rag",
+]
+
+
 class IncidentState(TypedDict, total=False):
 
     # Incident identification
@@ -24,6 +32,9 @@ class IncidentState(TypedDict, total=False):
     # Triage Agent results
     severity: Severity
     classification: str
+
+    # Investigation configuration
+    investigation_mode: InvestigationMode
 
     # Investigation Agent results
     evidence_ids: list[str]

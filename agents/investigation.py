@@ -26,6 +26,14 @@ TI_ADAPTER = TypeAdapter(EnrichmentToolResult)
 
 MAX_ATTEMPTS = 2
 
+# Map orchestration modes to the Student 3 RAG contract.
+INVESTIGATION_MODE_MAPPING = {
+    "no_rag": "no_rag",
+    "vector_rag": "vector",
+    "graph_rag": "graph",
+    "hybrid_rag": "hybrid",
+}
+
 
 def investigation_agent(state: IncidentState) -> dict:
     """Investigate an incident with RAG and optional CVE enrichment."""
@@ -42,7 +50,37 @@ def investigation_agent(state: IncidentState) -> dict:
     )
 
     # -----------------------------------
-    # 1. RAG retrieval
+    # 1. Investigation mode selection
+    # -----------------------------------
+
+    investigation_mode = state.get(
+        "investigation_mode", "no_rag"
+    )
+
+    rag_mode = INVESTIGATION_MODE_MAPPING.get(
+        investigation_mode
+    )
+
+    if rag_mode is None:
+        return {
+            "correlation_id": correlation_id,
+            "evidence_ids": [],
+            "investigation_summary": (
+                "Invalid investigation mode. "
+                "Human analyst review required."
+            ),
+            "requires_human_review": True,
+            "escalation_reason": (
+                f"Unsupported investigation mode: "
+                f"{investigation_mode}"
+            ),
+            "retry_count": 0,
+            "errors": ["INVALID_INVESTIGATION_MODE"],
+            "status": "investigation_failed",
+        }
+
+    # -----------------------------------
+    # 2. RAG retrieval
     # -----------------------------------
 
     request = RetrievalRequest(
@@ -50,7 +88,7 @@ def investigation_agent(state: IncidentState) -> dict:
         request_id=str(uuid4()),
         incident_id=incident_id,
         query=f"{title}. {description}",
-        mode="no_rag",
+        mode=rag_mode,
         top_k=5,
     )
 
@@ -59,14 +97,21 @@ def investigation_agent(state: IncidentState) -> dict:
     for attempt in range(MAX_ATTEMPTS):
         attempts += 1
 
-        response_json = rag_tool(request.model_dump_json())
-        result = RAG_ADAPTER.validate_json(response_json)
+        response_json = rag_tool(
+            request.model_dump_json()
+        )
+
+        result = RAG_ADAPTER.validate_json(
+            response_json
+        )
 
         if isinstance(result, RetrievalResult):
             break
 
         if not isinstance(result, ToolError):
-            raise TypeError("Unexpected RAG result")
+            raise TypeError(
+                "Unexpected RAG result"
+            )
 
         if not result.error.retryable:
             break
@@ -78,11 +123,13 @@ def investigation_agent(state: IncidentState) -> dict:
             "correlation_id": correlation_id,
             "evidence_ids": [],
             "investigation_summary": (
-                "RAG retrieval failed. Human analyst review required."
+                "RAG retrieval failed. "
+                "Human analyst review required."
             ),
             "requires_human_review": True,
             "escalation_reason": (
-                f"RAG retrieval failure: {result.error.code}"
+                f"RAG retrieval failure: "
+                f"{result.error.code}"
             ),
             "retry_count": retry_count,
             "errors": [result.error.code],
@@ -95,10 +142,12 @@ def investigation_agent(state: IncidentState) -> dict:
     ]
 
     # -----------------------------------
-    # 2. Optional Threat Intelligence
+    # 3. Optional Threat Intelligence
     # -----------------------------------
 
-    cve_id = state.get("cve_id") or alert.get("cve_id")
+    cve_id = state.get("cve_id") or alert.get(
+        "cve_id"
+    )
 
     ti_status = "not_applicable"
     ti_data = {}
@@ -112,17 +161,21 @@ def investigation_agent(state: IncidentState) -> dict:
                 cve_id=cve_id,
                 mode="offline",
             )
+
         except ValidationError:
             return {
                 "correlation_id": correlation_id,
                 "evidence_ids": evidence_ids,
                 "investigation_summary": (
-                    "Invalid CVE identifier. Human review required."
+                    "Invalid CVE identifier. "
+                    "Human review required."
                 ),
                 "cve_id": str(cve_id),
                 "threat_intelligence_status": "failed",
                 "requires_human_review": True,
-                "escalation_reason": "Invalid CVE identifier",
+                "escalation_reason": (
+                    "Invalid CVE identifier"
+                ),
                 "retry_count": retry_count,
                 "errors": ["INVALID_CVE_ID"],
                 "status": "investigation_failed",
@@ -180,7 +233,7 @@ def investigation_agent(state: IncidentState) -> dict:
         ti_status = "success"
 
     # -----------------------------------
-    # 3. Investigation result
+    # 4. Investigation result
     # -----------------------------------
 
     summary = (
