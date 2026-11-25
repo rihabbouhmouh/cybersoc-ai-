@@ -11,6 +11,7 @@ on:
       - 'evaluation/**'
       - 'tests/**'
       - 'requirements-rag.txt'
+      - 'pytest-student3.ini'
       - '.github/workflows/student3-checks.yml'
   pull_request:
     paths:
@@ -22,6 +23,7 @@ on:
       - 'evaluation/**'
       - 'tests/**'
       - 'requirements-rag.txt'
+      - 'pytest-student3.ini'
       - '.github/workflows/student3-checks.yml'
   workflow_dispatch:
 
@@ -54,8 +56,8 @@ jobs:
           cache-dependency-path: requirements-rag.txt
       - name: Install Student 3 base dependencies
         run: python -m pip install -r requirements-rag.txt
-      - name: Run offline tests
-        run: python -m pytest -q -p no:cacheprovider -o faulthandler_timeout=30
+      - name: Run Student 3 offline tests only
+        run: python -m pytest -c pytest-student3.ini -q -p no:cacheprovider -o faulthandler_timeout=30
       - name: Verify exported contracts match Python models
         run: python -m rag.export_schemas
       - name: Reject schema drift
