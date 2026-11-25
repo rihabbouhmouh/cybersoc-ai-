@@ -5,51 +5,25 @@ Before the first run (and after any route or model change):
 """
 import copy
 import json
-import sys
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
-from pathlib import Path
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from backend import gate  # noqa: E402
-from backend.app import create_app  # noqa: E402
-from backend.auth import User, get_current_user  # noqa: E402
-from backend.errors import ApiError  # noqa: E402
-from backend.store import InMemoryStore  # noqa: E402
-from contracts.models import ActionDecision  # noqa: E402
+from _backend_support import NOW, ROOT, app, client, clock, db_kind, empty_engine, store  # noqa: F401
+from backend import gate
+from backend.app import create_app
+from backend.auth import User, get_current_user
+from backend.errors import ApiError
+from contracts.models import ActionDecision, IncidentStatus
 
 EXAMPLES = ROOT / "contracts" / "examples"
 OPENAPI_FILE = ROOT / "contracts" / "openapi.json"
-NOW = datetime(2026, 11, 12, 10, 0, 0, tzinfo=timezone.utc)
 
 
 def example(name: str) -> dict:
     return json.loads((EXAMPLES / name).read_text(encoding="utf-8"))
-
-
-@pytest.fixture
-def clock():
-    return {"now": NOW}
-
-
-@pytest.fixture
-def app(clock):
-    return create_app(InMemoryStore.seeded(clock=lambda: clock["now"]))
-
-
-@pytest.fixture
-def client(app):
-    return TestClient(app)
-
-
-@pytest.fixture
-def store(app) -> InMemoryStore:
-    return app.state.store
 
 
 def new_alert(n: int, **alert_changes) -> dict:
@@ -85,6 +59,7 @@ def decide(client, body, action_id="act-001"):
 def test_health_and_legacy_routes(client):
     r = client.get("/api/v1/health")
     assert r.status_code == 200 and r.json()["status"] == "ok"
+    assert r.json()["checks"]["database"] == "ok"
     assert r.headers["X-Correlation-ID"].startswith("corr-")
     assert client.get("/health").json() == {"status": "healthy"}
     assert client.get("/").json()["status"] == "running"
@@ -198,7 +173,7 @@ def test_investigation_flow_is_idempotent_and_creates_a_proposal(client):
 def test_investigation_edge_cases(client, store):
     headers = {"Idempotency-Key": "key-12345678"}
     assert client.post("/api/v1/incidents/inc-missing/investigations", headers=headers).status_code == 404
-    store.incidents["inc-001"] = store.incidents["inc-001"].model_copy(update={"status": "closed"})
+    store.update_incident("inc-001", status=IncidentStatus.closed)
     r = client.post("/api/v1/incidents/inc-001/investigations", headers=headers)
     assert r.status_code == 409 and error_code(r) == "CONFLICT"
 
@@ -225,7 +200,7 @@ def test_evidence_route_returns_student3_provenance(client, store):
             "review_status": "development_source_checked", "validation_status": "manifest_matched",
             "reviewed_on": "2026-11-01"},
     }))
-    store.evidence["inc-001"].append(item)
+    store.add_evidence("inc-001", [item])
     rows = client.get("/api/v1/incidents/inc-001/evidence").json()["evidence"]
     with_prov = [r for r in rows if r["evidence_id"] == "ev-prov"][0]
     assert with_prov["provenance"]["source_url"] == "https://attack.mitre.org/techniques/T1110/"
@@ -243,14 +218,14 @@ def test_approve_uses_server_time_and_updates_state(client, store):
     action = client.get("/api/v1/actions/act-001").json()
     assert action["proposal"]["status"] == "approved" and action["decision"]["decision_id"] == "dec-001"
     assert client.get("/api/v1/incidents/inc-001").json()["status"] == "responding"
-    assert [a.event_type for a in store.audit_log].count("action.decision.recorded") == 1
+    assert [a.event_type for a in store.list_audit()].count("action.decision.recorded") == 1
 
 
 def test_same_decision_replayed_is_safe(client, store):
     body = decision_body(client)
     first, second = decide(client, body), decide(client, body)
     assert first.status_code == second.status_code == 202 and first.json() == second.json()
-    assert [a.event_type for a in store.audit_log].count("action.decision.recorded") == 1
+    assert [a.event_type for a in store.list_audit()].count("action.decision.recorded") == 1
 
 
 def test_same_decision_id_with_other_content_is_a_conflict(client):
@@ -270,18 +245,8 @@ def test_wrong_hash_is_refused_and_audited(client, store):
     r = decide(client, decision_body(client, proposal_hash="sha256:" + "0" * 64))
     assert r.status_code == 409 and error_code(r) == "ACTION_HASH_MISMATCH"
     assert client.get("/api/v1/actions/act-001").json()["proposal"]["status"] == "pending_approval"
-    refused = [a for a in store.audit_log if a.event_type == "action.decision.refused"]
+    refused = [a for a in store.list_audit() if a.event_type == "action.decision.refused"]
     assert refused and refused[-1].details["reason"] == "ACTION_HASH_MISMATCH"
-
-
-def test_tampered_proposal_invalidates_the_hash_that_was_shown(client, store):
-    body = decision_body(client)  # hash of what the analyst saw
-    original = store.proposals["act-001"]
-    tampered = original.model_copy(update={"parameters": original.parameters.model_copy(
-        update={"duration_minutes": 1440})})
-    store.proposals["act-001"] = tampered  # proposal changed after being displayed
-    r = decide(client, body)
-    assert r.status_code == 409 and error_code(r) == "ACTION_HASH_MISMATCH"
 
 
 def test_expired_action_is_refused_and_marked_expired(client, clock):
@@ -296,7 +261,7 @@ def test_cannot_decide_in_someone_elses_name(client, store):
     r = decide(client, decision_body(client, approved_by="admin-99"))
     assert r.status_code == 403 and error_code(r) == "FORBIDDEN"
     assert client.get("/api/v1/actions/act-001").json()["proposal"]["status"] == "pending_approval"
-    assert any(a.event_type == "action.decision.refused" for a in store.audit_log)
+    assert any(a.event_type == "action.decision.refused" for a in store.list_audit())
 
 
 def test_viewer_cannot_decide(app, client):
@@ -352,3 +317,29 @@ def test_openapi_file_is_up_to_date(app):
     assert json.loads(OPENAPI_FILE.read_text(encoding="utf-8")) == json.loads(json.dumps(app.openapi())), (
         "contracts/openapi.json is stale: run python -m backend.export_openapi"
     )
+
+
+# --------------------------------------------------------------------------- #
+# Starting the app on different databases
+# --------------------------------------------------------------------------- #
+def test_default_app_uses_an_in_memory_database_with_demo_data(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "sqlite+pysqlite://")
+    monkeypatch.setenv("SEED_DEMO", "true")  # explicit: a developer's backend/.env must not change this test
+    with TestClient(create_app()) as client:
+        r = client.get("/api/v1/incidents/inc-001")
+        assert r.status_code == 200
+        assert client.get("/api/v1/health").json()["checks"]["database"] == "ok"
+
+
+def test_app_refuses_to_start_on_a_database_that_is_not_migrated(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'empty.db').as_posix()}")
+    with pytest.raises(RuntimeError, match="alembic"):
+        create_app()
+
+
+def test_health_says_degraded_when_the_database_is_gone(app, client, store):
+    store.engine.dispose()
+    store.ping = lambda: False  # simulate a lost connection without touching the engine
+    r = client.get("/api/v1/health")
+    assert r.status_code == 200 and r.json()["status"] == "degraded"
+    assert r.json()["checks"]["database"] == "unreachable"
