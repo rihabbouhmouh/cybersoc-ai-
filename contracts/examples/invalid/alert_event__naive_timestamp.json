@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "correlation_id": "corr-7c1",
+  "event_id": "evt-001",
+  "source": "wazuh",
+  "occurred_at": "2026-10-10T21:00:00",
+  "alert": {
+    "external_id": "wazuh-1001",
+    "title": "Repeated SSH failures",
+    "severity": "high",
+    "source_ip": "203.0.113.10",
+    "target_host_id": "host-01",
+    "rule_id": "ssh-bruteforce",
+    "summary": "120 failed attempts in 5 minutes"
+  }
+}

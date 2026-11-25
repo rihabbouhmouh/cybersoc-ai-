@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "correlation_id": "corr-7c1",
+  "investigation_id": "inv-001",
+  "incident_id": "inc-001",
+  "alert_ids": [
+    "evt-001"
+  ],
+  "requested_at": "2026-10-10T21:00:03Z",
+  "mode": "hybrid_rag",
+  "model_id": "qwen-soc-v1",
+  "requested_by": "system"
+}
