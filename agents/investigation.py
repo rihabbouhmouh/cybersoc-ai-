@@ -10,7 +10,7 @@ from rag.contracts import (
     RetrievalResult,
 )
 from rag.tool_contracts import ToolResult, ToolError
-from rag.tools import rag_tool
+from rag.tools import rag_tool, knowledge_graph_tool
 
 from threat_intel.contracts import (
     EnrichmentRequest,
@@ -26,7 +26,6 @@ TI_ADAPTER = TypeAdapter(EnrichmentToolResult)
 
 MAX_ATTEMPTS = 2
 
-# Map orchestration modes to the Student 3 RAG contract.
 INVESTIGATION_MODE_MAPPING = {
     "no_rag": "no_rag",
     "vector_rag": "vector",
@@ -36,7 +35,7 @@ INVESTIGATION_MODE_MAPPING = {
 
 
 def investigation_agent(state: IncidentState) -> dict:
-    """Investigate an incident with RAG and optional CVE enrichment."""
+    """Investigate an incident using the appropriate retrieval tool."""
 
     incident_id = state.get("incident_id") or "unknown"
     correlation_id = state.get("correlation_id") or str(uuid4())
@@ -80,7 +79,16 @@ def investigation_agent(state: IncidentState) -> dict:
         }
 
     # -----------------------------------
-    # 2. RAG retrieval
+    # 2. Select the correct retrieval tool
+    # -----------------------------------
+
+    if rag_mode == "graph":
+        retrieval_tool = knowledge_graph_tool
+    else:
+        retrieval_tool = rag_tool
+
+    # -----------------------------------
+    # 3. RAG / Knowledge Graph retrieval
     # -----------------------------------
 
     request = RetrievalRequest(
@@ -97,7 +105,7 @@ def investigation_agent(state: IncidentState) -> dict:
     for attempt in range(MAX_ATTEMPTS):
         attempts += 1
 
-        response_json = rag_tool(
+        response_json = retrieval_tool(
             request.model_dump_json()
         )
 
@@ -109,9 +117,7 @@ def investigation_agent(state: IncidentState) -> dict:
             break
 
         if not isinstance(result, ToolError):
-            raise TypeError(
-                "Unexpected RAG result"
-            )
+            raise TypeError("Unexpected retrieval result")
 
         if not result.error.retryable:
             break
@@ -142,7 +148,7 @@ def investigation_agent(state: IncidentState) -> dict:
     ]
 
     # -----------------------------------
-    # 3. Optional Threat Intelligence
+    # 4. Optional Threat Intelligence
     # -----------------------------------
 
     cve_id = state.get("cve_id") or alert.get(
@@ -173,9 +179,7 @@ def investigation_agent(state: IncidentState) -> dict:
                 "cve_id": str(cve_id),
                 "threat_intelligence_status": "failed",
                 "requires_human_review": True,
-                "escalation_reason": (
-                    "Invalid CVE identifier"
-                ),
+                "escalation_reason": "Invalid CVE identifier",
                 "retry_count": retry_count,
                 "errors": ["INVALID_CVE_ID"],
                 "status": "investigation_failed",
@@ -233,7 +237,7 @@ def investigation_agent(state: IncidentState) -> dict:
         ti_status = "success"
 
     # -----------------------------------
-    # 4. Investigation result
+    # 5. Investigation result
     # -----------------------------------
 
     summary = (

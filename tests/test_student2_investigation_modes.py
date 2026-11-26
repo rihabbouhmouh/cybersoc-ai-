@@ -47,47 +47,57 @@ def test_default_investigation_mode():
 
 
 @pytest.mark.parametrize(
-    "investigation_mode, expected_rag_mode",
+    "investigation_mode, expected_rag_mode, expected_tool",
     [
-        (None, "no_rag"),
-        ("vector_rag", "vector"),
-        ("graph_rag", "graph"),
-        ("hybrid_rag", "hybrid"),
+        (None, "no_rag", "rag_tool"),
+        ("vector_rag", "vector", "rag_tool"),
+        ("graph_rag", "graph", "knowledge_graph_tool"),
+        ("hybrid_rag", "hybrid", "rag_tool"),
     ],
 )
 def test_agent_sends_correct_rag_mode(
     monkeypatch,
     investigation_mode,
     expected_rag_mode,
+    expected_tool,
 ):
-    captured = {}
+    calls = []
 
-    def fake_rag_tool(request_json):
-        request = RetrievalRequest.model_validate_json(
-            request_json
-        )
+    def make_fake_tool(tool_name):
+        def fake_tool(request_json):
+            request = RetrievalRequest.model_validate_json(
+                request_json
+            )
 
-        captured["mode"] = request.mode
+            calls.append((tool_name, request.mode))
 
-        error = ToolError.model_validate(
-            {
-                "schema_version": "1.0",
-                "correlation_id": request.correlation_id,
-                "error": {
-                    "code": "RETRIEVAL_UNAVAILABLE",
-                    "message": "Simulated retrieval failure",
-                    "retryable": False,
-                    "details": {},
-                },
-            }
-        )
+            error = ToolError.model_validate(
+                {
+                    "schema_version": "1.0",
+                    "correlation_id": request.correlation_id,
+                    "error": {
+                        "code": "RETRIEVAL_UNAVAILABLE",
+                        "message": "Simulated retrieval failure",
+                        "retryable": False,
+                        "details": {},
+                    },
+                }
+            )
 
-        return error.model_dump_json()
+            return error.model_dump_json()
+
+        return fake_tool
 
     monkeypatch.setattr(
         investigation,
         "rag_tool",
-        fake_rag_tool,
+        make_fake_tool("rag_tool"),
+    )
+
+    monkeypatch.setattr(
+        investigation,
+        "knowledge_graph_tool",
+        make_fake_tool("knowledge_graph_tool"),
     )
 
     state = {
@@ -102,7 +112,7 @@ def test_agent_sends_correct_rag_mode(
 
     result = investigation_agent(state)
 
-    assert captured["mode"] == expected_rag_mode
+    assert calls == [(expected_tool, expected_rag_mode)]
     assert result["status"] == "investigation_failed"
     assert result["requires_human_review"] is True
     assert "RETRIEVAL_UNAVAILABLE" in result["errors"]
