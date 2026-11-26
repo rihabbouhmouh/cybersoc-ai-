@@ -47,6 +47,7 @@ class IncidentState(TypedDict, total=False):
 
     # Response Agent results
     recommended_actions: list[dict]
+    action_proposal_ids: list[str]
 
     # Human escalation
     requires_human_review: bool

@@ -1,4 +1,3 @@
-
 from agents.graph import build_graph
 
 
@@ -7,13 +6,16 @@ def test_high_severity_workflow():
 
     result = graph.invoke({
         "incident_id": "INC-001",
+        "correlation_id": "corr-001",
         "alert": {"severity": "high"}
     }, config={"configurable": {"thread_id": "INC-001"}})
 
     assert result["severity"] == "high"
-    assert result["status"] == "response_proposed"
+    assert result["status"] == "response_review_required"
     assert "investigation_summary" in result
-    assert len(result["recommended_actions"]) > 0
+    assert result["evidence_ids"] == []
+    assert result["recommended_actions"] == []
+    assert result["requires_human_review"] is True
 
 
 def test_low_severity_workflow():
@@ -119,6 +121,7 @@ def test_retrieval_retry_succeeds(monkeypatch):
     graph = build_graph()
     result = graph.invoke({
         "incident_id": "INC-004",
+        "correlation_id": "corr-004",
         "alert": {
             "title": "SSH Brute Force",
             "severity": "high",
@@ -126,8 +129,10 @@ def test_retrieval_retry_succeeds(monkeypatch):
     }, config={"configurable": {"thread_id": "INC-004"}})
 
     assert len(calls) == 2
-    assert result["status"] == "response_proposed"
     assert result["evidence_ids"] == []
+    assert result["recommended_actions"] == []
+    assert result["requires_human_review"] is True
+    assert result["status"] == "response_review_required"
 
 
 def test_human_escalation_after_retry_failure(monkeypatch):
@@ -317,6 +322,7 @@ def test_threat_intelligence_integration(monkeypatch):
     result = graph.invoke(
         {
             "incident_id": "INC-008",
+            "correlation_id": "corr-008",
             "alert": {
                 "title": "Synthetic vulnerability alert",
                 "severity": "high",
@@ -333,8 +339,10 @@ def test_threat_intelligence_integration(monkeypatch):
     assert calls == ["CVE-2021-44228"]
     assert result["threat_intelligence_status"] == "success"
     assert result["threat_intelligence"]["cve_id"] == "CVE-2021-44228"
-    assert result["requires_human_review"] is False
-    assert result["status"] == "response_proposed"
+    assert result["evidence_ids"] == []
+    assert result["recommended_actions"] == []
+    assert result["requires_human_review"] is True
+    assert result["status"] == "response_review_required"
 
 
 def test_no_cve_skips_threat_intelligence(monkeypatch):
@@ -371,6 +379,7 @@ def test_no_cve_skips_threat_intelligence(monkeypatch):
     result = graph.invoke(
         {
             "incident_id": "INC-009",
+            "correlation_id": "corr-009",
             "alert": {
                 "title": "SSH Brute Force",
                 "severity": "high",
@@ -386,5 +395,7 @@ def test_no_cve_skips_threat_intelligence(monkeypatch):
 
     assert ti_calls == []
     assert result["threat_intelligence_status"] == "not_applicable"
-    assert result["requires_human_review"] is False
-    assert result["status"] == "response_proposed"
+    assert result["evidence_ids"] == []
+    assert result["recommended_actions"] == []
+    assert result["requires_human_review"] is True
+    assert result["status"] == "response_review_required"
