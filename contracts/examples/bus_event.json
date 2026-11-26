@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "correlation_id": "corr-7c1",
+  "event_id": "bus-0001",
+  "event_type": "soc.investigation.requested",
+  "occurred_at": "2026-10-10T21:00:03Z",
+  "aggregate_id": "inc-001",
+  "producer": "fastapi",
+  "payload": {
+    "investigation_id": "inv-001",
+    "incident_id": "inc-001",
+    "mode": "hybrid_rag"
+  }
+}

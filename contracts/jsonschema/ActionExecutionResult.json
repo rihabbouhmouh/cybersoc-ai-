@@ -1,0 +1,107 @@
+{
+  "$defs": {
+    "ActionStatus": {
+      "enum": [
+        "pending_approval",
+        "approved",
+        "rejected",
+        "expired",
+        "executing",
+        "succeeded",
+        "failed"
+      ],
+      "title": "ActionStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "correlation_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Correlation Id",
+      "type": "string"
+    },
+    "trace_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Trace Id"
+    },
+    "execution_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Execution Id",
+      "type": "string"
+    },
+    "action_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Action Id",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/ActionStatus"
+    },
+    "environment": {
+      "const": "sandbox",
+      "title": "Environment",
+      "type": "string"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    },
+    "finished_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Finished At"
+    },
+    "executor": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Executor",
+      "type": "string"
+    },
+    "audit_event_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Audit Event Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "correlation_id",
+    "execution_id",
+    "action_id",
+    "status",
+    "environment",
+    "started_at",
+    "executor",
+    "audit_event_id"
+  ],
+  "title": "ActionExecutionResult",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

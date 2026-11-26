@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "correlation_id": "corr-7c1",
+  "event_id": "ws-0001",
+  "type": "investigation.agent_step.completed",
+  "occurred_at": "2026-10-10T21:00:09Z",
+  "incident_id": "inc-001",
+  "sequence": 0,
+  "payload": {
+    "investigation_id": "inv-001",
+    "agent": "triage",
+    "status": "completed",
+    "message": "Severity classified as high"
+  }
+}

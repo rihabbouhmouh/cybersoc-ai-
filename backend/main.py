@@ -1,21 +1,3 @@
-from fastapi import FastAPI
+from .app import create_app
 
-app = FastAPI(
-    title="CyberSOC AI API",
-    version="0.1.0"
-)
-
-
-@app.get("/")
-def root():
-    return {
-        "project": "Intelligent Cybersecurity SOC Assistant",
-        "status": "running"
-    }
-
-
-@app.get("/health")
-def health():
-    return {
-        "status": "healthy"
-    }
+app = create_app()
