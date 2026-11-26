@@ -65,4 +65,4 @@ jobs:
 
       - name: Run Student 2 tests
         run: |
-          python -m pytest -q -p no:cacheprovider tests/test_agents_workflow.py tests/test_student2_investigation_modes.py tests/test_student2_response.py tests/test_student2_robustness.py tests/test_student2_action_proposal_ids.py
+          python -m pytest -q -p no:cacheprovider tests/test_agents_workflow.py tests/test_student2_investigation_modes.py tests/test_student2_response.py tests/test_student2_robustness.py tests/test_student2_action_proposal_ids.py tests/test_student2_graph_action_proposals.py
