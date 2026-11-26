@@ -35,13 +35,14 @@ INVESTIGATION_MODE_MAPPING = {
 
 
 def investigation_agent(state: IncidentState) -> dict:
-    """Investigate an incident using the appropriate retrieval tool."""
+    """Investigate an incident with safe retrieval handling."""
 
     incident_id = state.get("incident_id") or "unknown"
     correlation_id = state.get("correlation_id") or str(uuid4())
     severity = state.get("severity", "informational")
 
     alert = state.get("alert") or {}
+
     title = alert.get("title", "Security incident")
     description = alert.get(
         "description",
@@ -79,7 +80,7 @@ def investigation_agent(state: IncidentState) -> dict:
         }
 
     # -----------------------------------
-    # 2. Select the correct retrieval tool
+    # 2. Select retrieval tool
     # -----------------------------------
 
     if rag_mode == "graph":
@@ -105,13 +106,36 @@ def investigation_agent(state: IncidentState) -> dict:
     for attempt in range(MAX_ATTEMPTS):
         attempts += 1
 
-        response_json = retrieval_tool(
-            request.model_dump_json()
-        )
+        try:
+            response_json = retrieval_tool(
+                request.model_dump_json()
+            )
 
-        result = RAG_ADAPTER.validate_json(
-            response_json
-        )
+            result = RAG_ADAPTER.validate_json(
+                response_json
+            )
+
+        except (ValidationError, ValueError, TypeError):
+            # Invalid tool output: fail safely.
+            # Never execute or propose a security action.
+            return {
+                "correlation_id": correlation_id,
+                "evidence_ids": [],
+                "recommended_actions": [],
+                "investigation_summary": (
+                    "Retrieval returned an invalid response. "
+                    "Human analyst review required."
+                ),
+                "requires_human_review": True,
+                "escalation_reason": (
+                    "Retrieval response validation failed"
+                ),
+                "retry_count": attempts - 1,
+                "errors": [
+                    "RETRIEVAL_VALIDATION_FAILED"
+                ],
+                "status": "investigation_failed",
+            }
 
         if isinstance(result, RetrievalResult):
             break
@@ -179,7 +203,9 @@ def investigation_agent(state: IncidentState) -> dict:
                 "cve_id": str(cve_id),
                 "threat_intelligence_status": "failed",
                 "requires_human_review": True,
-                "escalation_reason": "Invalid CVE identifier",
+                "escalation_reason": (
+                    "Invalid CVE identifier"
+                ),
                 "retry_count": retry_count,
                 "errors": ["INVALID_CVE_ID"],
                 "status": "investigation_failed",
