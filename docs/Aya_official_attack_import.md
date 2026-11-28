@@ -118,6 +118,29 @@ Neither these commands nor the new staging records are exposed to agents.
 
 ### Pending graph staging and runtime switch-over
 
+Official records now also have an isolated Neo4j staging namespace:
+`student3_attack20_1_stage_v1`. It contains 9 `AttackTechnique` nodes,
+23 `AttackChunk` nodes and one `AttackSnapshot` metadata node, with 23
+`HAS_CHUNK` relationships. These are source/chunk associations; no official
+malware relationships or real incident associations are inferred.
+
+```powershell
+python -m knowledge_graph.official_stage ingest
+python -m knowledge_graph.official_stage verify
+```
+
+Commands regenerate/verify the pinned chunk package, use fixed parameterized
+Cypher and preserve the existing demo graph. Data writes use one transaction;
+schema constraints may persist after a failed data transaction. Repeat ingestion
+verifies existing contents rather than overwriting them. Unexpected nodes, text,
+metadata or relationships cause rejection with no automatic repair. Namespace
+separation is logical, not authorization. New staging labels and constraints
+need team review before consumers adopt them.
+
+Local ingestion and repeated verification succeeded: **33 nodes and 23 edges**.
+The staging graph is not selected by existing graph/hybrid retrieval, whose
+legacy summary/provenance handling is still unchanged.
+
 The current KnowledgeDocument and provenance contracts explicitly describe
 project-authored summaries and enforce a short text limit. We must not relabel
 official descriptions as project-authored summaries or silently truncate them.

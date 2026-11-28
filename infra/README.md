@@ -1,6 +1,55 @@
 # CyberSOC AI local stack
 
-Docker Compose runs four services for local development.
+The base Compose file defines PostgreSQL, Neo4j, Qdrant, the model server and
+MLflow. The observability overlay adds Grafana, Loki, Alloy and Prometheus.
+
+## Repository integration notes
+
+Run commands below from the repository root. Copy `infra/.env.example` to
+`infra/.env`, fill its private values, and never commit the resulting `.env`.
+
+```powershell
+docker compose --env-file infra/.env -f infra/compose.yaml config --quiet
+docker compose --env-file infra/.env -f infra/compose.yaml up -d
+```
+
+**Existing Student 3 databases:** `compose.rag.yml` already publishes ports 6333,
+7474 and 7687. Do not start the new Qdrant/Neo4j services on those same ports
+while the old services run. The `cybersoc` project uses different named volumes;
+starting it does not migrate the existing data. Keep the old volumes and agree
+on a migration/re-ingestion plan before switching. Do not use `down -v`.
+
+Python retrieval now accepts optional `QDRANT_API_KEY` from the private root
+`.env`. Set it to the infrastructure instance's key when using that instance.
+The original unauthenticated development instance still works with a blank key.
+The new server is 1.15.5 while the pinned Python client is 1.12.x; test the actual
+retrieval operations before any dependency upgrade, rather than changing the
+client pin without model/index regression checks.
+
+To start observability, use the files in their committed locations. Compose bind
+paths in the overlay are relative to the first file (`infra/compose.yaml`):
+
+```powershell
+docker volume create project_grafana_data
+docker compose --env-file infra/.env -f infra/compose.yaml -f infra/observability/compose.observability.yaml config --quiet
+docker compose --env-file infra/.env -f infra/compose.yaml -f infra/observability/compose.observability.yaml up -d grafana loki alloy prometheus
+```
+
+The Grafana volume is external and must already exist; an existing volume can be
+selected with `GRAFANA_DATA_VOLUME`. Alloy expects the Docker daemon's Linux
+socket, including when Docker Desktop runs Linux containers. Windows host path
+existence checks cannot validate that daemon-side socket. Model and monitoring
+images/weights are downloaded on first startup. The model image is currently a
+mutable tag, so serving reproducibility is not yet pinned.
+
+The Wazuh deployment is separate. Its committed example uses default passwords
+and exposes ports on all host interfaces. Student 1 must coordinate replacement
+of credentials across Compose, indexer users and dashboard configuration before
+shared deployment. Its certificate generation, image availability and actual
+alert forwarding have not been validated by the retrieval integration checks.
+It is not automatically started by the base stack or the retrieval checks.
+
+## Original service guide (commands assume the infra directory)
 
 | Service | Purpose | From the Docker host | From the Compose network |
 | --- | --- | --- | --- |
@@ -64,7 +113,7 @@ This preserves the database data and downloaded model in named volumes. Adding `
 Start Grafana with the dashboard mounts (the other services are not required to load the dashboards):
 
 ```bash
-docker compose -f compose.yaml -f compose.observability.yaml up -d --no-deps grafana
+docker compose -f compose.yaml -f observability/compose.observability.yaml up -d --no-deps grafana
 ```
 
 Open [Grafana](http://localhost:3000), sign in with your existing credentials
@@ -76,12 +125,11 @@ Open [Grafana](http://localhost:3000), sign in with your existing credentials
 - **CyberSOC · Service Logs** — service dropdown, log rate by service, and a log
   view refreshed every 10 seconds. Use Explore → Live for streaming.
 
-Dashboard JSON lives in `monitoring/grafana/dashboards/`; the file provider is
-`monitoring/grafana/provisioning/dashboards/cybersoc.yaml`. Both directories are
+Dashboard JSON lives in `observability/monitoring/grafana/dashboards/`; the file provider is
+`observability/monitoring/grafana/provisioning/dashboards/cybersoc.yaml`. Both directories are
 mounted read-only with Fedora SELinux `:ro,Z`. UI saves are disabled. Edit and
 commit the JSON in your Git checkout; Grafana polls it every 10 seconds. Keep
-secrets in `.env`, never in dashboard JSON. This workspace currently has no usable
-Git metadata, so these files have not been committed here.
+secrets in `.env`, never in dashboard JSON. These files are tracked in this repository.
 
 The existing `grafana_data:/var/lib/grafana` mount is retained. Its explicit name
 defaults to the previously existing `project_grafana_data` volume, even when using
@@ -133,7 +181,7 @@ restart.
 ### Start Prometheus and provision its Grafana data source
 
 ```bash
-docker compose -f compose.yaml -f compose.observability.yaml up -d --no-deps model-server prometheus grafana
+docker compose -f compose.yaml -f observability/compose.observability.yaml up -d --no-deps model-server prometheus grafana
 ```
 
 Prometheus keeps 15 days of metric history in `cybersoc_prometheus_data` and
@@ -141,7 +189,7 @@ scrapes itself and the model every 15 seconds. It is available inside the Compos
 network only; Grafana accesses it at `http://prometheus:9090`.
 
 The data source definition is JSON in
-`monitoring/grafana/provisioning/datasources/prometheus.json`. It is mounted
+`observability/monitoring/grafana/provisioning/datasources/prometheus.json`. It is mounted
 read-only as `prometheus.yaml` because Grafana discovers YAML provisioning files;
 JSON is valid YAML. Restart Grafana after editing this data source definition.
 The existing Loki data source remains the default. Model readiness and CPU/RAM
