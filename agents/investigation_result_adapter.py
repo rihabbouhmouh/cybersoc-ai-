@@ -70,6 +70,7 @@ def build_investigation_result(
 
     payload = {
         "correlation_id": state.get("correlation_id"),
+        "trace_id": state.get("trace_id"),
         "investigation_id": investigation_id,
         "incident_id": state.get("incident_id"),
         "status": contract_status,

@@ -25,6 +25,7 @@ class IncidentState(TypedDict, total=False):
     incident_id: str
     investigation_id: str
     correlation_id: str
+    trace_id: str | None
 
     # Alert information
     alert: dict

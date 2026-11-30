@@ -41,8 +41,7 @@ def prepare_runner_state(
             "Investigation request references missing alerts"
         )
 
-    # Initially use the highest-severity alert for triage.
-    # Full multi-alert aggregation can be added separately.
+    # Select the highest-severity referenced alert.
     selected_alert = max(
         (
             alerts_by_id[alert_id]
@@ -56,10 +55,16 @@ def prepare_runner_state(
     payload = selected_alert.alert
 
     state: IncidentState = {
+        # Backend identifiers
         "incident_id": request.incident_id,
         "investigation_id": request.investigation_id,
         "correlation_id": request.correlation_id,
+        "trace_id": request.trace_id,
+
+        # Retrieval configuration
         "investigation_mode": request.mode.value,
+
+        # Alert selected for initial investigation
         "alert": {
             "title": payload.title,
             "severity": payload.severity.value,

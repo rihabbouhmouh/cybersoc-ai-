@@ -35,10 +35,11 @@ INVESTIGATION_MODE_MAPPING = {
 
 
 def investigation_agent(state: IncidentState) -> dict:
-    """Investigate an incident and preserve validated RAG evidence."""
+    """Investigate an incident with traceable, validated evidence."""
 
     incident_id = state.get("incident_id") or "unknown"
     correlation_id = state.get("correlation_id") or str(uuid4())
+    trace_id = state.get("trace_id")
     severity = state.get("severity", "informational")
 
     alert = state.get("alert") or {}
@@ -95,11 +96,13 @@ def investigation_agent(state: IncidentState) -> dict:
 
     request = RetrievalRequest(
         correlation_id=correlation_id,
+        trace_id=trace_id,
         request_id=str(uuid4()),
         incident_id=incident_id,
         query=f"{title}. {description}",
         mode=rag_mode,
         top_k=5,
+        include_provenance=True,
     )
 
     attempts = 0
@@ -170,6 +173,9 @@ def investigation_agent(state: IncidentState) -> dict:
     # 4. Preserve validated evidence
     # -----------------------------------
 
+    # Provenance is retained when supplied by the RAG tool.
+    # Never generate or fabricate missing provenance metadata.
+
     retrieved_evidence = [
         evidence.model_dump(mode="json")
         for evidence in result.result.evidence
@@ -195,6 +201,7 @@ def investigation_agent(state: IncidentState) -> dict:
         try:
             ti_request = EnrichmentRequest(
                 correlation_id=correlation_id,
+                trace_id=trace_id,
                 request_id=str(uuid4()),
                 incident_id=incident_id,
                 cve_id=cve_id,

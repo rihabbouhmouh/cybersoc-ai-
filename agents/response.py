@@ -14,6 +14,7 @@ def response_agent(state: IncidentState) -> dict:
     severity = state.get("severity", "informational")
     incident_id = state.get("incident_id")
     correlation_id = state.get("correlation_id")
+    trace_id = state.get("trace_id")
     evidence_ids = state.get("evidence_ids") or []
 
     # Low and informational incidents do not generate proposals.
@@ -67,6 +68,7 @@ def response_agent(state: IncidentState) -> dict:
 
     proposal_data = {
         "correlation_id": correlation_id,
+        "trace_id": trace_id,
         "action_id": f"act-{uuid4().hex}",
         "incident_id": incident_id,
         "action_type": "create_ticket",

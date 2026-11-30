@@ -145,3 +145,15 @@ def test_rejects_naive_completion_timestamp():
             state,
             completed_at=datetime(2026, 11, 26, 12, 0),
         )
+
+def test_completed_result_preserves_trace_id():
+    """Completed investigations must preserve trace and correlation IDs."""
+
+    state = valid_state()
+    state["trace_id"] = "trace-completed-001"
+
+    result = build_result(state)
+
+    assert result.status.value == "completed"
+    assert result.trace_id == "trace-completed-001"
+    assert result.correlation_id == state["correlation_id"]
