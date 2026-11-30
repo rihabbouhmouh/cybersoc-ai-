@@ -35,7 +35,7 @@ INVESTIGATION_MODE_MAPPING = {
 
 
 def investigation_agent(state: IncidentState) -> dict:
-    """Investigate an incident with safe retrieval handling."""
+    """Investigate an incident and preserve validated RAG evidence."""
 
     incident_id = state.get("incident_id") or "unknown"
     correlation_id = state.get("correlation_id") or str(uuid4())
@@ -65,6 +65,7 @@ def investigation_agent(state: IncidentState) -> dict:
         return {
             "correlation_id": correlation_id,
             "evidence_ids": [],
+            "retrieved_evidence": [],
             "investigation_summary": (
                 "Invalid investigation mode. "
                 "Human analyst review required."
@@ -116,12 +117,12 @@ def investigation_agent(state: IncidentState) -> dict:
             )
 
         except (ValidationError, ValueError, TypeError):
-            # Invalid tool output: fail safely.
-            # Never execute or propose a security action.
             return {
                 "correlation_id": correlation_id,
                 "evidence_ids": [],
+                "retrieved_evidence": [],
                 "recommended_actions": [],
+                "action_proposal_ids": [],
                 "investigation_summary": (
                     "Retrieval returned an invalid response. "
                     "Human analyst review required."
@@ -131,9 +132,7 @@ def investigation_agent(state: IncidentState) -> dict:
                     "Retrieval response validation failed"
                 ),
                 "retry_count": attempts - 1,
-                "errors": [
-                    "RETRIEVAL_VALIDATION_FAILED"
-                ],
+                "errors": ["RETRIEVAL_VALIDATION_FAILED"],
                 "status": "investigation_failed",
             }
 
@@ -152,6 +151,7 @@ def investigation_agent(state: IncidentState) -> dict:
         return {
             "correlation_id": correlation_id,
             "evidence_ids": [],
+            "retrieved_evidence": [],
             "investigation_summary": (
                 "RAG retrieval failed. "
                 "Human analyst review required."
@@ -166,13 +166,22 @@ def investigation_agent(state: IncidentState) -> dict:
             "status": "investigation_failed",
         }
 
-    evidence_ids = [
-        evidence.evidence_id
+    # -----------------------------------
+    # 4. Preserve validated evidence
+    # -----------------------------------
+
+    retrieved_evidence = [
+        evidence.model_dump(mode="json")
         for evidence in result.result.evidence
     ]
 
+    evidence_ids = [
+        evidence["evidence_id"]
+        for evidence in retrieved_evidence
+    ]
+
     # -----------------------------------
-    # 4. Optional Threat Intelligence
+    # 5. Optional Threat Intelligence
     # -----------------------------------
 
     cve_id = state.get("cve_id") or alert.get(
@@ -196,6 +205,7 @@ def investigation_agent(state: IncidentState) -> dict:
             return {
                 "correlation_id": correlation_id,
                 "evidence_ids": evidence_ids,
+                "retrieved_evidence": retrieved_evidence,
                 "investigation_summary": (
                     "Invalid CVE identifier. "
                     "Human review required."
@@ -203,9 +213,7 @@ def investigation_agent(state: IncidentState) -> dict:
                 "cve_id": str(cve_id),
                 "threat_intelligence_status": "failed",
                 "requires_human_review": True,
-                "escalation_reason": (
-                    "Invalid CVE identifier"
-                ),
+                "escalation_reason": "Invalid CVE identifier",
                 "retry_count": retry_count,
                 "errors": ["INVALID_CVE_ID"],
                 "status": "investigation_failed",
@@ -242,6 +250,7 @@ def investigation_agent(state: IncidentState) -> dict:
                 "correlation_id": correlation_id,
                 "cve_id": cve_id,
                 "evidence_ids": evidence_ids,
+                "retrieved_evidence": retrieved_evidence,
                 "threat_intelligence_status": "failed",
                 "investigation_summary": (
                     "Threat Intelligence enrichment failed. "
@@ -263,7 +272,7 @@ def investigation_agent(state: IncidentState) -> dict:
         ti_status = "success"
 
     # -----------------------------------
-    # 5. Investigation result
+    # 6. Investigation result
     # -----------------------------------
 
     summary = (
@@ -278,6 +287,7 @@ def investigation_agent(state: IncidentState) -> dict:
     return {
         "correlation_id": correlation_id,
         "evidence_ids": evidence_ids,
+        "retrieved_evidence": retrieved_evidence,
         "investigation_summary": summary,
         "threat_intelligence": ti_data,
         "threat_intelligence_status": ti_status,

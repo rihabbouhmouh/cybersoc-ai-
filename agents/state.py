@@ -38,6 +38,7 @@ class IncidentState(TypedDict, total=False):
 
     # Investigation Agent results
     evidence_ids: list[str]
+    retrieved_evidence: list[dict]
     investigation_summary: str
 
     # Threat Intelligence enrichment
