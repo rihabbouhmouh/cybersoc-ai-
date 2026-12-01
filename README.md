@@ -1,3 +1,4 @@
+
 # Intelligent Cybersecurity SOC Assistant
 
 ## Project Overview
@@ -98,6 +99,7 @@ Vulnerability retrieval: [explicit CVE/CWE graph preview and contract notice](do
 Final evaluation preparation: [frozen-dataset runner and review boundary](docs/Aya_reviewed_evaluation_runner.md).
 Model-answer evaluation: [private capture and claim review](docs/Aya_model_answer_evaluation.md).
 Student 3 readiness: [independent work and remaining team inputs](docs/Aya_independent_work_complete.md).
+
 The role list above predates the supplied team agreement; confirm ownership with
 the team before changing shared modules.
 
