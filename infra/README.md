@@ -3,6 +3,25 @@
 The base Compose file defines PostgreSQL, Neo4j, Qdrant, the model server and
 MLflow. The observability overlay adds Grafana, Loki, Alloy and Prometheus.
 
+## Run the frontend and backend
+
+The application Compose file builds the React frontend and FastAPI backend as
+separate services. The frontend's Nginx server proxies `/api/` requests to the
+backend over the Compose network, so the browser uses the same origin for both.
+
+Run from the repository root:
+
+```bash
+docker compose -f infra/compose.app.yaml up --build -d
+```
+
+Open the frontend at [localhost:8081](http://localhost:8081). The backend is
+also available directly at [localhost:8000/docs](http://localhost:8000/docs).
+The backend uses its default in-memory SQLite database and demo incident; data
+is discarded when the backend container is recreated. This app-only Compose
+file is separate from `infra/compose.yaml` and does not start the infrastructure
+services.
+
 ## Repository integration notes
 
 Run commands below from the repository root. Copy `infra/.env.example` to
