@@ -6,6 +6,7 @@ import pytest
 
 from rag.contracts import EvidenceResult, RetrievalRequest, RetrievalResult
 from rag.tools import call_tool, rag_tool, knowledge_graph_tool
+from rag.worker_process import run_worker
 
 
 def request(**changes):
@@ -30,16 +31,15 @@ def test_invalid_input_is_not_echoed():
 def test_role_rejects_wrong_mode_before_starting_worker(monkeypatch):
     def fail(*args, **kwargs):
         pytest.fail("worker should not start")
-    monkeypatch.setattr("rag.tools.subprocess.run", fail)
+    monkeypatch.setattr("rag.tools.run_worker", fail)
     assert json.loads(knowledge_graph_tool(request().model_dump_json()))["error"]["code"] == "INVALID_TOOL_MODE"
     assert json.loads(rag_tool(request(mode="graph").model_dump_json()))["error"]["code"] == "INVALID_TOOL_MODE"
 
 
 def test_real_subprocess_deadline_is_enforced(monkeypatch):
-    original_run = subprocess.run
     def slow(*args, **kwargs):
-        return original_run([sys.executable, "-c", "import time; time.sleep(3)"], **kwargs)
-    monkeypatch.setattr("rag.tools.subprocess.run", slow)
+        return run_worker([sys.executable, "-c", "import time; time.sleep(3)"], **kwargs)
+    monkeypatch.setattr("rag.tools.run_worker", slow)
     result = json.loads(call_tool(request().model_dump_json(), deadline_seconds=.05))
     assert result["error"]["code"] == "RETRIEVAL_TIMEOUT"
     assert result["error"]["retryable"] is True
@@ -47,7 +47,7 @@ def test_real_subprocess_deadline_is_enforced(monkeypatch):
 
 
 def test_worker_error_is_sanitized(monkeypatch):
-    monkeypatch.setattr("rag.tools.subprocess.run", lambda *a, **k: subprocess.CompletedProcess([], 1, "", "password=SECRET"))
+    monkeypatch.setattr("rag.tools.run_worker", lambda *a, **k: subprocess.CompletedProcess([], 1, "", "password=SECRET"))
     result = rag_tool(request().model_dump_json())
     assert "SECRET" not in result
     assert json.loads(result)["error"]["code"] == "RETRIEVAL_INTERNAL_ERROR"
@@ -55,7 +55,7 @@ def test_worker_error_is_sanitized(monkeypatch):
 
 def test_mismatched_worker_result_rejected(monkeypatch):
     wrong = RetrievalResult(**request(incident_id="other").model_dump(), result=EvidenceResult(evidence=[]))
-    monkeypatch.setattr("rag.tools.subprocess.run", lambda *a, **k: subprocess.CompletedProcess([], 0, wrong.model_dump_json(), ""))
+    monkeypatch.setattr("rag.tools.run_worker", lambda *a, **k: subprocess.CompletedProcess([], 0, wrong.model_dump_json(), ""))
     result = json.loads(rag_tool(request().model_dump_json()))
     assert result["error"]["code"] == "RETRIEVAL_VALIDATION_FAILED"
 

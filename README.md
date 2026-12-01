@@ -62,8 +62,10 @@ Student 3's retrieval/enrichment baseline is implemented and independently testa
 Team integration for model serving, agents, incident APIs/UI and controlled response
 remains pending; this repository does not yet demonstrate the complete SOC flow.
 
-Start here for Student 3: [baseline report](docs/Aya_student3_report.md) and
-[repeatable demo/team handoff](docs/Aya_integration_demo.md).
+Start here for Student 3: [current implementation/acceptance report](docs/Aya_student3_current_status.md)
+and [review order and owner handoff](docs/Aya_student3_handoff.md).
+The [authored-corpus baseline report](docs/Aya_student3_report.md) and
+[baseline demo](docs/Aya_integration_demo.md) remain historical references.
 
 Student 3: see [environment setup and integration review notes](docs/Aya_stu3_setup.md).
 Vector retrieval: [ingestion, queries and smoke evaluation](docs/Aya_vector_rag.md).
@@ -92,6 +94,10 @@ Embedding safety: [query/document token limits](docs/Aya_embedding_token_limits.
 Weakness knowledge: [official CWE subset and graph](docs/Aya_official_cwe_import.md).
 Vulnerability knowledge: [official CVE records and attributed CWE links](docs/Aya_official_cve_cwe_links.md).
 Incident visualization: [proposed graph view adapter for Student 4](docs/Aya_incident_graph_view.md).
+Vulnerability retrieval: [explicit CVE/CWE graph preview and contract notice](docs/Aya_vulnerability_graph_retrieval.md).
+Final evaluation preparation: [frozen-dataset runner and review boundary](docs/Aya_reviewed_evaluation_runner.md).
+Model-answer evaluation: [private capture and claim review](docs/Aya_model_answer_evaluation.md).
+Student 3 readiness: [independent work and remaining team inputs](docs/Aya_independent_work_complete.md).
 The role list above predates the supplied team agreement; confirm ownership with
 the team before changing shared modules.
 

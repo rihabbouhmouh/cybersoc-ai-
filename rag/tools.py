@@ -4,7 +4,6 @@ Each call runs a fixed local worker in a subprocess so a deadline can stop the
 retrieval process, rather than leaving an abandoned model/database thread alive.
 """
 import subprocess
-import os
 import sys
 from uuid import uuid4
 
@@ -13,6 +12,7 @@ from pydantic import TypeAdapter, ValidationError
 from rag.contracts import RetrievalRequest, RetrievalResult
 from rag.tool_contracts import ToolError, ToolErrorBody, ToolErrorDetails, ToolResult
 from rag.telemetry import observe
+from rag.worker_process import run_worker
 
 RESULT_ADAPTER = TypeAdapter(ToolResult)
 
@@ -48,11 +48,9 @@ def call_tool(request_json: str, *, allowed_modes=("no_rag", "vector", "graph", 
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]
     try:
-        completed = subprocess.run(
+        completed = run_worker(
             [sys.executable, "-m", "rag.tool_worker"], input=request.model_dump_json(),
-            text=True, encoding="utf-8", capture_output=True, shell=False,
-            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
-            cwd=root, timeout=deadline_seconds, check=False)
+            cwd=root, timeout=deadline_seconds, max_output=1_000_000)
         if completed.returncode != 0 or not isinstance(completed.stdout, str) or len(completed.stdout) > 1_000_000:
             result = error_result(request, "RETRIEVAL_INTERNAL_ERROR", "Retrieval worker failed")
         else:
@@ -68,7 +66,7 @@ def call_tool(request_json: str, *, allowed_modes=("no_rag", "vector", "graph", 
                                                        request.request_id, request.incident_id):
                 raise ValueError("Worker returned a mismatched error")
     except subprocess.TimeoutExpired:
-        # subprocess.run kills and reaps its child on timeout; no silent fallback.
+        # The runner kills the owned worker tree before propagating the timeout.
         result = error_result(request, "RETRIEVAL_TIMEOUT", "Retrieval deadline exceeded", True)
     except OSError:
         result = error_result(request, "RETRIEVAL_UNAVAILABLE", "Retrieval worker could not start", True)

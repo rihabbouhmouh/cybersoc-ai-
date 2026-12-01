@@ -86,8 +86,9 @@ affected product or was exploited. No CVSS/affected-version decision, CVE-to-ATT
 inference, patch recommendation, action execution or real incident association is
 generated. The older offline TI fixtures and live API path are unchanged.
 
-Runtime CVE/CWE retrieval and relationship evidence need a separate reviewed
-integration and appropriate query/source filters. Independent evaluation,
+An opt-in graph-only follow-up is now available in
+[the vulnerability graph preview](Aya_vulnerability_graph_retrieval.md); default
+retrieval remains unchanged. Independent evaluation,
 model-answer faithfulness, calibrated abstention and actual team incident wiring
 remain pending. Existing retrieval benchmark reports are preserved and do not
 claim to measure this staging graph.

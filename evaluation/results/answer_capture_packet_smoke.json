@@ -1,0 +1,12 @@
+{
+  "scope": "answer_capture_packet_preparation_and_missing_server_smoke",
+  "packet_prepared": true,
+  "evidence_count": 3,
+  "mode": "hybrid",
+  "capture_status": "capture_failed",
+  "live_model_completion_captured": false,
+  "model_identity_verified": false,
+  "semantic_faithfulness": "not_evaluated",
+  "independent_review_verified": false,
+  "note": "Real local synthetic retrieval packet; no model endpoint response or final study score. Mock model/reviewer fixtures exist only in tests."
+}
