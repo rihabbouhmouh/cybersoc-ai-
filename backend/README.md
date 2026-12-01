@@ -61,6 +61,9 @@ expired, 1003 not text, 1009 message too large. Also `GET /api/v1/incidents/{id}
 the same events as normal JSON. Events are notifications: after a gap, read the REST routes to reconcile.
 Note: the ticket is in the address, so it can appear in server access logs. It is useless after one use.
 
+**Evidence** is unique per incident (migration 0003), not globally: the same source passage has the same id in
+every incident. Storing it again in the same incident does nothing and keeps the first copy.
+
 ## Settings (environment variables or `backend/.env`, see `.env.example`)
 
 `DATABASE_URL`, `SEED_DEMO`, `MOCK_RUNNER_DELAY` (default 0.6), `JOB_TIMEOUT_SECONDS` (default 120),
@@ -81,6 +84,7 @@ Note: the ticket is in the address, so it can appear in server access logs. It i
 - One decision per action (unique), and a decision must carry the stored proposal's hash (composite foreign key).
 - A decision is taken with the proposal row locked, so two people cannot decide the same action at once.
 - `incident_events` (migration 0002) is append-only too, and live events are checked against a typed payload per type.
+- `evidence` (migration 0003): an evidence id is unique inside one incident (not globally).
 
 ## Changing the schema
 

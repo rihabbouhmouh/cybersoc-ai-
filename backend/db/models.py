@@ -62,10 +62,12 @@ class IdempotencyRow(Base):
 class EvidenceRow(Base):
     __tablename__ = "evidence"
     row_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    evidence_id: Mapped[str] = mapped_column(Id, unique=True)
+    evidence_id: Mapped[str] = mapped_column(Id)
     incident_id: Mapped[str] = mapped_column(ForeignKey("incidents.incident_id"), index=True)
     retrieved_at: Mapped[datetime] = mapped_column(UTCDateTime)
     payload: Mapped[dict] = mapped_column(JsonDoc)
+    # The same source passage has the same id in every incident, but only once inside one incident.
+    __table_args__ = (UniqueConstraint("incident_id", "evidence_id"),)
 
 
 class ProposalRow(Base):

@@ -236,17 +236,33 @@ class SqlStore:
                              .order_by(m.EvidenceRow.row_id))
             return [_load(Evidence, r.payload) for r in rows]
 
-    def add_evidence(self, incident_id: str, items: list[Evidence]) -> None:
+    def add_evidence(self, incident_id: str, items: list[Evidence]) -> int:
+        """Stores evidence for an incident. Returns how many items were new."""
         with self.session() as s:
-            if s.get(m.IncidentRow, incident_id) is None:
+            # The incident row is locked, so two writers cannot both decide "not stored yet" for the same id.
+            if s.get(m.IncidentRow, incident_id, with_for_update=True) is None:
                 raise ApiError(404, ErrorCode.NOT_FOUND, "Incident not found")
-            self._insert_evidence(s, incident_id, items)
+            return self._insert_evidence(s, incident_id, items)
 
     @staticmethod
-    def _insert_evidence(s: Session, incident_id: str, items: list[Evidence]) -> None:
+    def _insert_evidence(s: Session, incident_id: str, items: list[Evidence]) -> int:
+        """Idempotent: an evidence id that this incident already holds is kept as it was stored (first
+        one wins: stored evidence is a record of what was shown, it is never rewritten). The same id in
+        another incident is fine. The caller holds the incident row lock. Returns the number inserted."""
+        wanted = {item.evidence_id for item in items}
+        if not wanted:
+            return 0
+        have = set(s.scalars(select(m.EvidenceRow.evidence_id).where(
+            m.EvidenceRow.incident_id == incident_id, m.EvidenceRow.evidence_id.in_(wanted))))
+        inserted = 0
         for item in items:
+            if item.evidence_id in have:  # stored earlier, or repeated inside this same list
+                continue
+            have.add(item.evidence_id)
             s.add(m.EvidenceRow(evidence_id=item.evidence_id, incident_id=incident_id,
                                 retrieved_at=item.retrieved_at, payload=_dump(item)))
+            inserted += 1
+        return inserted
 
     # ---- proposals -----------------------------------------------------------------
     @staticmethod
