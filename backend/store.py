@@ -463,25 +463,40 @@ class SqlStore:
 
     def complete_job(self, job_id: str, outcome: RunOutcome, correlation_id: str) -> bool:
         """Last transaction: results, proposals, job and incident status and events, all or nothing.
-        A result that arrives after the job was failed (timeout, restart) is thrown away."""
+        A result that arrives after the job was failed (timeout, restart) is thrown away.
+
+        A result whose status is failed or cancelled fails the incident and stores no proposals: an
+        investigation that did not finish must not leave actions waiting for a human to approve."""
         with self.session() as s:
             row = s.get(m.JobRow, job_id, with_for_update=True)
             if row is None or row.status != InvestigationStatus.running.value:
                 return False
             incident_row = s.get(m.IncidentRow, row.incident_id, with_for_update=True)
             incident = _load(Incident, incident_row.payload)
+            finished = outcome.result.status == InvestigationStatus.completed
             self._insert_evidence(s, incident.incident_id, outcome.evidence)
-            for proposal in outcome.proposals:
+            proposals = outcome.proposals if finished else []
+            for proposal in proposals:
                 self._insert_proposal(s, proposal)
             job = InvestigationJob(correlation_id=correlation_id, job_id=job_id, incident_id=incident.incident_id,
                                    status=outcome.result.status, result=outcome.result)
             row.status, row.payload = job.status.value, _dump(job)
-            self._append_event(s, incident.incident_id, "investigation.completed",
-                               {"investigation_id": job_id, "action_ids": [p.action_id for p in outcome.proposals]},
-                               correlation_id)
-            self._set_incident_status(
-                s, incident, IncidentStatus.awaiting_approval if outcome.proposals else IncidentStatus.resolved,
-                correlation_id)
+            if finished:
+                self._append_event(s, incident.incident_id, "investigation.completed",
+                                   {"investigation_id": job_id, "action_ids": [p.action_id for p in proposals]},
+                                   correlation_id)
+                self._set_incident_status(
+                    s, incident, IncidentStatus.awaiting_approval if proposals else IncidentStatus.resolved,
+                    correlation_id)
+            else:
+                # The reason list in the event contract is fixed, so a runner that reports failure
+                # (or cancellation) shows up as runner_error; the exact status is in the job and the audit log.
+                self._audit(s, "investigation.failed", "system", job_id, "refused", correlation_id,
+                            {"reason": "runner_reported_" + outcome.result.status.value,
+                             "proposals_discarded": len(outcome.proposals)})
+                self._append_event(s, incident.incident_id, "investigation.failed",
+                                   {"investigation_id": job_id, "reason": "runner_error"}, correlation_id)
+                self._set_incident_status(s, incident, IncidentStatus.failed, correlation_id)
             return True
 
     def fail_job(self, job_id: str, reason: str, correlation_id: str) -> bool:

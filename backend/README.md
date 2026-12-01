@@ -61,6 +61,10 @@ expired, 1003 not text, 1009 message too large. Also `GET /api/v1/incidents/{id}
 the same events as normal JSON. Events are notifications: after a gap, read the REST routes to reconcile.
 Note: the ticket is in the address, so it can appear in server access logs. It is useless after one use.
 
+**A result whose status is `failed` or `cancelled`** fails the incident, emits `investigation.failed` (reason
+`runner_error`: the reason list in the event contract is fixed), and stores no proposals: an unfinished
+investigation must not leave actions to approve. The exact status stays in the job and in the audit log.
+
 **Evidence** is unique per incident (migration 0003), not globally: the same source passage has the same id in
 every incident. Storing it again in the same incident does nothing and keeps the first copy.
 
