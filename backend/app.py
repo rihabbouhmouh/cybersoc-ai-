@@ -16,7 +16,8 @@ from .db.migrate import upgrade
 from .db.seed import seed_demo
 from .errors import CORRELATION_HEADER, clean_correlation_id, install_error_handlers
 from .jobs import InvestigationService
-from .runner import InvestigationRunner, MockRunner
+from .runner import InvestigationRunner
+from .runner_loader import load_runner
 from .settings import Settings, get_settings
 from .store import SqlStore
 
@@ -54,7 +55,7 @@ def create_app(store: Optional[SqlStore] = None, *, runner: Optional[Investigati
     settings = settings or get_settings()
     store = store or build_store(settings)
     jobs = InvestigationService(
-        store, runner or MockRunner(step_delay=settings.mock_runner_delay), inline=inline_jobs,
+        store, runner or load_runner(settings.runner, mock_step_delay=settings.mock_runner_delay), inline=inline_jobs,
         max_workers=settings.max_investigation_workers, timeout_seconds=settings.job_timeout_seconds)
 
     @asynccontextmanager

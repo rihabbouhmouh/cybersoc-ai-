@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     seed_demo: Optional[bool] = None
 
     # Investigations
+    # Which runner to use: empty or "mock" (default), or "package.module:Name" (see backend/runner_loader.py).
+    runner: Optional[str] = None
     mock_runner_delay: float = 0.6  # seconds between the mock runner's steps (so the live page can be watched)
     job_timeout_seconds: float = 120.0
     max_investigation_workers: int = 4

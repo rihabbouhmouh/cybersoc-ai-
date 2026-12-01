@@ -61,6 +61,12 @@ expired, 1003 not text, 1009 message too large. Also `GET /api/v1/incidents/{id}
 the same events as normal JSON. Events are notifications: after a gap, read the REST routes to reconcile.
 Note: the ticket is in the address, so it can appear in server access logs. It is useless after one use.
 
+**Choosing the runner.** `RUNNER` in `backend/.env` (empty or `mock` = the built-in mock; or `package.module:Name`,
+for example `RUNNER=agents.runner:LangGraphRunner`). `Name` is a class (created with no arguments), a function that
+returns a runner, or an object with `run()`. A runner that cannot be imported, cannot be created, or whose `run()` does
+not take `(request, alerts, now, emit)` stops the server at start-up with a message (`backend/runner_loader.py`).
+This setting runs code: it comes from the server's own configuration, never from a request.
+
 **What is checked on a runner's output** (`check_outcome` in `backend/runner.py`, applied in `store.complete_job`):
 the result belongs to this job and incident and has a final status; evidence ids are unique and every id cited by the
 result or a proposal exists; every proposal belongs to this incident and is listed by the result; `approval_required` is
@@ -77,7 +83,7 @@ every incident. Storing it again in the same incident does nothing and keeps the
 
 ## Settings (environment variables or `backend/.env`, see `.env.example`)
 
-`DATABASE_URL`, `SEED_DEMO`, `MOCK_RUNNER_DELAY` (default 0.6), `JOB_TIMEOUT_SECONDS` (default 120),
+`DATABASE_URL`, `SEED_DEMO`, `RUNNER`, `MOCK_RUNNER_DELAY` (default 0.6), `JOB_TIMEOUT_SECONDS` (default 120),
 `WS_POLL_SECONDS` (default 0.5), `ALLOWED_ORIGINS`.
 
 ## Tests
