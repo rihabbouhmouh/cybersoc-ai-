@@ -42,7 +42,8 @@ from contracts.models import (
 from .api.models import InvestigationJob
 from .db import models as m
 from .db.engine import is_memory_sqlite
-from .db.migrate import MIGRATE_HINT, is_up_to_date
+from .db.errors import explain_connection_problem, explain_schema_state
+from .db.migrate import MIGRATE_HINT, current_revision, head_revision
 from .errors import ApiError
 from .ids import new_id
 from .runner import RunOutcome, check_outcome
@@ -117,27 +118,20 @@ class SqlStore:
             return False
 
     def check_schema(self) -> None:
-        """Fail early, with the fix, when the database has not been migrated."""
+        """Fail early, with the fix, when the database cannot be used or has not been migrated."""
         try:
-            ok = is_up_to_date(self.engine)
+            current, head = current_revision(self.engine), head_revision()
         except SQLAlchemyError as exc:
             raise RuntimeError(self._explain_connection_error(exc)) from None
-        if not ok:
-            raise RuntimeError(f"Database schema is missing or out of date. {MIGRATE_HINT}")
+        if current != head:
+            raise RuntimeError(explain_schema_state(current, head, MIGRATE_HINT))
 
     def _explain_connection_error(self, exc: SQLAlchemyError) -> str:
         """A message that says what is wrong and what to check. The password is never shown."""
         url = self.engine.url
-        where = f"{url.host}:{url.port}" if url.host else str(url.database)
-        reason = str(getattr(exc, "orig", exc)).lower()
-        if "authentication failed" in reason:
-            return (f"The database refused the password for user '{url.username}' at {where}. Check DATABASE_URL, "
-                    "and check that this port belongs to the server you expect (another PostgreSQL may be using it).")
-        if "does not exist" in reason and "database" in reason:
-            return f"The database '{url.database}' does not exist at {where}. Create it first."
-        if "refused" in reason or "could not connect" in reason or "timeout" in reason or "connection failed" in reason:
-            return f"Cannot reach the database at {where}. Is it running? Check the host and port in DATABASE_URL."
-        return f"Cannot use the database at {where} ({type(exc).__name__}). Check DATABASE_URL."
+        return explain_connection_problem(
+            str(getattr(exc, "orig", exc)), host=url.host, port=url.port, user=url.username,
+            database=url.database, error_name=type(exc).__name__)
 
     # ---- audit (append-only) -------------------------------------------------
     def _audit(self, s: Session, event_type: str, actor: str, subject_id: str, outcome: str,

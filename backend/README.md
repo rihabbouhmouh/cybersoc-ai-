@@ -16,6 +16,21 @@ Open http://127.0.0.1:8000/docs. Everything is lost when the server stops.
 
         DATABASE_URL=postgresql+psycopg://soc:dev_password@localhost:5432/soc
 
+   **Port.** The examples use PostgreSQL's usual port 5432. If another PostgreSQL already runs on 5432
+   (common on Windows), start the container on another host port and use that port everywhere. On this project's
+   development machine the Docker container `soc-pg` is published on **5433**:
+
+        docker run -d --name soc-pg -p 127.0.0.1:5433:5432 -e POSTGRES_USER=soc -e POSTGRES_PASSWORD=dev_password `
+            -e POSTGRES_DB=soc -v soc_pgdata:/var/lib/postgresql/data postgres:16
+        # backend/.env
+        DATABASE_URL=postgresql+psycopg://soc:dev_password@127.0.0.1:5433/soc
+        # tests
+        $env:TEST_DATABASE_URL = "postgresql+psycopg://soc:dev_password@127.0.0.1:5433/soc_test"
+
+   The symptom of a wrong port is not always "connection refused": a different PostgreSQL on that port answers
+   "password authentication failed". The error message now says to check that the port belongs to the server you expect.
+   Check what listens where with `docker ps` (column PORTS) and `netstat -ano | findstr :5432`.
+
 2. Create the tables, once, and again after every new migration:
 
         alembic -c backend/alembic.ini upgrade head
@@ -47,6 +62,23 @@ Jobs live in the server process: run one server process, not several workers.
 For a runner: implement `run(request, alerts, now, emit)`, call `emit(agent, message)` after each step,
 return a `RunOutcome`. It must finish within `JOB_TIMEOUT_SECONDS` and must never execute actions.
 
+**Choosing the runner.** `RUNNER` in `backend/.env` (empty or `mock` = the built-in mock; or `package.module:Name`,
+for example `RUNNER=agents.runner:LangGraphRunner`). `Name` is a class (created with no arguments), a function that
+returns a runner, or an object with `run()`. A runner that cannot be imported, cannot be created, or whose `run()` does
+not take `(request, alerts, now, emit)` stops the server at start-up with a message (`backend/runner_loader.py`).
+This setting runs code: it comes from the server's own configuration, never from a request.
+
+**What is checked on a runner's output** (`check_outcome` in `backend/runner.py`, applied in `store.complete_job`):
+the result belongs to this job and incident and has a final status; evidence ids are unique and every id cited by the
+result or a proposal exists; every proposal belongs to this incident and is listed by the result; `approval_required` is
+forced to `true` and `status` to `pending_approval` (a correction is audited as `investigation.runner_output_corrected`).
+Output that fails a check stores nothing and fails the job with the fixed reason `runner_error`; the details (ids, never
+model text) go to the server log. A result whose status is `failed` or `cancelled` fails the incident, emits
+`investigation.failed`, and stores no proposals (an unfinished investigation must not leave actions to approve).
+
+**Evidence** is unique per incident (migration 0003), not globally: the same source passage has the same id in
+every incident. Storing it again in the same incident does nothing and keeps the first copy.
+
 ### WebSocket (agreement section 7.1)
 
     POST /api/v1/ws/tickets                      -> {"ticket": "...", "expires_in_seconds": 30}
@@ -61,37 +93,24 @@ expired, 1003 not text, 1009 message too large. Also `GET /api/v1/incidents/{id}
 the same events as normal JSON. Events are notifications: after a gap, read the REST routes to reconcile.
 Note: the ticket is in the address, so it can appear in server access logs. It is useless after one use.
 
-**Choosing the runner.** `RUNNER` in `backend/.env` (empty or `mock` = the built-in mock; or `package.module:Name`,
-for example `RUNNER=agents.runner:LangGraphRunner`). `Name` is a class (created with no arguments), a function that
-returns a runner, or an object with `run()`. A runner that cannot be imported, cannot be created, or whose `run()` does
-not take `(request, alerts, now, emit)` stops the server at start-up with a message (`backend/runner_loader.py`).
-This setting runs code: it comes from the server's own configuration, never from a request.
-
-**What is checked on a runner's output** (`check_outcome` in `backend/runner.py`, applied in `store.complete_job`):
-the result belongs to this job and incident and has a final status; evidence ids are unique and every id cited by the
-result or a proposal exists; every proposal belongs to this incident and is listed by the result; `approval_required` is
-forced to `true` and `status` to `pending_approval` (a correction is audited as `investigation.runner_output_corrected`).
-Output that fails a check stores nothing and fails the job with the fixed reason `runner_error`; the details (ids, never
-model text) go to the server log.
-
-**A result whose status is `failed` or `cancelled`** fails the incident, emits `investigation.failed` (reason
-`runner_error`: the reason list in the event contract is fixed), and stores no proposals: an unfinished
-investigation must not leave actions to approve. The exact status stays in the job and in the audit log.
-
-**Evidence** is unique per incident (migration 0003), not globally: the same source passage has the same id in
-every incident. Storing it again in the same incident does nothing and keeps the first copy.
-
 ## Settings (environment variables or `backend/.env`, see `.env.example`)
 
 `DATABASE_URL`, `SEED_DEMO`, `RUNNER`, `MOCK_RUNNER_DELAY` (default 0.6), `JOB_TIMEOUT_SECONDS` (default 120),
 `WS_POLL_SECONDS` (default 0.5), `ALLOWED_ORIGINS`.
+
+### Database messages
+
+The server stops at start-up, with a message that never contains the password, when: the address is not valid or the
+driver is missing (`pip install -r backend/requirements.txt`); the host cannot be found or reached; the password or
+the user is wrong (check the port: another server may own it); the database does not exist; the database is empty,
+older than the code (`alembic -c backend/alembic.ini upgrade head`), or newer than the code (`git pull`; never downgrade data).
 
 ## Tests
 
     python -m pytest -q                      # SQLite
     # PostgreSQL too (the database name MUST end with _test: it is wiped before every test):
     docker exec soc-pg psql -U soc -d soc -c "CREATE DATABASE soc_test"
-    $env:TEST_DATABASE_URL = "postgresql+psycopg://soc:dev_password@localhost:5432/soc_test"   # PowerShell
+    $env:TEST_DATABASE_URL = "postgresql+psycopg://soc:dev_password@localhost:5432/soc_test"   # PowerShell (use 5433 if that is your port)
     python -m pytest -q
 
 ## What the database itself enforces (migration 0001)
@@ -107,7 +126,7 @@ every incident. Storing it again in the same incident does nothing and keeps the
 
 Edit `db/models.py`, then:
 
-    alembic -c backend/alembic.ini revision --autogenerate -m "what changed" --rev-id 0002
+    alembic -c backend/alembic.ini revision --autogenerate -m "what changed" --rev-id 0004   # next free number
 
 Read the generated file in `migrations/versions/` before committing it. `tests/test_db.py` fails if the models and
 the migrations disagree. After a contract change also run `python -m backend.export_openapi`.
