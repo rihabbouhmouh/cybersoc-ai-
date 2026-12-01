@@ -32,3 +32,9 @@ const PARAM_LABELS: Record<string, string> = {
 export function paramLabel(key: string): string {
   return PARAM_LABELS[key] ?? humanize(key);
 }
+
+export function formatTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "--:--:--";
+  return new Intl.DateTimeFormat("en-GB", { timeStyle: "medium", timeZone: "UTC" }).format(date);
+}

@@ -32,7 +32,8 @@ After any backend contract change: run `python -m backend.export_openapi` (repos
 ## Pages
 
 - `/` incident list (filters in the address bar, "Load more" paging)
-- `/incidents/:id` incident detail: investigation, recommended actions with the approval screen, evidence
+- `/incidents/:id` incident detail: investigation (follows it live), **live activity** timeline, every recommended
+  action with the approval screen, evidence
 
 ## Security baseline (checked by tests)
 
@@ -46,9 +47,16 @@ After any backend contract change: run `python -m backend.export_openapi` (repos
 - The browser never decides permissions: the backend gate does (role, identity, expiry, hash).
 - Only one public setting exists: `VITE_DEV_USER_ID` (see `.env.example`). Never put secrets in `VITE_*`.
 
+## Live updates
+
+The detail page opens a WebSocket (`src/api/useIncidentEvents.ts`): it asks for a one-use ticket, subscribes to the
+incident, shows events as plain text, ignores duplicates, and refetches the REST data (which stays the source of
+truth). After a disconnection it asks for a new ticket and resumes after the last event it saw. While an
+investigation is queued or running it also polls every 2 seconds, so the page still works without the WebSocket.
+The dev server forwards the WebSocket too (`ws: true` in `vite.config.ts`): restart `pnpm dev` after pulling this change.
+
 ## Known limits (next steps)
 
 - No sign-in yet: the banner says so. Real login, session cookie, CSRF protection, WebSocket ticket and
   security headers come with the authentication step.
-- No live updates yet (data refreshes after your actions and when the window regains focus).
 - Not built yet: graph view (route not defined), experiment summary, audit page.

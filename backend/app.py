@@ -1,18 +1,26 @@
 """Application factory. Run with:  uvicorn backend.main:app --reload"""
+import asyncio
+from contextlib import asynccontextmanager
 from datetime import timedelta
 from typing import Optional
 
 from fastapi import FastAPI, Request
 
+from contracts.events import EVENT_SCHEMAS
+from contracts.models import WsEvent
+
 from .api.v1 import router as v1_router
+from .api.ws import router as ws_router
 from .db.engine import DEFAULT_DEV_URL, is_memory_sqlite, make_engine
 from .db.migrate import upgrade
 from .db.seed import seed_demo
 from .errors import CORRELATION_HEADER, clean_correlation_id, install_error_handlers
+from .jobs import InvestigationService
+from .runner import InvestigationRunner, MockRunner
 from .settings import Settings, get_settings
 from .store import SqlStore
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 
 
 def build_store(settings: Settings) -> SqlStore:
@@ -30,13 +38,34 @@ def build_store(settings: Settings) -> SqlStore:
     return store
 
 
-def create_app(store: Optional[SqlStore] = None) -> FastAPI:
-    app = FastAPI(
-        title="CyberSOC AI API",
-        version=VERSION,
-        description="Contract-first REST API for the SOC assistant.",
-    )
-    app.state.store = store or build_store(get_settings())
+def _event_schemas() -> dict:
+    """WebSockets are not part of OpenAPI, so the event messages are added by hand. That lets the
+    frontend generate its TypeScript types for them, like for the REST API."""
+    out: dict = {}
+    for name, model in {"WsEvent": WsEvent, **EVENT_SCHEMAS}.items():
+        schema = model.model_json_schema(ref_template="#/components/schemas/{model}")
+        out.update(schema.pop("$defs", {}))
+        out[name] = schema
+    return out
+
+
+def create_app(store: Optional[SqlStore] = None, *, runner: Optional[InvestigationRunner] = None,
+               inline_jobs: bool = False, settings: Optional[Settings] = None) -> FastAPI:
+    settings = settings or get_settings()
+    store = store or build_store(settings)
+    jobs = InvestigationService(
+        store, runner or MockRunner(step_delay=settings.mock_runner_delay), inline=inline_jobs,
+        max_workers=settings.max_investigation_workers, timeout_seconds=settings.job_timeout_seconds)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        await asyncio.to_thread(jobs.recover_interrupted)  # jobs a previous run never finished
+        yield
+        jobs.shutdown()
+
+    app = FastAPI(title="CyberSOC AI API", version=VERSION, lifespan=lifespan,
+                  description="Contract-first REST API for the SOC assistant, plus a WebSocket for live events.")
+    app.state.store, app.state.jobs, app.state.settings = store, jobs, settings
 
     @app.middleware("http")
     async def correlation_middleware(request: Request, call_next):
@@ -48,6 +77,18 @@ def create_app(store: Optional[SqlStore] = None) -> FastAPI:
 
     install_error_handlers(app)
     app.include_router(v1_router)
+    app.include_router(ws_router)
+
+    original_openapi = app.openapi
+
+    def openapi_with_events() -> dict:
+        schema = original_openapi()
+        components = schema.setdefault("components", {}).setdefault("schemas", {})
+        for name, value in _event_schemas().items():
+            components.setdefault(name, value)
+        return schema
+
+    app.openapi = openapi_with_events  # type: ignore[method-assign]
 
     # Kept from the first skeleton, used by simple health checks.
     @app.get("/", include_in_schema=False)

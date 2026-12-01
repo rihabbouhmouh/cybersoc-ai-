@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CyberSOC AI API",
-    "description": "Contract-first REST API for the SOC assistant.",
-    "version": "0.3.0"
+    "description": "Contract-first REST API for the SOC assistant, plus a WebSocket for live events.",
+    "version": "0.4.0"
   },
   "paths": {
     "/api/v1/alerts": {
@@ -360,7 +360,7 @@
     },
     "/api/v1/incidents/{incident_id}/investigations": {
       "post": {
-        "summary": "Start an investigation (idempotent)",
+        "summary": "Start an investigation in the background (idempotent): answers 202 queued, follow it by events or polling",
         "operationId": "start_investigation_api_v1_incidents__incident_id__investigations_post",
         "parameters": [
           {
@@ -993,6 +993,319 @@
           }
         }
       }
+    },
+    "/api/v1/incidents/{incident_id}/events": {
+      "get": {
+        "summary": "Live events of an incident, from the database (to catch up after a gap)",
+        "operationId": "list_events_api_v1_incidents__incident_id__events_get",
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "title": "Incident Id"
+            }
+          },
+          {
+            "name": "after_sequence",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "After Sequence"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/api/v1/ws/tickets": {
+      "post": {
+        "summary": "One-use ticket to open the WebSocket (never put long-lived tokens in a URL)",
+        "operationId": "create_ws_ticket_api_v1_ws_tickets_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WsTicket"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incidents/{incident_id}/actions": {
+      "get": {
+        "summary": "All action proposals of an incident, with decisions and execution status",
+        "operationId": "list_incident_actions_api_v1_incidents__incident_id__actions_get",
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "title": "Incident Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionList"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1167,6 +1480,54 @@
           "audit_event_id"
         ],
         "title": "ActionExecutionResult"
+      },
+      "ActionList": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "correlation_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Correlation Id"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id"
+          },
+          "incident_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Incident Id"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ActionView"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "correlation_id",
+          "incident_id",
+          "items"
+        ],
+        "title": "ActionList"
       },
       "ActionProposal": {
         "properties": {
@@ -1731,6 +2092,59 @@
           "error"
         ],
         "title": "ErrorResponse"
+      },
+      "EventPage": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "correlation_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Correlation Id"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id"
+          },
+          "incident_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Incident Id"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WsEvent"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "last_sequence": {
+            "type": "integer",
+            "title": "Last Sequence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "correlation_id",
+          "incident_id",
+          "items",
+          "last_sequence"
+        ],
+        "title": "EventPage"
       },
       "Evidence": {
         "properties": {
@@ -2426,6 +2840,365 @@
           "critical"
         ],
         "title": "Severity"
+      },
+      "WsEvent": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "correlation_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Correlation Id"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id"
+          },
+          "event_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Event Id"
+          },
+          "type": {
+            "type": "string",
+            "pattern": "^[a-z][a-z_]*(\\.[a-z][a-z_]*)+$",
+            "title": "Type"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          },
+          "incident_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Incident Id"
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Sequence"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "correlation_id",
+          "event_id",
+          "type",
+          "occurred_at",
+          "incident_id",
+          "sequence",
+          "payload"
+        ],
+        "title": "WsEvent"
+      },
+      "WsTicket": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "correlation_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Correlation Id"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id"
+          },
+          "ticket": {
+            "type": "string",
+            "title": "Ticket"
+          },
+          "expires_in_seconds": {
+            "type": "integer",
+            "title": "Expires In Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "correlation_id",
+          "ticket",
+          "expires_in_seconds"
+        ],
+        "title": "WsTicket"
+      },
+      "InvestigationRefPayload": {
+        "additionalProperties": false,
+        "description": "investigation.queued, investigation.started",
+        "properties": {
+          "investigation_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Investigation Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "investigation_id"
+        ],
+        "title": "InvestigationRefPayload",
+        "type": "object"
+      },
+      "AgentStepPayload": {
+        "additionalProperties": false,
+        "description": "investigation.agent_step.completed: one agent finished one step.",
+        "properties": {
+          "investigation_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Investigation Id",
+            "type": "string"
+          },
+          "agent": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Agent",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "investigation_id",
+          "agent",
+          "status",
+          "message"
+        ],
+        "title": "AgentStepPayload",
+        "type": "object"
+      },
+      "InvestigationCompletedPayload": {
+        "additionalProperties": false,
+        "properties": {
+          "investigation_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Investigation Id",
+            "type": "string"
+          },
+          "action_ids": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Action Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "investigation_id",
+          "action_ids"
+        ],
+        "title": "InvestigationCompletedPayload",
+        "type": "object"
+      },
+      "InvestigationFailedPayload": {
+        "additionalProperties": false,
+        "properties": {
+          "investigation_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Investigation Id",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "runner_error",
+              "timeout",
+              "interrupted"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "investigation_id",
+          "reason"
+        ],
+        "title": "InvestigationFailedPayload",
+        "type": "object"
+      },
+      "IncidentStatusPayload": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/IncidentStatus"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "IncidentStatusPayload",
+        "type": "object"
+      },
+      "DecisionRecordedPayload": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Action Id",
+            "type": "string"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/DecisionType"
+          }
+        },
+        "required": [
+          "action_id",
+          "decision"
+        ],
+        "title": "DecisionRecordedPayload",
+        "type": "object"
+      },
+      "WsClientMessage": {
+        "additionalProperties": false,
+        "description": "Client to server, after connecting with a ticket: choose which incident to follow.",
+        "properties": {
+          "schema_version": {
+            "const": "1.0",
+            "default": "1.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "subscribe",
+              "unsubscribe"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "incident_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "last_sequence": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Last Sequence",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "incident_id"
+        ],
+        "title": "WsClientMessage",
+        "type": "object"
+      },
+      "WsControl": {
+        "additionalProperties": false,
+        "description": "Server to client: answers to a subscription. Events themselves are WsEvent objects.",
+        "properties": {
+          "schema_version": {
+            "const": "1.0",
+            "default": "1.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "subscribed",
+              "unsubscribed",
+              "error"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "incident_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Incident Id"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorCode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "message": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Message"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "WsControl",
+        "type": "object"
       }
     }
   }

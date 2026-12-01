@@ -1,6 +1,8 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
+import { FakeWebSocket } from "../test/fakeWebSocket";
+import { liveEvent, resetTickets, subscribed, ticketRoute } from "../test/liveEvents";
 import { json, mockApi } from "../test/mockApi";
 import { renderWithProviders } from "../test/render";
 import { IncidentDetailPage } from "./IncidentDetailPage";
@@ -18,6 +20,17 @@ const job = {
     evidence_ids: ["ev-1"], model_id: "qwen-soc-v1", action_proposal_ids: ["act-1"],
   },
 };
+const proposalView = () => ({
+  ...base, decision: null, execution: null, proposal: {
+    ...base, action_id: "act-1", incident_id: "inc-1", action_type: "block_ip_temporarily",
+    parameters: { ip: "203.0.113.10", duration_minutes: 30 }, reason: "Block it", evidence_ids: ["ev-1"],
+    risk_level: "high", approval_required: true, status: "pending_approval",
+    expires_at: new Date(Date.now() + 3_600_000).toISOString(), proposal_hash: "sha256:" + "a".repeat(64) },
+});
+const actionsRoute = (items: () => unknown[]) => ({
+  method: "GET", path: /\/incidents\/inc-1\/actions$/,
+  reply: () => json({ ...base, incident_id: "inc-1", items: items() }),
+});
 const evidence = (items: unknown[]) => json({ ...base, incident_id: "inc-1", evidence: items });
 const ui = (
   <Routes>
@@ -32,6 +45,7 @@ describe("IncidentDetailPage", () => {
     const { calls } = mockApi([
       { method: "GET", path: /\/incidents\/inc-1$/, reply: () => json(incident(started ? { status: "awaiting_approval", current_investigation_id: "inv-1" } : {})) },
       { method: "GET", path: /\/incidents\/inc-1\/evidence$/, reply: () => evidence([]) },
+      actionsRoute(() => (started ? [proposalView()] : [])),
       { method: "GET", path: /\/investigations\/inv-1$/, reply: () => json(job) },
       { method: "GET", path: /\/actions\/act-1$/, reply: () => json({ ...base, decision: null, execution: null, proposal: {
         ...base, action_id: "act-1", incident_id: "inc-1", action_type: "block_ip_temporarily",
@@ -46,8 +60,8 @@ describe("IncidentDetailPage", () => {
     expect(container.querySelector("b")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Start investigation" }));
 
-    await waitFor(() => expect(calls.some((c) => c.method === "POST")).toBe(true));
-    const post = calls.find((c) => c.method === "POST")!;
+    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.pathname.endsWith("/investigations"))).toBe(true));
+    const post = calls.find((c) => c.method === "POST" && c.url.pathname.endsWith("/investigations"))!;
     expect(post.body).toEqual({ mode: "hybrid_rag" });
 
     expect(await screen.findByText("<script>alert(1)</script>")).toBeInTheDocument();
@@ -65,6 +79,7 @@ describe("IncidentDetailPage", () => {
     });
     mockApi([
       { method: "GET", path: /\/incidents\/inc-1$/, reply: () => json(incident()) },
+      actionsRoute(() => []),
       { method: "GET", path: /\/incidents\/inc-1\/evidence$/, reply: () => evidence([e("ev-ok", "https://attack.mitre.org/techniques/T1110/"), e("ev-bad", "javascript:alert(1)")]) },
     ]);
     renderWithProviders(ui, "/incidents/inc-1");
@@ -78,5 +93,68 @@ describe("IncidentDetailPage", () => {
     mockApi([]);
     renderWithProviders(ui, "/incidents/inc-missing");
     expect(await screen.findByText("Could not load this incident")).toBeInTheDocument();
+  });
+
+  it("follows a queued investigation until it completes, without a live connection", async () => {
+    const user = userEvent.setup();
+    let jobReads = 0;
+    let started = false;
+    mockApi([
+      { method: "GET", path: /\/incidents\/inc-1$/, reply: () => json(incident(started ? { status: "investigating", current_investigation_id: "inv-1" } : {})) },
+      { method: "GET", path: /\/incidents\/inc-1\/evidence$/, reply: () => evidence([]) },
+      actionsRoute(() => (jobReads >= 3 ? [proposalView()] : [])),
+      { method: "GET", path: /\/investigations\/inv-1$/, reply: () => json(++jobReads < 3
+        ? { ...base, job_id: "inv-1", incident_id: "inc-1", status: jobReads === 1 ? "queued" : "running", result: null } : job) },
+      { method: "GET", path: /\/actions\/act-1$/, reply: () => json({ ...base, decision: null, execution: null, proposal: {
+        ...base, action_id: "act-1", incident_id: "inc-1", action_type: "block_ip_temporarily",
+        parameters: { ip: "203.0.113.10", duration_minutes: 30 }, reason: "Block it", evidence_ids: ["ev-1"],
+        risk_level: "high", approval_required: true, status: "pending_approval",
+        expires_at: new Date(Date.now() + 3_600_000).toISOString(), proposal_hash: "sha256:" + "a".repeat(64) } }) },
+      { method: "POST", path: /\/incidents\/inc-1\/investigations$/, reply: () => { started = true; return json({ ...base, job_id: "inv-1", incident_id: "inc-1", status: "queued" }, 202); } },
+    ]);
+    renderWithProviders(ui, "/incidents/inc-1");
+    await user.click(await screen.findByRole("button", { name: "Start investigation" }));
+    expect(await screen.findByText(/Waiting to start|Analysis in progress/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "In progress…" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Approve…" })).toBeInTheDocument(); // the result arrived by polling
+    expect(jobReads).toBeGreaterThanOrEqual(3);
+  });
+
+  it("shows the live activity as it arrives, as plain text", async () => {
+    resetTickets();
+    mockApi([
+      ticketRoute(),
+      actionsRoute(() => []),
+      { method: "GET", path: /\/incidents\/inc-1$/, reply: () => json(incident()) },
+      { method: "GET", path: /\/incidents\/inc-1\/evidence$/, reply: () => evidence([]) },
+    ]);
+    const { container } = renderWithProviders(ui, "/incidents/inc-1");
+    expect(await screen.findByText("Live activity")).toBeInTheDocument();
+    await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1));
+    expect(screen.getByRole("status", { name: "" })).toHaveTextContent("Connecting…");
+    act(() => {
+      const socket = FakeWebSocket.instances[0];
+      socket.open();
+      socket.receive(subscribed());
+      socket.receive(liveEvent(1, "investigation.agent_step.completed",
+        { investigation_id: "inv-1", agent: "triage", status: "completed", message: "<b>Severity</b> classified as high" }));
+    });
+    expect(await screen.findByText("Triage: <b>Severity</b> classified as high")).toBeInTheDocument();
+    expect(container.querySelector("b")).toBeNull();
+    expect(screen.getByText("Live")).toBeInTheDocument();
+  });
+
+  it("keeps showing earlier actions when the latest investigation failed", async () => {
+    mockApi([
+      { method: "GET", path: /\/incidents\/inc-1$/, reply: () => json(incident({ status: "failed", current_investigation_id: "inv-2" })) },
+      { method: "GET", path: /\/incidents\/inc-1\/evidence$/, reply: () => evidence([]) },
+      { method: "GET", path: /\/investigations\/inv-2$/, reply: () => json({ ...base, job_id: "inv-2", incident_id: "inc-1", status: "failed", result: null }) },
+      actionsRoute(() => [proposalView()]),
+      { method: "GET", path: /\/actions\/act-1$/, reply: () => json(proposalView()) },
+    ]);
+    renderWithProviders(ui, "/incidents/inc-1");
+    expect(await screen.findByText(/The investigation did not finish/)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Approve…" })).toBeInTheDocument(); // the earlier proposal is still there
+    expect(screen.getByRole("button", { name: "Run again" })).toBeEnabled();
   });
 });

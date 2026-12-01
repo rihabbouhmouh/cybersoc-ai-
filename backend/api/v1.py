@@ -15,16 +15,20 @@ from contracts.models import (
 
 from .. import gate
 from ..auth import User, get_current_user, require_roles
+from ..jobs import InvestigationService
 from ..store import SqlStore
 from .models import (
+    ActionList,
     ActionView,
     AlertAccepted,
+    EventPage,
     EvidenceList,
     HealthResponse,
     IncidentPage,
     InvestigationJob,
     InvestigationStart,
     JobAccepted,
+    WsTicket,
 )
 
 router = APIRouter(prefix="/api/v1")
@@ -35,6 +39,10 @@ IdParam = Annotated[str, Path(min_length=1, max_length=200)]
 
 def get_store(request: Request) -> SqlStore:
     return request.app.state.store
+
+
+def get_jobs(request: Request) -> InvestigationService:
+    return request.app.state.jobs
 
 
 def correlation_id(request: Request) -> str:
@@ -72,17 +80,17 @@ def get_incident(incident_id: IdParam, store: SqlStore = Depends(get_store)):
 
 
 @router.post("/incidents/{incident_id}/investigations", status_code=202, response_model=JobAccepted,
-             responses=ERRORS, summary="Start an investigation (idempotent)")
+             responses=ERRORS, summary="Start an investigation in the background (idempotent): answers 202 queued, follow it by events or polling")
 def start_investigation(
     incident_id: IdParam,
     body: InvestigationStart = InvestigationStart(),
     idempotency_key: str = Header(..., alias="Idempotency-Key", min_length=8, max_length=200),
-    store: SqlStore = Depends(get_store),
+    jobs: InvestigationService = Depends(get_jobs),
     user: User = Depends(get_current_user),
     cid: str = Depends(correlation_id),
 ):
     require_roles(user, {"analyst", "admin"})
-    job = store.start_investigation(incident_id, idempotency_key, body.mode, body.model_id, user.id, cid)
+    job = jobs.start(incident_id, idempotency_key, body.mode, body.model_id, user.id, cid)
     return JobAccepted(correlation_id=job.correlation_id, job_id=job.job_id,
                        incident_id=job.incident_id, status=job.status)
 
@@ -130,3 +138,41 @@ def health(request: Request, store: SqlStore = Depends(get_store), cid: str = De
     return HealthResponse(correlation_id=cid, status="ok" if database_ok else "degraded",
                           version=request.app.version,
                           checks={"database": "ok" if database_ok else "unreachable"})
+
+
+@router.get("/incidents/{incident_id}/events", response_model=EventPage, responses=ERRORS,
+            summary="Live events of an incident, from the database (to catch up after a gap)")
+def list_events(
+    incident_id: IdParam,
+    after_sequence: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=500),
+    store: SqlStore = Depends(get_store),
+    cid: str = Depends(correlation_id),
+):
+    store.get_incident(incident_id)  # 404 when the incident does not exist
+    items = store.list_events(incident_id, after_sequence, limit)
+    return EventPage(correlation_id=cid, incident_id=incident_id, items=items,
+                     last_sequence=items[-1].sequence if items else after_sequence)
+
+
+@router.post("/ws/tickets", response_model=WsTicket, status_code=201, responses=ERRORS,
+             summary="One-use ticket to open the WebSocket (never put long-lived tokens in a URL)")
+def create_ws_ticket(
+    response: Response,
+    store: SqlStore = Depends(get_store),
+    user: User = Depends(get_current_user),
+    cid: str = Depends(correlation_id),
+):
+    ticket, ttl = store.create_ws_ticket(user.id, user.role)
+    response.headers["Cache-Control"] = "no-store"
+    return WsTicket(correlation_id=cid, ticket=ticket, expires_in_seconds=ttl)
+
+
+@router.get("/incidents/{incident_id}/actions", response_model=ActionList, responses=ERRORS,
+            summary="All action proposals of an incident, with decisions and execution status")
+def list_incident_actions(incident_id: IdParam, store: SqlStore = Depends(get_store),
+                          cid: str = Depends(correlation_id)):
+    store.get_incident(incident_id)  # 404 when the incident does not exist
+    items = [ActionView(correlation_id=cid, proposal=proposal, decision=decision, execution=execution)
+             for proposal, decision, execution in store.list_action_views(incident_id)]
+    return ActionList(correlation_id=cid, incident_id=incident_id, items=items)

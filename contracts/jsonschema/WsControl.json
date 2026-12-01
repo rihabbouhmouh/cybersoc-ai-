@@ -1,0 +1,87 @@
+{
+  "$defs": {
+    "ErrorCode": {
+      "description": "PROPOSAL: the agreement only shows ACTION_NOT_APPROVED.",
+      "enum": [
+        "ACTION_NOT_APPROVED",
+        "ACTION_EXPIRED",
+        "ACTION_HASH_MISMATCH",
+        "ACTION_TYPE_NOT_ALLOWED",
+        "ACTION_ALREADY_DECIDED",
+        "VALIDATION_ERROR",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "NOT_FOUND",
+        "CONFLICT",
+        "RATE_LIMITED",
+        "INTERNAL_ERROR"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Server to client: answers to a subscription. Events themselves are WsEvent objects.",
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "subscribed",
+        "unsubscribed",
+        "error"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "incident_id": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Incident Id"
+    },
+    "code": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "message": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Message"
+    }
+  },
+  "required": [
+    "kind"
+  ],
+  "title": "WsControl",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

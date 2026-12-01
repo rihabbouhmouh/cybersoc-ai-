@@ -23,6 +23,8 @@ from backend.db import models as m
 from backend.db.base import Base, UTCDateTime
 from backend.db.engine import make_engine
 from backend.errors import ApiError
+from backend.jobs import InvestigationService
+from backend.runner import MockRunner
 from backend.store import SqlStore
 from contracts.models import ActionDecision, AlertEvent, ErrorCode, Evidence, InvestigationMode
 
@@ -240,13 +242,13 @@ def test_the_same_alert_sent_at_once_makes_one_incident(store):
 def test_the_same_investigation_key_sent_at_once_makes_one_job(store):
     _, incident_id, _ = store.add_alert(new_event(2))
 
-    def start(_):
-        return store.start_investigation(incident_id, "key-concurrent-1", InvestigationMode.hybrid_rag,
-                                         None, "analyst-01", "corr-x").job_id
+    def create(_):
+        return store.create_job(incident_id, "key-concurrent-1", InvestigationMode.hybrid_rag, None, "analyst-01", "corr-x")
 
     with ThreadPoolExecutor(max_workers=8) as pool:
-        job_ids = list(pool.map(start, range(8)))
-    assert len(set(job_ids)) == 1
+        results = list(pool.map(create, range(8)))
+    assert len({job.job_id for job, _ in results}) == 1
+    assert sum(1 for _, request in results if request is not None) == 1  # only one caller may start the run
     with store.session() as s:
         jobs = s.scalar(select(func.count()).select_from(m.JobRow).where(m.JobRow.incident_id == incident_id))
     assert jobs == 1
@@ -266,7 +268,8 @@ def test_an_event_id_cannot_be_reused_by_a_different_alert(store):
 # --------------------------------------------------------------------------- #
 def test_data_survives_a_restart(store, clock):
     _, incident_id, _ = store.add_alert(new_event(4))
-    store.start_investigation(incident_id, "key-restart-1", InvestigationMode.hybrid_rag, None, "analyst-01", "corr-r")
+    InvestigationService(store, MockRunner(), inline=True).start(
+        incident_id, "key-restart-1", InvestigationMode.hybrid_rag, None, "analyst-01", "corr-r")
     url = store.engine.url.render_as_string(hide_password=False)
     store.engine.dispose()  # "stop the server"
 

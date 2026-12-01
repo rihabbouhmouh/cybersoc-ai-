@@ -27,6 +27,8 @@ from backend.app import create_app  # noqa: E402
 from backend.db import migrate  # noqa: E402
 from backend.db.engine import make_engine  # noqa: E402
 from backend.db.seed import seed_demo  # noqa: E402
+from backend.runner import MockRunner  # noqa: E402
+from backend.settings import Settings  # noqa: E402
 from backend.store import SqlStore  # noqa: E402
 
 NOW = datetime(2026, 11, 12, 10, 0, 0, tzinfo=timezone.utc)
@@ -78,9 +80,16 @@ def store(empty_engine, clock):
     return result
 
 
+def settings_for_tests(**changes) -> Settings:
+    """Never reads backend/.env values that matter here; fast polling for WebSocket tests."""
+    values = {"database_url": None, "seed_demo": False, "mock_runner_delay": 0.0, "ws_poll_seconds": 0.05}
+    return Settings(**(values | changes))
+
+
 @pytest.fixture
 def app(store):
-    return create_app(store)
+    """Investigations run in the calling thread, so their result is ready when the request returns."""
+    return create_app(store, runner=MockRunner(), inline_jobs=True, settings=settings_for_tests())
 
 
 @pytest.fixture

@@ -1,0 +1,29 @@
+{
+  "$defs": {
+    "IncidentStatus": {
+      "enum": [
+        "new",
+        "investigating",
+        "awaiting_approval",
+        "responding",
+        "resolved",
+        "closed",
+        "failed"
+      ],
+      "title": "IncidentStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "status": {
+      "$ref": "#/$defs/IncidentStatus"
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "title": "IncidentStatusPayload",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

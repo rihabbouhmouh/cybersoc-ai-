@@ -73,5 +73,5 @@ def decide(store: SqlStore, action_id: str, decision: ActionDecision, user: User
         scope.record(decision, stored, ActionStatus.approved if approved else ActionStatus.rejected,
                      user.id, correlation_id)
         if approved:
-            scope.touch_incident(IncidentStatus.responding)
+            scope.touch_incident(IncidentStatus.responding, correlation_id)
         return stored

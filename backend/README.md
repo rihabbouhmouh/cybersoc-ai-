@@ -30,6 +30,42 @@ Open http://127.0.0.1:8000/docs. Everything is lost when the server stops.
 Data now survives restarts. A seeded action expires after 24 hours and the database keeps it frozen:
 start an investigation on any incident to get a fresh action.
 
+## Investigations run in the background, with live events
+
+`POST /api/v1/incidents/{id}/investigations` answers **202 "queued"** at once. A worker thread runs the
+runner (`backend/runner.py`; the mock for now, Student 2's agents later) and every change becomes an event:
+
+    investigation.queued, incident.status_changed, investigation.started,
+    investigation.agent_step.completed (one per agent step), investigation.completed | investigation.failed,
+    incident.status_changed, and later action.decision.recorded
+
+Events are stored (append-only, numbered 1, 2, 3 per incident), so a page that reconnects catches up.
+Failures: a runner error or a timeout marks the job `failed` with a fixed reason (`runner_error`, `timeout`),
+never the error text. After a server restart, jobs that never finished are marked `failed` ("interrupted").
+Jobs live in the server process: run one server process, not several workers.
+
+For a runner: implement `run(request, alerts, now, emit)`, call `emit(agent, message)` after each step,
+return a `RunOutcome`. It must finish within `JOB_TIMEOUT_SECONDS` and must never execute actions.
+
+### WebSocket (agreement section 7.1)
+
+    POST /api/v1/ws/tickets                      -> {"ticket": "...", "expires_in_seconds": 30}
+    WSS  /api/v1/ws/incidents?token=<ticket>     one-use ticket, valid 30 seconds
+    client -> {"action": "subscribe", "incident_id": "inc-001", "last_sequence": 12}
+    server -> {"kind": "subscribed", ...}, then the events after 12, then new ones as they happen
+    client -> {"action": "unsubscribe", "incident_id": "inc-001"}
+
+Only the hash of a ticket is stored. The page's `Origin` must match (or be listed in `ALLOWED_ORIGINS`), so a page
+from another site cannot open a socket. Close codes: 1008 origin refused, 4401 ticket missing, wrong, used or
+expired, 1003 not text, 1009 message too large. Also `GET /api/v1/incidents/{id}/events?after_sequence=N` returns
+the same events as normal JSON. Events are notifications: after a gap, read the REST routes to reconcile.
+Note: the ticket is in the address, so it can appear in server access logs. It is useless after one use.
+
+## Settings (environment variables or `backend/.env`, see `.env.example`)
+
+`DATABASE_URL`, `SEED_DEMO`, `MOCK_RUNNER_DELAY` (default 0.6), `JOB_TIMEOUT_SECONDS` (default 120),
+`WS_POLL_SECONDS` (default 0.5), `ALLOWED_ORIGINS`.
+
 ## Tests
 
     python -m pytest -q                      # SQLite
@@ -44,6 +80,7 @@ start an investigation on any incident to get a fresh action.
 - `action_proposals`: never deleted, and action, incident, type, parameters, expiry and hash cannot change.
 - One decision per action (unique), and a decision must carry the stored proposal's hash (composite foreign key).
 - A decision is taken with the proposal row locked, so two people cannot decide the same action at once.
+- `incident_events` (migration 0002) is append-only too, and live events are checked against a typed payload per type.
 
 ## Changing the schema
 

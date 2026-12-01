@@ -1,6 +1,9 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import { api, newId, unwrap, type Schemas } from "./client";
+
+// How often to look again while an investigation is in progress (live events normally arrive first).
+const POLL_MS = import.meta.env.MODE === "test" ? 25 : 2000;
 
 export type IncidentStatus = Schemas["IncidentStatus"];
 export type Severity = Schemas["Severity"];
@@ -28,6 +31,7 @@ export function useIncident(incidentId: string) {
   return useQuery({
     queryKey: ["incident", incidentId],
     queryFn: () => unwrap(api.GET("/api/v1/incidents/{incident_id}", { params: { path: { incident_id: incidentId } } })),
+    refetchInterval: (query) => (query.state.data?.status === "investigating" ? POLL_MS : false),
   });
 }
 
@@ -36,6 +40,10 @@ export function useInvestigation(jobId: string | null | undefined) {
     queryKey: ["investigation", jobId],
     enabled: Boolean(jobId),
     queryFn: () => unwrap(api.GET("/api/v1/investigations/{job_id}", { params: { path: { job_id: jobId as string } } })),
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === "queued" || status === "running" ? POLL_MS : false;
+    },
   });
 }
 
@@ -44,6 +52,17 @@ export function useEvidence(incidentId: string) {
     queryKey: ["evidence", incidentId],
     queryFn: () =>
       unwrap(api.GET("/api/v1/incidents/{incident_id}/evidence", { params: { path: { incident_id: incidentId } } })),
+  });
+}
+
+/** Every action proposed for the incident, from all its investigations (a failed re-run must not hide them).
+ * refreshKey changes when the investigation changes state, so the list is fetched again then. */
+export function useIncidentActions(incidentId: string, refreshKey: string) {
+  return useQuery({
+    queryKey: ["action", "list", incidentId, refreshKey],
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/incidents/{incident_id}/actions", { params: { path: { incident_id: incidentId } } })),
+    placeholderData: keepPreviousData,
   });
 }
 

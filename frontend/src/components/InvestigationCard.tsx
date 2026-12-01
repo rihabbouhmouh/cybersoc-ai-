@@ -10,6 +10,16 @@ export function InvestigationCard({ job }: { job: Schemas["InvestigationJob"] })
         <strong>Investigation {job.job_id}</strong>
         <Badge value={job.status} />
       </div>
+      {(job.status === "queued" || job.status === "running") && (
+        <p className="muted" role="status">
+          {job.status === "queued" ? "Waiting to start…" : "Analysis in progress…"}
+        </p>
+      )}
+      {job.status === "failed" && (
+        <p className="notice notice-error" role="alert">
+          The investigation did not finish. You can start it again; see the live activity below for the reason.
+        </p>
+      )}
       {result?.status === "completed" && (
         <>
           <p>

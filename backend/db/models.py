@@ -122,3 +122,29 @@ class AuditRow(Base):
     correlation_id: Mapped[str] = mapped_column(Id)
     at: Mapped[datetime] = mapped_column(UTCDateTime)
     details: Mapped[dict] = mapped_column(JsonDoc)
+
+
+class EventRow(Base):
+    """Live events, kept so a client that reconnects can catch up (append-only, like the audit log).
+    `sequence` counts up per incident, starting at 1."""
+
+    __tablename__ = "incident_events"
+    event_id: Mapped[str] = mapped_column(Id, primary_key=True)
+    incident_id: Mapped[str] = mapped_column(ForeignKey("incidents.incident_id"), index=True)
+    sequence: Mapped[int] = mapped_column(Integer)
+    type: Mapped[str] = mapped_column(String(64))
+    occurred_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    correlation_id: Mapped[str] = mapped_column(Id)
+    payload: Mapped[dict] = mapped_column(JsonDoc)
+    __table_args__ = (UniqueConstraint("incident_id", "sequence"),)
+
+
+class TicketRow(Base):
+    """One-use WebSocket tickets. Only the SHA-256 of the ticket is stored, never the ticket itself."""
+
+    __tablename__ = "ws_tickets"
+    ticket_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(Id)
+    role: Mapped[str] = mapped_column(String(16))
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
+    used_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime)

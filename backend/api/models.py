@@ -13,6 +13,7 @@ from contracts.models import (
     InvestigationMode,
     InvestigationResult,
     InvestigationStatus,
+    WsEvent,
 )
 
 
@@ -59,3 +60,19 @@ class HealthResponse(Envelope):
     status: Literal["ok", "degraded"]
     version: str
     checks: dict[str, str]
+
+
+class WsTicket(Envelope):
+    ticket: str  # one-use, valid for a few seconds: put it in the WebSocket address, then discard it
+    expires_in_seconds: int
+
+
+class EventPage(Envelope):
+    incident_id: Id
+    items: list[WsEvent]
+    last_sequence: int  # pass it back as ?after_sequence= to get the next events
+
+
+class ActionList(Envelope):
+    incident_id: Id
+    items: list[ActionView]  # all proposals of the incident, from every investigation
