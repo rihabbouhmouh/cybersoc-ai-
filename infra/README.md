@@ -3,6 +3,25 @@
 The base Compose file defines PostgreSQL, Neo4j, Qdrant, the model server and
 MLflow. The observability overlay adds Grafana, Loki, Alloy and Prometheus.
 
+## Run the frontend and backend
+
+The application Compose file builds the React frontend and FastAPI backend as
+separate services. The frontend's Nginx server proxies `/api/` requests to the
+backend over the Compose network, so the browser uses the same origin for both.
+
+Run from the repository root:
+
+```bash
+docker compose -f infra/compose.app.yaml up --build -d
+```
+
+Open the frontend at [localhost:8081](http://localhost:8081). The backend is
+also available directly at [localhost:8000/docs](http://localhost:8000/docs).
+The backend uses its default in-memory SQLite database and demo incident; data
+is discarded when the backend container is recreated. This app-only Compose
+file is separate from `infra/compose.yaml` and does not start the infrastructure
+services.
+
 ## Repository integration notes
 
 Run commands below from the repository root. Copy `infra/.env.example` to
@@ -60,18 +79,12 @@ It is not automatically started by the base stack or the retrieval checks.
 
 ## Start the stack
 
-Install Docker with the Compose plugin. In the directory containing the four-service `compose.yaml`, create a `.env` file and replace these placeholders with your own secrets. Keep `.env` out of Git.
-
-```dotenv
-POSTGRES_PASSWORD=replace_with_a_strong_password
-NEO4J_PASSWORD=replace_with_a_different_strong_password
-QDRANT_API_KEY=replace_with_a_long_random_key
-```
+Install Docker with the Compose plugin. Set the required secrets in the repository-root `.env` file and keep it out of Git.
 
 ```bash
-docker compose up -d
-docker compose ps
-docker compose logs -f model-server
+docker compose --env-file .env -f infra/compose.yaml up -d
+docker compose --env-file .env -f infra/compose.yaml ps
+docker compose --env-file .env -f infra/compose.yaml logs -f model-server
 ```
 
 The first model startup downloads the weights from Hugging Face. Wait for the model to load before testing. The published ports are bound to localhost.
@@ -103,7 +116,7 @@ Read the reply in `choices[0].message.content`. Agent containers on the same Com
 ## Stop the stack
 
 ```bash
-docker compose down
+docker compose --env-file .env -f infra/compose.yaml down
 ```
 
 This preserves the database data and downloaded model in named volumes. Adding `-v` deletes those volumes.
@@ -113,11 +126,11 @@ This preserves the database data and downloaded model in named volumes. Adding `
 Start Grafana with the dashboard mounts (the other services are not required to load the dashboards):
 
 ```bash
-docker compose -f compose.yaml -f observability/compose.observability.yaml up -d --no-deps grafana
+docker compose --env-file .env -f infra/compose.yaml -f infra/observability/compose.observability.yaml up -d --no-deps grafana
 ```
 
 Open [Grafana](http://localhost:3000), sign in with your existing credentials
-(`GRAFANA_ADMIN_PASSWORD` in `.env` initializes a new installation), and open the
+(`GRAFANA_ADMIN_PASSWORD` in the repository-root `.env` initializes a new installation), and open the
 **CyberSOC** folder:
 
 - **CyberSOC · Model Inference** — readiness, scrape status, generation speed,
@@ -129,12 +142,13 @@ Dashboard JSON lives in `observability/monitoring/grafana/dashboards/`; the file
 `observability/monitoring/grafana/provisioning/dashboards/cybersoc.yaml`. Both directories are
 mounted read-only with Fedora SELinux `:ro,Z`. UI saves are disabled. Edit and
 commit the JSON in your Git checkout; Grafana polls it every 10 seconds. Keep
-secrets in `.env`, never in dashboard JSON. These files are tracked in this repository.
+secrets in the repository-root `.env`, never in dashboard JSON. This workspace currently has no usable
+Git metadata, so these files have not been committed here.
 
 The existing `grafana_data:/var/lib/grafana` mount is retained. Its explicit name
 defaults to the previously existing `project_grafana_data` volume, even when using
 the `cybersoc` Compose project. On a new machine, first run
-`docker volume create project_grafana_data`, or set `GRAFANA_DATA_VOLUME` in `.env`
+`docker volume create project_grafana_data`, or set `GRAFANA_DATA_VOLUME` in the repository-root `.env`
 to an existing volume name. No Loki/Alloy volume definitions were changed.
 
 ### Metric sources
@@ -181,7 +195,7 @@ restart.
 ### Start Prometheus and provision its Grafana data source
 
 ```bash
-docker compose -f compose.yaml -f observability/compose.observability.yaml up -d --no-deps model-server prometheus grafana
+docker compose --env-file .env -f infra/compose.yaml -f infra/observability/compose.observability.yaml up -d --no-deps model-server prometheus grafana
 ```
 
 Prometheus keeps 15 days of metric history in `cybersoc_prometheus_data` and
