@@ -16,6 +16,7 @@ from typing import Callable, Protocol
 
 from contracts.models import (
     ActionProposal,
+    ActionStatus,
     ActionType,
     AlertEvent,
     BlockIpParameters,
@@ -40,6 +41,61 @@ class RunOutcome:
     result: InvestigationResult
     evidence: list[Evidence]
     proposals: list[ActionProposal]
+
+
+class InvalidRunnerOutput(ValueError):
+    """A runner returned something the backend must not store. The text names the problem and the
+    ids involved, never model output, so it is safe to write to the server log."""
+
+
+TERMINAL_STATUSES = (InvestigationStatus.completed, InvestigationStatus.failed, InvestigationStatus.cancelled)
+
+
+def check_outcome(outcome: "RunOutcome", *, job_id: str, incident_id: str,
+                  stored_evidence_ids: "set[str] | frozenset[str]" = frozenset()) -> "RunOutcome":
+    """Checks what a runner returned against the job it was started for, and returns the version
+    that may be stored. Raises InvalidRunnerOutput when it cannot be trusted. A runner is code written
+    by someone else (Student 2's agents): the backend does not take its word for anything.
+
+      * the result belongs to this job and this incident, and its status is final
+      * evidence ids are unique, and every id the result or a proposal cites really exists
+        (in this outcome, or already stored for this incident)
+      * every proposal belongs to this incident, has a new unique action id, and is listed by the result
+      * approval_required is forced to True and status to pending_approval: a runner cannot waive
+        approval or hand in an action that is already "approved". (The approval hash is set by the store.)
+    """
+    result = outcome.result
+    if result.investigation_id != job_id:
+        raise InvalidRunnerOutput(f"result belongs to investigation {result.investigation_id!r}, expected {job_id!r}")
+    if result.incident_id != incident_id:
+        raise InvalidRunnerOutput(f"result belongs to incident {result.incident_id!r}, expected {incident_id!r}")
+    if result.status not in TERMINAL_STATUSES:
+        raise InvalidRunnerOutput(f"result status {result.status.value!r} is not a final status")
+
+    evidence_ids = [e.evidence_id for e in outcome.evidence]
+    if len(set(evidence_ids)) != len(evidence_ids):
+        raise InvalidRunnerOutput("the same evidence id is returned twice")
+    known = set(evidence_ids) | set(stored_evidence_ids)
+    for cited in result.evidence_ids:
+        if cited not in known:
+            raise InvalidRunnerOutput(f"result cites unknown evidence id {cited!r}")
+
+    action_ids = [p.action_id for p in outcome.proposals]
+    if len(set(action_ids)) != len(action_ids):
+        raise InvalidRunnerOutput("the same action id is proposed twice")
+    if set(result.action_proposal_ids) != set(action_ids):
+        raise InvalidRunnerOutput("result.action_proposal_ids does not match the returned proposals")
+    safe: list[ActionProposal] = []
+    for proposal in outcome.proposals:
+        if proposal.incident_id != incident_id:
+            raise InvalidRunnerOutput(
+                f"proposal {proposal.action_id!r} belongs to incident {proposal.incident_id!r}, expected {incident_id!r}")
+        for cited in proposal.evidence_ids:
+            if cited not in known:
+                raise InvalidRunnerOutput(f"proposal {proposal.action_id!r} cites unknown evidence id {cited!r}")
+        safe.append(proposal.model_copy(update={
+            "approval_required": True, "status": ActionStatus.pending_approval}))
+    return RunOutcome(result=result, evidence=list(outcome.evidence), proposals=safe)
 
 
 class InvestigationRunner(Protocol):

@@ -45,7 +45,7 @@ from .db.engine import is_memory_sqlite
 from .db.migrate import MIGRATE_HINT, is_up_to_date
 from .errors import ApiError
 from .ids import new_id
-from .runner import RunOutcome
+from .runner import RunOutcome, check_outcome
 
 DEFAULT_MODEL_ID = "qwen-soc-v1"  # example value from the agreement
 CLOSED_STATUSES = {IncidentStatus.resolved, IncidentStatus.closed}
@@ -465,6 +465,8 @@ class SqlStore:
         """Last transaction: results, proposals, job and incident status and events, all or nothing.
         A result that arrives after the job was failed (timeout, restart) is thrown away.
 
+        The runner's output is checked first (check_outcome); output that fails the checks raises
+        InvalidRunnerOutput, nothing is stored, and the service marks the job failed ("runner_error").
         A result whose status is failed or cancelled fails the incident and stores no proposals: an
         investigation that did not finish must not leave actions waiting for a human to approve."""
         with self.session() as s:
@@ -473,13 +475,23 @@ class SqlStore:
                 return False
             incident_row = s.get(m.IncidentRow, row.incident_id, with_for_update=True)
             incident = _load(Incident, incident_row.payload)
-            finished = outcome.result.status == InvestigationStatus.completed
-            self._insert_evidence(s, incident.incident_id, outcome.evidence)
-            proposals = outcome.proposals if finished else []
+            stored_ids = set(s.scalars(select(m.EvidenceRow.evidence_id).where(
+                m.EvidenceRow.incident_id == incident.incident_id)))
+            checked = check_outcome(outcome, job_id=job_id, incident_id=incident.incident_id,
+                                    stored_evidence_ids=stored_ids)
+            corrected = [a.action_id for a, b in zip(outcome.proposals, checked.proposals)
+                         if (a.approval_required, a.status) != (b.approval_required, b.status)]
+            if corrected:  # the runner asked for something it may not (no approval, or an already decided state)
+                self._audit(s, "investigation.runner_output_corrected", "system", job_id, "refused",
+                            correlation_id, {"action_ids": corrected})
+
+            finished = checked.result.status == InvestigationStatus.completed
+            self._insert_evidence(s, incident.incident_id, checked.evidence)
+            proposals = checked.proposals if finished else []
             for proposal in proposals:
                 self._insert_proposal(s, proposal)
             job = InvestigationJob(correlation_id=correlation_id, job_id=job_id, incident_id=incident.incident_id,
-                                   status=outcome.result.status, result=outcome.result)
+                                   status=checked.result.status, result=checked.result)
             row.status, row.payload = job.status.value, _dump(job)
             if finished:
                 self._append_event(s, incident.incident_id, "investigation.completed",
@@ -492,8 +504,8 @@ class SqlStore:
                 # The reason list in the event contract is fixed, so a runner that reports failure
                 # (or cancellation) shows up as runner_error; the exact status is in the job and the audit log.
                 self._audit(s, "investigation.failed", "system", job_id, "refused", correlation_id,
-                            {"reason": "runner_reported_" + outcome.result.status.value,
-                             "proposals_discarded": len(outcome.proposals)})
+                            {"reason": "runner_reported_" + checked.result.status.value,
+                             "proposals_discarded": len(checked.proposals)})
                 self._append_event(s, incident.incident_id, "investigation.failed",
                                    {"investigation_id": job_id, "reason": "runner_error"}, correlation_id)
                 self._set_incident_status(s, incident, IncidentStatus.failed, correlation_id)

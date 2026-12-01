@@ -61,6 +61,13 @@ expired, 1003 not text, 1009 message too large. Also `GET /api/v1/incidents/{id}
 the same events as normal JSON. Events are notifications: after a gap, read the REST routes to reconcile.
 Note: the ticket is in the address, so it can appear in server access logs. It is useless after one use.
 
+**What is checked on a runner's output** (`check_outcome` in `backend/runner.py`, applied in `store.complete_job`):
+the result belongs to this job and incident and has a final status; evidence ids are unique and every id cited by the
+result or a proposal exists; every proposal belongs to this incident and is listed by the result; `approval_required` is
+forced to `true` and `status` to `pending_approval` (a correction is audited as `investigation.runner_output_corrected`).
+Output that fails a check stores nothing and fails the job with the fixed reason `runner_error`; the details (ids, never
+model text) go to the server log.
+
 **A result whose status is `failed` or `cancelled`** fails the incident, emits `investigation.failed` (reason
 `runner_error`: the reason list in the event contract is fixed), and stores no proposals: an unfinished
 investigation must not leave actions to approve. The exact status stays in the job and in the audit log.
