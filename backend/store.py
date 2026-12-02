@@ -6,18 +6,21 @@ Rules this module keeps:
     on PostgreSQL, write lock on SQLite), so two people cannot decide the same action at once
   * audit entries are only ever added, never changed (the database also refuses changes)
 """
+import hashlib
 import json
+import secrets
 import threading
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Iterator, Optional, TypeVar
 
 from pydantic import BaseModel
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, delete, func, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
+from contracts.events import validate_payload
 from contracts.hashing import compute_proposal_hash
 from contracts.models import (
     ActionDecision,
@@ -31,19 +34,23 @@ from contracts.models import (
     IncidentStatus,
     InvestigationMode,
     InvestigationRequest,
+    InvestigationStatus,
     Severity,
+    WsEvent,
 )
 
 from .api.models import InvestigationJob
 from .db import models as m
 from .db.engine import is_memory_sqlite
-from .db.migrate import MIGRATE_HINT, is_up_to_date
+from .db.errors import explain_connection_problem, explain_schema_state
+from .db.migrate import MIGRATE_HINT, current_revision, head_revision
 from .errors import ApiError
 from .ids import new_id
-from .runner import InvestigationRunner, MockRunner
+from .runner import RunOutcome, check_outcome
 
 DEFAULT_MODEL_ID = "qwen-soc-v1"  # example value from the agreement
 CLOSED_STATUSES = {IncidentStatus.resolved, IncidentStatus.closed}
+TICKET_TTL_SECONDS = 30
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -74,11 +81,9 @@ class AuditEvent:
 
 
 class SqlStore:
-    def __init__(self, engine: Engine, clock: Callable[[], datetime] = _utc_now,
-                 runner: Optional[InvestigationRunner] = None):
+    def __init__(self, engine: Engine, clock: Callable[[], datetime] = _utc_now):
         self.engine = engine
         self.clock = clock
-        self.runner = runner or MockRunner()
         self._sessions = sessionmaker(engine, expire_on_commit=False)
         # One shared connection (in-memory SQLite) cannot be used by two threads at once.
         self._mutex = threading.RLock() if is_memory_sqlite(engine) else None
@@ -113,15 +118,20 @@ class SqlStore:
             return False
 
     def check_schema(self) -> None:
-        """Fail early, with the fix, when the database has not been migrated."""
+        """Fail early, with the fix, when the database cannot be used or has not been migrated."""
         try:
-            ok = is_up_to_date(self.engine)
+            current, head = current_revision(self.engine), head_revision()
         except SQLAlchemyError as exc:
-            raise RuntimeError(
-                f"Cannot use the database ({type(exc).__name__}). Is it running? Check DATABASE_URL."
-            ) from None
-        if not ok:
-            raise RuntimeError(f"Database schema is missing or out of date. {MIGRATE_HINT}")
+            raise RuntimeError(self._explain_connection_error(exc)) from None
+        if current != head:
+            raise RuntimeError(explain_schema_state(current, head, MIGRATE_HINT))
+
+    def _explain_connection_error(self, exc: SQLAlchemyError) -> str:
+        """A message that says what is wrong and what to check. The password is never shown."""
+        url = self.engine.url
+        return explain_connection_problem(
+            str(getattr(exc, "orig", exc)), host=url.host, port=url.port, user=url.username,
+            database=url.database, error_name=type(exc).__name__)
 
     # ---- audit (append-only) -------------------------------------------------
     def _audit(self, s: Session, event_type: str, actor: str, subject_id: str, outcome: str,
@@ -220,17 +230,33 @@ class SqlStore:
                              .order_by(m.EvidenceRow.row_id))
             return [_load(Evidence, r.payload) for r in rows]
 
-    def add_evidence(self, incident_id: str, items: list[Evidence]) -> None:
+    def add_evidence(self, incident_id: str, items: list[Evidence]) -> int:
+        """Stores evidence for an incident. Returns how many items were new."""
         with self.session() as s:
-            if s.get(m.IncidentRow, incident_id) is None:
+            # The incident row is locked, so two writers cannot both decide "not stored yet" for the same id.
+            if s.get(m.IncidentRow, incident_id, with_for_update=True) is None:
                 raise ApiError(404, ErrorCode.NOT_FOUND, "Incident not found")
-            self._insert_evidence(s, incident_id, items)
+            return self._insert_evidence(s, incident_id, items)
 
     @staticmethod
-    def _insert_evidence(s: Session, incident_id: str, items: list[Evidence]) -> None:
+    def _insert_evidence(s: Session, incident_id: str, items: list[Evidence]) -> int:
+        """Idempotent: an evidence id that this incident already holds is kept as it was stored (first
+        one wins: stored evidence is a record of what was shown, it is never rewritten). The same id in
+        another incident is fine. The caller holds the incident row lock. Returns the number inserted."""
+        wanted = {item.evidence_id for item in items}
+        if not wanted:
+            return 0
+        have = set(s.scalars(select(m.EvidenceRow.evidence_id).where(
+            m.EvidenceRow.incident_id == incident_id, m.EvidenceRow.evidence_id.in_(wanted))))
+        inserted = 0
         for item in items:
+            if item.evidence_id in have:  # stored earlier, or repeated inside this same list
+                continue
+            have.add(item.evidence_id)
             s.add(m.EvidenceRow(evidence_id=item.evidence_id, incident_id=incident_id,
                                 retrieved_at=item.retrieved_at, payload=_dump(item)))
+            inserted += 1
+        return inserted
 
     # ---- proposals -----------------------------------------------------------------
     @staticmethod
@@ -267,6 +293,86 @@ class SqlStore:
                 _load(ActionExecutionResult, execution.payload) if execution is not None else None,
             )
 
+    # ---- live events ---------------------------------------------------------------
+    def _append_event(self, s: Session, incident_id: str, event_type: str, payload: dict, correlation_id: str) -> WsEvent:
+        """Adds an event to the incident's log inside the caller's transaction (so it exists only if
+        the change it announces was committed). The incident row is locked: two writers cannot take
+        the same sequence number, and the unique constraint is the backstop."""
+        payload = validate_payload(event_type, payload)
+        s.execute(select(m.IncidentRow.incident_id).where(m.IncidentRow.incident_id == incident_id).with_for_update())
+        sequence = (s.scalar(select(func.max(m.EventRow.sequence)).where(m.EventRow.incident_id == incident_id)) or 0) + 1
+        event = WsEvent(correlation_id=correlation_id, event_id=new_id("live"), type=event_type,
+                        occurred_at=self.now(), incident_id=incident_id, sequence=sequence, payload=payload)
+        s.add(m.EventRow(event_id=event.event_id, incident_id=incident_id, sequence=sequence, type=event_type,
+                         occurred_at=event.occurred_at, correlation_id=correlation_id, payload=payload))
+        s.flush()
+        return event
+
+    def emit(self, incident_id: str, event_type: str, payload: dict, correlation_id: str) -> WsEvent:
+        with self.session() as s:
+            return self._append_event(s, incident_id, event_type, payload, correlation_id)
+
+    def list_events(self, incident_id: str, after_sequence: int = 0, limit: int = 200) -> list[WsEvent]:
+        with self.session() as s:
+            rows = s.scalars(select(m.EventRow).where(m.EventRow.incident_id == incident_id,
+                                                      m.EventRow.sequence > after_sequence)
+                             .order_by(m.EventRow.sequence).limit(limit))
+            return [WsEvent(correlation_id=r.correlation_id, event_id=r.event_id, type=r.type,
+                            occurred_at=r.occurred_at, incident_id=r.incident_id, sequence=r.sequence,
+                            payload=r.payload) for r in rows]
+
+    def _set_incident_status(self, s: Session, incident: Incident, status: IncidentStatus, correlation_id: str,
+                             **changes: Any) -> Incident:
+        updated = incident.model_copy(update={"status": status, "updated_at": self.now(), **changes})
+        self._put_incident(s, updated)
+        if status != incident.status:
+            self._append_event(s, incident.incident_id, "incident.status_changed", {"status": status.value}, correlation_id)
+        return updated
+
+    # ---- WebSocket tickets -----------------------------------------------------------
+    @staticmethod
+    def _ticket_hash(ticket: str) -> str:
+        return hashlib.sha256(ticket.encode("utf-8")).hexdigest()
+
+    def create_ws_ticket(self, user_id: str, role: str) -> tuple[str, int]:
+        """A random one-use ticket that lets one WebSocket connect within TICKET_TTL_SECONDS.
+        Only its hash is stored. (The agreement: never put long-lived tokens in a URL.)"""
+        ticket = secrets.token_urlsafe(32)
+        now = self.now()
+        with self.session() as s:
+            s.execute(delete(m.TicketRow).where(m.TicketRow.expires_at < now - timedelta(hours=1)))
+            s.add(m.TicketRow(ticket_hash=self._ticket_hash(ticket), user_id=user_id, role=role,
+                              expires_at=now + timedelta(seconds=TICKET_TTL_SECONDS)))
+        return ticket, TICKET_TTL_SECONDS
+
+    def consume_ws_ticket(self, ticket: str) -> Optional[tuple[str, str]]:
+        """(user_id, role) if the ticket is valid, unused and unexpired. It can never be used again."""
+        if not ticket or len(ticket) > 200:
+            return None
+        digest, now = self._ticket_hash(ticket), self.now()
+        with self.session() as s:
+            result = s.execute(update(m.TicketRow).where(
+                m.TicketRow.ticket_hash == digest, m.TicketRow.used_at.is_(None), m.TicketRow.expires_at > now,
+            ).values(used_at=now))
+            if result.rowcount != 1:
+                return None
+            row = s.get(m.TicketRow, digest)
+            return row.user_id, row.role
+
+    def list_action_views(self, incident_id: str) -> list[tuple[ActionProposal, Optional[ActionDecision],
+                                                              Optional[ActionExecutionResult]]]:
+        """Every proposal of the incident, whichever investigation made it, newest approval window first."""
+        with self.session() as s:
+            rows = list(s.scalars(select(m.ProposalRow).where(m.ProposalRow.incident_id == incident_id)
+                                  .order_by(m.ProposalRow.expires_at.desc(), m.ProposalRow.action_id)))
+            ids = [r.action_id for r in rows]
+            decisions = {r.action_id: _load(ActionDecision, r.stored_payload) for r in s.scalars(
+                select(m.DecisionRow).where(m.DecisionRow.action_id.in_(ids)))} if ids else {}
+            executions = {r.action_id: _load(ActionExecutionResult, r.payload) for r in s.scalars(
+                select(m.ExecutionRow).where(m.ExecutionRow.action_id.in_(ids)))} if ids else {}
+            return [(_load(ActionProposal, r.payload), decisions.get(r.action_id), executions.get(r.action_id))
+                    for r in rows]
+
     # ---- investigations --------------------------------------------------------------
     def get_job(self, job_id: str) -> InvestigationJob:
         with self.session() as s:
@@ -275,9 +381,22 @@ class SqlStore:
                 raise ApiError(404, ErrorCode.NOT_FOUND, "Investigation not found")
             return _load(InvestigationJob, row.payload)
 
-    def start_investigation(self, incident_id: str, key: str, mode: InvestigationMode,
-                            model_id: Optional[str], requested_by: str,
-                            correlation_id: str) -> InvestigationJob:
+    def get_incident_alerts(self, incident_id: str) -> list[AlertEvent]:
+        with self.session() as s:
+            row = s.get(m.IncidentRow, incident_id)
+            if row is None:
+                raise ApiError(404, ErrorCode.NOT_FOUND, "Incident not found")
+            incident = _load(Incident, row.payload)
+            stored = {r.event_id: _load(AlertEvent, r.payload) for r in s.scalars(
+                select(m.AlertRow).where(m.AlertRow.event_id.in_(incident.alert_ids)))}
+            return [stored[i] for i in incident.alert_ids if i in stored]
+
+    def create_job(self, incident_id: str, key: str, mode: InvestigationMode, model_id: Optional[str],
+                   requested_by: str, correlation_id: str) -> tuple[InvestigationJob, Optional[InvestigationRequest]]:
+        """First transaction of an investigation: record that it was asked for, and nothing else.
+
+        Returns (job, request). request is None when this Idempotency-Key was already used: the
+        caller gets the existing job back and must not start a second run."""
         for _ in range(2):  # the same key sent twice at the same moment: the loser reads the winner's job
             try:
                 with self.session() as s:
@@ -286,7 +405,7 @@ class SqlStore:
                         raise ApiError(404, ErrorCode.NOT_FOUND, "Incident not found")
                     done = s.get(m.IdempotencyRow, (incident_id, key))
                     if done is not None:
-                        return _load(InvestigationJob, s.get(m.JobRow, done.job_id).payload)
+                        return _load(InvestigationJob, s.get(m.JobRow, done.job_id).payload), None
                     incident = _load(Incident, row.payload)
                     if incident.status in CLOSED_STATUSES:
                         raise ApiError(409, ErrorCode.CONFLICT, "Incident is already resolved or closed")
@@ -296,31 +415,121 @@ class SqlStore:
                         correlation_id=correlation_id, investigation_id=new_id("inv"),
                         incident_id=incident_id, alert_ids=incident.alert_ids, requested_at=now,
                         mode=mode, model_id=model_id or DEFAULT_MODEL_ID, requested_by=requested_by)
-                    self._audit(s, "investigation.requested", requested_by, request.investigation_id,
-                                "accepted", correlation_id, {"incident_id": incident_id, "mode": mode.value})
-
-                    stored = {r.event_id: _load(AlertEvent, r.payload) for r in s.scalars(
-                        select(m.AlertRow).where(m.AlertRow.event_id.in_(incident.alert_ids)))}
-                    alerts = [stored[i] for i in incident.alert_ids if i in stored]
-                    outcome = self.runner.run(request, alerts, now)  # Step 6: async, with WebSocket events
-                    result = outcome.result
-
                     job = InvestigationJob(correlation_id=correlation_id, job_id=request.investigation_id,
-                                           incident_id=incident_id, status=result.status, result=result)
+                                           incident_id=incident_id, status=InvestigationStatus.queued, result=None)
                     s.add(m.JobRow(job_id=job.job_id, incident_id=incident_id, status=job.status.value,
                                    created_at=now, payload=_dump(job)))
                     s.flush()
                     s.add(m.IdempotencyRow(incident_id=incident_id, key=key, job_id=job.job_id, created_at=now))
-                    self._insert_evidence(s, incident_id, outcome.evidence)
-                    for proposal in outcome.proposals:
-                        self._insert_proposal(s, proposal)
-                    new_status = IncidentStatus.awaiting_approval if outcome.proposals else IncidentStatus.resolved
-                    self._put_incident(s, incident.model_copy(update={
-                        "status": new_status, "current_investigation_id": job.job_id, "updated_at": now}))
-                    return job
+                    self._audit(s, "investigation.requested", requested_by, job.job_id, "accepted",
+                                correlation_id, {"incident_id": incident_id, "mode": mode.value})
+                    self._append_event(s, incident_id, "investigation.queued",
+                                       {"investigation_id": job.job_id}, correlation_id)
+                    self._set_incident_status(s, incident, IncidentStatus.investigating, correlation_id,
+                                              current_investigation_id=job.job_id)
+                    return job, request
             except IntegrityError:
                 continue
         raise ApiError(409, ErrorCode.CONFLICT, "Could not start the investigation, please try again")
+
+    def mark_running(self, job_id: str, correlation_id: str) -> bool:
+        """queued -> running. False when the job is not queued any more (for example failed by a restart)."""
+        with self.session() as s:
+            row = s.get(m.JobRow, job_id, with_for_update=True)
+            if row is None or row.status != InvestigationStatus.queued.value:
+                return False
+            job = _load(InvestigationJob, row.payload).model_copy(update={"status": InvestigationStatus.running})
+            row.status, row.payload = job.status.value, _dump(job)
+            self._append_event(s, job.incident_id, "investigation.started", {"investigation_id": job_id}, correlation_id)
+            return True
+
+    def record_step(self, job_id: str, agent: str, message: str, correlation_id: str) -> bool:
+        """An agent finished a step. Ignored (False) once the job is no longer running, for example
+        after a timeout: a late runner must not keep talking."""
+        with self.session() as s:
+            row = s.get(m.JobRow, job_id)
+            if row is None or row.status != InvestigationStatus.running.value:
+                return False
+            self._append_event(s, row.incident_id, "investigation.agent_step.completed",
+                               {"investigation_id": job_id, "agent": agent[:200], "status": "completed",
+                                "message": message[:500] or "-"}, correlation_id)
+            return True
+
+    def complete_job(self, job_id: str, outcome: RunOutcome, correlation_id: str) -> bool:
+        """Last transaction: results, proposals, job and incident status and events, all or nothing.
+        A result that arrives after the job was failed (timeout, restart) is thrown away.
+
+        The runner's output is checked first (check_outcome); output that fails the checks raises
+        InvalidRunnerOutput, nothing is stored, and the service marks the job failed ("runner_error").
+        A result whose status is failed or cancelled fails the incident and stores no proposals: an
+        investigation that did not finish must not leave actions waiting for a human to approve."""
+        with self.session() as s:
+            row = s.get(m.JobRow, job_id, with_for_update=True)
+            if row is None or row.status != InvestigationStatus.running.value:
+                return False
+            incident_row = s.get(m.IncidentRow, row.incident_id, with_for_update=True)
+            incident = _load(Incident, incident_row.payload)
+            stored_ids = set(s.scalars(select(m.EvidenceRow.evidence_id).where(
+                m.EvidenceRow.incident_id == incident.incident_id)))
+            checked = check_outcome(outcome, job_id=job_id, incident_id=incident.incident_id,
+                                    stored_evidence_ids=stored_ids)
+            corrected = [a.action_id for a, b in zip(outcome.proposals, checked.proposals)
+                         if (a.approval_required, a.status) != (b.approval_required, b.status)]
+            if corrected:  # the runner asked for something it may not (no approval, or an already decided state)
+                self._audit(s, "investigation.runner_output_corrected", "system", job_id, "refused",
+                            correlation_id, {"action_ids": corrected})
+
+            finished = checked.result.status == InvestigationStatus.completed
+            self._insert_evidence(s, incident.incident_id, checked.evidence)
+            proposals = checked.proposals if finished else []
+            for proposal in proposals:
+                self._insert_proposal(s, proposal)
+            job = InvestigationJob(correlation_id=correlation_id, job_id=job_id, incident_id=incident.incident_id,
+                                   status=checked.result.status, result=checked.result)
+            row.status, row.payload = job.status.value, _dump(job)
+            if finished:
+                self._append_event(s, incident.incident_id, "investigation.completed",
+                                   {"investigation_id": job_id, "action_ids": [p.action_id for p in proposals]},
+                                   correlation_id)
+                self._set_incident_status(
+                    s, incident, IncidentStatus.awaiting_approval if proposals else IncidentStatus.resolved,
+                    correlation_id)
+            else:
+                # The reason list in the event contract is fixed, so a runner that reports failure
+                # (or cancellation) shows up as runner_error; the exact status is in the job and the audit log.
+                self._audit(s, "investigation.failed", "system", job_id, "refused", correlation_id,
+                            {"reason": "runner_reported_" + checked.result.status.value,
+                             "proposals_discarded": len(checked.proposals)})
+                self._append_event(s, incident.incident_id, "investigation.failed",
+                                   {"investigation_id": job_id, "reason": "runner_error"}, correlation_id)
+                self._set_incident_status(s, incident, IncidentStatus.failed, correlation_id)
+            return True
+
+    def fail_job(self, job_id: str, reason: str, correlation_id: str) -> bool:
+        """reason is one of: runner_error, timeout, interrupted. The incident can be investigated again."""
+        with self.session() as s:
+            row = s.get(m.JobRow, job_id, with_for_update=True)
+            if row is None or row.status not in (InvestigationStatus.queued.value, InvestigationStatus.running.value):
+                return False
+            incident_row = s.get(m.IncidentRow, row.incident_id, with_for_update=True)
+            incident = _load(Incident, incident_row.payload)
+            job = _load(InvestigationJob, row.payload).model_copy(
+                update={"status": InvestigationStatus.failed, "result": None})
+            row.status, row.payload = job.status.value, _dump(job)
+            self._audit(s, "investigation.failed", "system", job_id, "refused", correlation_id, {"reason": reason})
+            self._append_event(s, incident.incident_id, "investigation.failed",
+                               {"investigation_id": job_id, "reason": reason}, correlation_id)
+            self._set_incident_status(s, incident, IncidentStatus.failed, correlation_id)
+            return True
+
+    def recover_interrupted_jobs(self, started_before: datetime) -> int:
+        """After a restart, background jobs that never finished are marked failed ("interrupted")."""
+        with self.session() as s:
+            stuck = [(r.job_id, _load(InvestigationJob, r.payload).correlation_id) for r in s.scalars(
+                select(m.JobRow).where(
+                    m.JobRow.status.in_([InvestigationStatus.queued.value, InvestigationStatus.running.value]),
+                    m.JobRow.created_at < started_before))]
+        return sum(1 for job_id, correlation_id in stuck if self.fail_job(job_id, "interrupted", correlation_id))
 
     # ---- decisions ---------------------------------------------------------------------
     @contextmanager
@@ -397,10 +606,12 @@ class DecisionScope:
         self._set_status(new_status)
         self.audit("action.decision.recorded", actor, "accepted", correlation_id,
                    {"decision": stored.decision.value, "proposal_hash": received.proposal_hash})
+        assert self.proposal is not None
+        self._store._append_event(self._s, self.proposal.incident_id, "action.decision.recorded",
+                                  {"action_id": self.action_id, "decision": stored.decision.value}, correlation_id)
 
-    def touch_incident(self, status: IncidentStatus) -> None:
+    def touch_incident(self, status: IncidentStatus, correlation_id: str) -> None:
         assert self.proposal is not None
         row = self._s.get(m.IncidentRow, self.proposal.incident_id, with_for_update=True)
         if row is not None:
-            incident = _load(Incident, row.payload).model_copy(update={"status": status, "updated_at": self._store.now()})
-            self._store._put_incident(self._s, incident)
+            self._store._set_incident_status(self._s, _load(Incident, row.payload), status, correlation_id)

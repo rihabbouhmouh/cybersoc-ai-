@@ -13,6 +13,22 @@ class Settings(BaseSettings):
     # Load the demo incident at start. Default: yes for the in-memory database, no otherwise.
     seed_demo: Optional[bool] = None
 
+    # Investigations
+    # Which runner to use: empty or "mock" (default), or "package.module:Name" (see backend/runner_loader.py).
+    runner: Optional[str] = None
+    mock_runner_delay: float = 0.6  # seconds between the mock runner's steps (so the live page can be watched)
+    job_timeout_seconds: float = 120.0
+    max_investigation_workers: int = 4
+
+    # WebSocket
+    ws_poll_seconds: float = 0.5  # how often a connection looks for new events
+    # Extra browser origins allowed to open a WebSocket (comma separated). The page's own origin is always allowed.
+    allowed_origins: str = ""
+
+    @property
+    def allowed_origin_list(self) -> list[str]:
+        return [o.strip().rstrip("/") for o in self.allowed_origins.split(",") if o.strip()]
+
 
 def get_settings() -> Settings:
     return Settings()

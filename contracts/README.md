@@ -4,6 +4,7 @@ Owner: Student 4. Source: the Team Architecture and Integration Agreement, secti
 
 - `models.py`: Pydantic models, the source of truth. `Evidence` is NOT defined here: it is imported from
   Student 3's `rag/contracts.py` (one source of truth; a copy drifted and broke CI).
+- `events.py`: typed payload per live-event type, the WebSocket subscribe message and control messages.
 - `hashing.py`: `compute_proposal_hash()`, binds an approval to the exact action and parameters.
 - `export_schemas.py`: writes `jsonschema/*.json` from the models.
 - `examples/`: valid payloads (from the agreement). `examples/invalid/`: payloads that must be rejected.

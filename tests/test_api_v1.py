@@ -305,9 +305,11 @@ def test_concurrent_decisions_only_one_wins(store, client):
 # --------------------------------------------------------------------------- #
 # OpenAPI
 # --------------------------------------------------------------------------- #
-def test_openapi_has_the_nine_routes_and_one_error_format(app):
+def test_openapi_has_the_twelve_routes_event_schemas_and_one_error_format(app):
     spec = app.openapi()
-    assert len(spec["paths"]) == 9
+    assert len(spec["paths"]) == 12
+    for name in ("WsEvent", "AgentStepPayload", "WsClientMessage", "WsControl"):
+        assert name in spec["components"]["schemas"]
     assert "HTTPValidationError" not in spec["components"]["schemas"]
     assert "ErrorResponse" in spec["components"]["schemas"]
 

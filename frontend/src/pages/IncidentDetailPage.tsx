@@ -1,8 +1,10 @@
 import { Link, useParams } from "react-router-dom";
-import { useEvidence, useIncident, useInvestigation, useStartInvestigation } from "../api/hooks";
+import { useEvidence, useIncident, useIncidentActions, useInvestigation, useStartInvestigation } from "../api/hooks";
+import { useIncidentEvents } from "../api/useIncidentEvents";
 import { ActionCard } from "../components/ActionCard";
 import { Badge } from "../components/Badge";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { EventTimeline } from "../components/EventTimeline";
 import { EvidenceList } from "../components/EvidenceList";
 import { InvestigationCard } from "../components/InvestigationCard";
 import { formatDateTime } from "../lib/format";
@@ -13,6 +15,8 @@ export function IncidentDetailPage() {
   const job = useInvestigation(incident.data?.current_investigation_id);
   const evidence = useEvidence(incidentId);
   const start = useStartInvestigation(incidentId);
+  const live = useIncidentEvents(incidentId);
+  const actions = useIncidentActions(incidentId, `${job.data?.job_id ?? ""}:${job.data?.status ?? ""}`);
 
   if (incident.isPending) return <p className="muted">Loading incident…</p>;
   if (incident.isError) {
@@ -26,7 +30,8 @@ export function IncidentDetailPage() {
 
   const data = incident.data;
   const closed = data.status === "resolved" || data.status === "closed";
-  const actionIds = job.data?.result?.action_proposal_ids ?? [];
+  const inProgress = job.data?.status === "queued" || job.data?.status === "running" || data.status === "investigating";
+  const actionIds = actions.data?.items.map((item) => item.proposal.action_id) ?? [];
 
   return (
     <section>
@@ -40,15 +45,18 @@ export function IncidentDetailPage() {
 
       <div className="section-head">
         <h2>Investigation</h2>
-        <button type="button" className="primary" disabled={closed || start.isPending} onClick={() => start.mutate()}>
-          {start.isPending ? "Starting…" : data.current_investigation_id ? "Run again" : "Start investigation"}
+        <button type="button" className="primary" disabled={closed || inProgress || start.isPending} onClick={() => start.mutate()}>
+          {start.isPending ? "Starting…" : inProgress ? "In progress…" : data.current_investigation_id ? "Run again" : "Start investigation"}
         </button>
       </div>
       {start.isError && <ErrorNotice error={start.error} title="Could not start the investigation" />}
       {job.isError && <ErrorNotice error={job.error} title="Could not load the investigation" />}
       {job.data ? <InvestigationCard job={job.data} /> : !job.isError && <p className="muted">No investigation yet.</p>}
 
+      <EventTimeline events={live.events} connected={live.connected} />
+
       <h2>Recommended actions</h2>
+      {actions.isError && <ErrorNotice error={actions.error} title="Could not load the actions" />}
       {actionIds.length === 0 ? (
         <p className="muted">No action proposed.</p>
       ) : (

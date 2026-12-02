@@ -1,0 +1,31 @@
+{
+  "$defs": {
+    "DecisionType": {
+      "enum": [
+        "approved",
+        "rejected"
+      ],
+      "title": "DecisionType",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "action_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Action Id",
+      "type": "string"
+    },
+    "decision": {
+      "$ref": "#/$defs/DecisionType"
+    }
+  },
+  "required": [
+    "action_id",
+    "decision"
+  ],
+  "title": "DecisionRecordedPayload",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

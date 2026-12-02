@@ -1,0 +1,27 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "investigation_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Investigation Id",
+      "type": "string"
+    },
+    "action_ids": {
+      "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Action Ids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "investigation_id",
+    "action_ids"
+  ],
+  "title": "InvestigationCompletedPayload",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

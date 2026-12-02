@@ -25,6 +25,7 @@ const FORBIDDEN: [string, RegExp][] = [
   ["document.write", /document\.write/],
   ["browser storage (decide the token strategy in the auth step first)", /localStorage|sessionStorage/],
   ["console.log (could leak tokens or personal data)", /console\.log/],
+  ["a hard-coded ws:// address (use the page origin, so https pages get wss)", /["'`]ws:\/\//],
 ];
 
 describe("source security rules", () => {
@@ -37,11 +38,14 @@ describe("source security rules", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("only reads the one allowed public environment variable", () => {
+  it("only reads the allowed public environment values", () => {
+    // MODE is Vite's built-in mode name (development, production, test), not a setting or a secret.
+    const allowed = new Set(["VITE_DEV_USER_ID", "MODE"]);
     const used = new Set<string>();
     for (const file of sources) {
       for (const match of readFileSync(file, "utf8").matchAll(/import\.meta\.env\.(\w+)/g)) used.add(match[1]);
     }
-    expect([...used]).toEqual(["VITE_DEV_USER_ID"]);
+    expect([...used].filter((name) => !allowed.has(name))).toEqual([]);
+    expect(used.has("VITE_DEV_USER_ID")).toBe(true);
   });
 });
