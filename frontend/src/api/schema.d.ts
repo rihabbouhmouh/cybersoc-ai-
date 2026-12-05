@@ -547,9 +547,9 @@ export interface components {
             source_url: string;
             /**
              * Content Kind
-             * @constant
+             * @enum {string}
              */
-            content_kind: "project_authored_summary";
+            content_kind: "project_authored_summary" | "official_attack_excerpt" | "official_attack_relationship" | "official_vulnerability_excerpt" | "official_cve_cwe_relationship";
             /** Corpus Version */
             corpus_version: string;
             /** Content Sha256 */
@@ -558,16 +558,16 @@ export interface components {
             manifest_sha256: string;
             /**
              * Review Status
-             * @constant
+             * @enum {string}
              */
-            review_status: "development_source_checked";
+            review_status: "development_source_checked" | "pending_source_review";
             /**
              * Validation Status
-             * @constant
+             * @enum {string}
              */
-            validation_status: "manifest_matched";
+            validation_status: "manifest_matched" | "pinned_snapshot_matched";
             /** Reviewed On */
-            reviewed_on: string;
+            reviewed_on?: string | null;
         };
         /** HealthResponse */
         HealthResponse: {
