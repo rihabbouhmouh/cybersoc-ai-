@@ -83,6 +83,7 @@ Operations: [Student 3 status checks and local tool telemetry](docs/Aya_tool_ope
 Experiment: [vector abstention calibration/validation study](docs/Aya_abstention_study.md).
 Knowledge intake: [private candidate staging and review workflow](docs/Aya_candidate_intake.md).
 Automated checks: [Student 3 offline CI and schema drift checks](docs/Aya_ci_checks.md).
+Integration diagnostics: [synthetic evidence, status and agent handoff checks](docs/Aya_integration_checks.md).
 Tool performance: [repeated retrieval boundary timing](docs/Aya_tool_latency.md).
 Evaluation data: [candidate checks and independent review](docs/Aya_evaluation_data_review.md).
 Official knowledge: [pinned MITRE ATT&CK import and migration notes](docs/Aya_official_attack_import.md).
@@ -99,6 +100,8 @@ Vulnerability retrieval: [explicit CVE/CWE graph preview and contract notice](do
 Final evaluation preparation: [frozen-dataset runner and review boundary](docs/Aya_reviewed_evaluation_runner.md).
 Model-answer evaluation: [private capture and claim review](docs/Aya_model_answer_evaluation.md).
 Student 3 readiness: [independent work and remaining team inputs](docs/Aya_independent_work_complete.md).
+Current integration status (3 December): [real-service checks, results and team handoff](docs/Aya_final_integration.md).
+Canonical incident graph: [authorized ingestion and Student 4 wiring](docs/Aya_canonical_incidents.md).
 
 The role list above predates the supplied team agreement; confirm ownership with
 the team before changing shared modules.
