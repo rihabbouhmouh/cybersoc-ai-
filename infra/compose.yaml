@@ -88,3 +88,8 @@ volumes:
   qdrant_data:
   model_cache:
   mlflow_data:
+
+networks:
+  default:
+    name: cybersoc-shared
+    external: true

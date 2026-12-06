@@ -19,3 +19,8 @@ services:
 
 volumes:
   rag_embedding_cache:
+
+networks:
+  default:
+    name: cybersoc-shared
+    external: true

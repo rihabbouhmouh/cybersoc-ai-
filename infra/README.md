@@ -22,6 +22,15 @@ is discarded when the backend container is recreated. This app-only Compose
 file is separate from `infra/compose.yaml` and does not start the infrastructure
 services.
 
+All Compose files under `infra/` connect their containers to the external Docker
+bridge network `cybersoc-shared`, allowing services to resolve each other by
+Compose service name even when started from different files. Create it once
+before starting any of these stacks:
+
+```bash
+docker network create cybersoc-shared
+```
+
 ## Repository integration notes
 
 Run commands below from the repository root. Copy `infra/.env.example` to

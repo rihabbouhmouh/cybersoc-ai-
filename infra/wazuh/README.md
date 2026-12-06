@@ -6,11 +6,15 @@ This deployment is defined in the `docker-compose.yml` file with one Wazuh manag
 ```
 $ sysctl -w vm.max_map_count=262144
 ```
-2) Run the certificate creation script:
+2) Create the shared Docker network if it does not already exist:
+```
+$ docker network create cybersoc-shared
+```
+3) Run the certificate creation script:
 ```
 $ docker compose -f generate-indexer-certs.yml run --rm generator
 ```
-3) Start the environment with docker compose:
+4) Start the environment with docker compose:
 
 - In the foregroud:
 ```

@@ -131,3 +131,8 @@ configs:
           url = "http://loki:3100/loki/api/v1/push"
         }
       }
+
+networks:
+  default:
+    name: cybersoc-shared
+    external: true
