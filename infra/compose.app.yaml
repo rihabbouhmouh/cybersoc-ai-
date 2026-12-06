@@ -1,11 +1,22 @@
 name: cybersoc-app
 
+# Load this file together with infra/compose.yaml; it depends on the
+# PostgreSQL service declared in that file.
 services:
   backend:
     build:
       context: ..
-      dockerfile: infra/Dockerfile.backend
+      dockerfile: backend/Dockerfile
+    networks:
+      - cybersoc-network
+    image: cybersoc-backend
     restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://cybersoc:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/cybersoc
+      RUN_MIGRATIONS: "1"
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:
@@ -13,19 +24,30 @@ services:
         - CMD
         - python
         - -c
-        - from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2)
-      interval: 10s
-      timeout: 3s
-      retries: 5
-      start_period: 10s
+        - from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
   frontend:
     build:
-      context: ..
-      dockerfile: infra/Dockerfile.frontend
+      context: ../frontend
+      args:
+        NODE_VERSION: "22"
+    networks:
+      - cybersoc-network
+    image: cybersoc-frontend
     restart: unless-stopped
+    environment:
+      BACKEND_URL: http://backend:8000
     depends_on:
       backend:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8081:80"
+      - "127.0.0.1:8081:8080"
+
+networks:
+  cybersoc-network:
+    name: cybersoc-network
+    driver: bridge
