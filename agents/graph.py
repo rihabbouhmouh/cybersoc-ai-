@@ -1,4 +1,6 @@
 
+from collections.abc import Callable
+
 from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.memory import InMemorySaver
 
@@ -26,7 +28,11 @@ def route_after_investigation(state: IncidentState) -> str:
     return "respond"
 
 
-def build_graph(checkpointer=None):
+def build_graph(
+    checkpointer=None,
+    *,
+    classifier_node: Callable[[IncidentState], dict] | None = None,
+):
     """Build the CyberSOC AI LangGraph workflow."""
 
     workflow = StateGraph(IncidentState)
@@ -35,16 +41,30 @@ def build_graph(checkpointer=None):
     workflow.add_node("investigation", investigation_agent)
     workflow.add_node("response", response_agent)
 
+    # Optional Qwen classification node.
+    if classifier_node is not None:
+        workflow.add_node("classification", classifier_node)
+
     workflow.add_edge(START, "triage")
+
+    # Preserve the original workflow when Qwen is disabled.
+    next_node = (
+        "classification"
+        if classifier_node is not None
+        else "investigation"
+    )
 
     workflow.add_conditional_edges(
         "triage",
         route_after_triage,
         {
-            "investigate": "investigation",
+            "investigate": next_node,
             "finish": END,
         },
     )
+
+    if classifier_node is not None:
+        workflow.add_edge("classification", "investigation")
 
     workflow.add_conditional_edges(
         "investigation",
