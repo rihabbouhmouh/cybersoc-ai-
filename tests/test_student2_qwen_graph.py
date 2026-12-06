@@ -126,3 +126,52 @@ def test_qwen_failure_stops_workflow():
 
     # Investigation must not have run.
     assert "investigation_summary" not in snapshot.values
+
+def test_runner_propagates_qwen_failure(monkeypatch):
+    """A Qwen failure must propagate out of LangGraphRunner.run()."""
+
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    from urllib.error import URLError
+
+    import pytest
+
+    from agents.langgraph_runner import LangGraphRunner
+    from agents.qwen_classifier import QwenClassificationError
+
+    # Enable Qwen for this test only.
+    monkeypatch.setenv("CYBERSOC_ENABLE_QWEN", "true")
+
+    # Isolate this test from the backend input contracts.
+    monkeypatch.setattr(
+        "agents.langgraph_runner.prepare_runner_state",
+        lambda request, alerts: make_state("high"),
+    )
+
+    # Simulate an unavailable Qwen server.
+    def unavailable_server(request, timeout):
+        raise URLError("Connection refused")
+
+    monkeypatch.setattr(
+        "agents.qwen_classifier.urlopen",
+        unavailable_server,
+    )
+
+    runner = LangGraphRunner()
+
+    assert runner.enable_qwen is True
+
+    request = SimpleNamespace(
+        investigation_id=str(uuid4())
+    )
+
+    with pytest.raises(
+        QwenClassificationError,
+        match="unavailable",
+    ):
+        runner.run(
+            request=request,
+            alerts=[],
+            now=datetime.now(timezone.utc),
+            emit=lambda step, message: None,
+        )
