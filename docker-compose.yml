@@ -1,0 +1,8 @@
+name: cybersoc
+
+services: {}
+
+networks:
+  cybersoc-network:
+    name: cybersoc-network
+    driver: bridge

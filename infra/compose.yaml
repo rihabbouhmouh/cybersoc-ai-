@@ -3,6 +3,8 @@ name: cybersoc
 services:
   postgres:
     image: postgres:17
+    networks:
+      - cybersoc-network
     restart: unless-stopped
     environment:
       POSTGRES_DB: cybersoc
@@ -20,6 +22,8 @@ services:
 
   neo4j:
     image: neo4j:5.26-community
+    networks:
+      - cybersoc-network
     restart: unless-stopped
     environment:
       NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env}
@@ -31,6 +35,8 @@ services:
 
   qdrant:
     image: qdrant/qdrant:v1.15.5
+    networks:
+      - cybersoc-network
     restart: unless-stopped
     environment:
       QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY in .env}
@@ -41,6 +47,8 @@ services:
 
   model-server:
     image: ghcr.io/ggml-org/llama.cpp:server
+    networks:
+      - cybersoc-network
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
@@ -65,6 +73,8 @@ services:
 
   mlflow:
     image: ghcr.io/mlflow/mlflow:v3.5.1
+    networks:
+      - cybersoc-network
     restart: unless-stopped
     ports:
       - "127.0.0.1:5000:5000"
@@ -88,3 +98,8 @@ volumes:
   qdrant_data:
   model_cache:
   mlflow_data:
+
+networks:
+  cybersoc-network:
+    name: cybersoc-network
+    driver: bridge
