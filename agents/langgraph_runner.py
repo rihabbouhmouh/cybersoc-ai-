@@ -2,7 +2,9 @@
 """Student 2 LangGraph runner for backend integration."""
 
 import json
+import math
 import os
+
 from collections.abc import Callable
 from datetime import datetime
 from functools import partial
@@ -50,7 +52,10 @@ class LangGraphRunner:
     ):
         self.metadata_provider = metadata_provider
 
-        # Optional Qwen integration.
+        # ------------------------------------------
+        # Optional Qwen activation
+        # ------------------------------------------
+
         # Disabled by default to preserve existing behavior.
         self.enable_qwen = (
             os.getenv(
@@ -64,6 +69,30 @@ class LangGraphRunner:
             "QWEN_MODEL_URL",
             "http://127.0.0.1:8080/v1/chat/completions",
         )
+
+        # Qwen timeout must be shorter than the
+        # total backend investigation timeout.
+        # Default: 60 seconds.
+        try:
+            self.qwen_timeout_seconds = float(
+                os.getenv(
+                    "QWEN_TIMEOUT_SECONDS",
+                    "60",
+                )
+            )
+        except ValueError as exc:
+            raise ValueError(
+                "QWEN_TIMEOUT_SECONDS must be a number"
+            ) from exc
+
+        if (
+            not math.isfinite(self.qwen_timeout_seconds)
+            or self.qwen_timeout_seconds <= 0
+        ):
+            raise ValueError(
+                "QWEN_TIMEOUT_SECONDS must be "
+                "a positive finite number"
+            )
 
     def run(
         self,
@@ -89,15 +118,16 @@ class LangGraphRunner:
         )
 
         # ------------------------------------------
-        # 2. Build the LangGraph workflow
+        # 2. Build LangGraph workflow
         # ------------------------------------------
 
         if self.enable_qwen:
             # Qwen classifies the alert before investigation.
-            # Errors propagate to the backend runner.
+            # Model errors propagate to the backend.
             classifier_node = partial(
                 classify_with_qwen,
                 url=self.qwen_model_url,
+                timeout=self.qwen_timeout_seconds,
             )
 
             graph = build_graph(
@@ -118,8 +148,8 @@ class LangGraphRunner:
         # 3. Execute workflow and stream progress
         # ------------------------------------------
 
-        # Stream steps so the backend can display progress.
-        # A Qwen exception is not swallowed here.
+        # Fixed, safe messages are sent to the frontend.
+        # Qwen exceptions are not swallowed here.
         for update in graph.stream(
             initial_state,
             config=config,
@@ -190,15 +220,16 @@ class LangGraphRunner:
         ]
 
         for proposal in proposals:
-            if not set(proposal.evidence_ids).issubset(
-                set(evidence_ids)
-            ):
+            if not set(
+                proposal.evidence_ids
+            ).issubset(set(evidence_ids)):
                 raise ValueError(
-                    "Action proposal references unavailable evidence"
+                    "Action proposal references "
+                    "unavailable evidence"
                 )
 
         # ------------------------------------------
-        # 7. Produce a formal InvestigationResult
+        # 7. Produce formal InvestigationResult
         # ------------------------------------------
 
         if workflow_status == "investigation_failed":
@@ -210,8 +241,6 @@ class LangGraphRunner:
 
         else:
             # Never invent classification or confidence.
-            # Qwen classification is stored in IncidentState,
-            # but a verified metadata provider is still needed.
             if self.metadata_provider is None:
                 raise ValueError(
                     "Verified investigation metadata is required"
@@ -221,8 +250,8 @@ class LangGraphRunner:
                 self.metadata_provider(state)
             )
 
-            # When Qwen is active, the provider must agree
-            # with the classification produced by Qwen.
+            # If Qwen is enabled, verified metadata must
+            # agree with the Qwen classification.
             if self.enable_qwen:
                 qwen_classification = state.get(
                     "classification"

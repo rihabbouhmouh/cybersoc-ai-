@@ -175,3 +175,60 @@ def test_runner_propagates_qwen_failure(monkeypatch):
             now=datetime.now(timezone.utc),
             emit=lambda step, message: None,
         )
+
+def test_runner_passes_qwen_timeout(monkeypatch):
+    """Verify that Runner passes the configured timeout to Qwen."""
+
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    from urllib.error import URLError
+
+    import pytest
+
+    from agents.langgraph_runner import LangGraphRunner
+    from agents.qwen_classifier import QwenClassificationError
+
+    # Enable Qwen only for this test.
+    monkeypatch.setenv("CYBERSOC_ENABLE_QWEN", "true")
+    monkeypatch.setenv("QWEN_TIMEOUT_SECONDS", "7.5")
+
+    # Prepare an isolated high-severity incident.
+    monkeypatch.setattr(
+        "agents.langgraph_runner.prepare_runner_state",
+        lambda request, alerts: make_state("high"),
+    )
+
+    captured_timeouts = []
+
+    # Simulate the HTTP call and record its timeout.
+    def fake_urlopen(request, timeout):
+        captured_timeouts.append(timeout)
+        raise URLError("Simulated connection failure")
+
+    monkeypatch.setattr(
+        "agents.qwen_classifier.urlopen",
+        fake_urlopen,
+    )
+
+    runner = LangGraphRunner()
+
+    assert runner.enable_qwen is True
+    assert runner.qwen_timeout_seconds == 7.5
+
+    request = SimpleNamespace(
+        investigation_id=str(uuid4())
+    )
+
+    with pytest.raises(
+        QwenClassificationError,
+        match="unavailable",
+    ):
+        runner.run(
+            request=request,
+            alerts=[],
+            now=datetime.now(timezone.utc),
+            emit=lambda step, message: None,
+        )
+
+    # Verify the actual timeout passed to the HTTP client.
+    assert captured_timeouts == [7.5]
