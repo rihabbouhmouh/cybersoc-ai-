@@ -1,0 +1,19 @@
+# Used when building with:  docker build -f backend/Dockerfile .   (context = repository root)
+.git
+.github
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.env
+**/.env
+frontend
+tests
+docs
+datasets
+evaluation
+infra
+knowledge_graph
+agents
+*.zip
+# rag/ and threat_intel/ are NOT excluded: backend/Dockerfile copies them (shared contract import)
