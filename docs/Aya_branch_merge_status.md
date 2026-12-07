@@ -1,5 +1,10 @@
 # Aya branch merge status — historique du 28 novembre 2026
 
+> **Update 7 December:** the official-provenance artifact mismatch was resolved
+> by Student 4's merged PR #7. Student 3 PR #8 is also merged into the common
+> integration branch (`b649f83`); this does not mean the same work is on `main`.
+> See [current acceptance status](Aya_independent_work_complete.md).
+
 > **État actuel au 3 décembre :** ce document conserve l'historique d'une ancienne
 > version de `main`. Il ne décrit pas la branche commune actuelle
 > `integration/rihab-student2-cybersoc-ai` (`e6936f9`), qui contient déjà les agents

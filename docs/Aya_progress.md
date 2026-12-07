@@ -1,5 +1,9 @@
 # Student 3 progress and remaining acceptance work
 
+> For the verified 7 December status, merged PRs, implemented canonical graph and
+> remaining owner inputs, use [Student 3 completion status](Aya_independent_work_complete.md).
+> The earlier checkpoints and outstanding-work wording below are historical.
+
 Start with [current generated status](Aya_student3_current_status.md) and
 [team handoff/review order](Aya_student3_handoff.md). Aya_student3_report.md remains
 the historical authored-corpus report; its scores are not current official-source

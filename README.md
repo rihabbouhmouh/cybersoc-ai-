@@ -99,8 +99,8 @@ Incident visualization: [proposed graph view adapter for Student 4](docs/Aya_inc
 Vulnerability retrieval: [explicit CVE/CWE graph preview and contract notice](docs/Aya_vulnerability_graph_retrieval.md).
 Final evaluation preparation: [frozen-dataset runner and review boundary](docs/Aya_reviewed_evaluation_runner.md).
 Model-answer evaluation: [private capture and claim review](docs/Aya_model_answer_evaluation.md).
-Student 3 readiness: [independent work and remaining team inputs](docs/Aya_independent_work_complete.md).
-Current integration status (3 December): [real-service checks, results and team handoff](docs/Aya_final_integration.md).
+Student 3 status (7 December): [completed scope, validation and remaining team inputs](docs/Aya_independent_work_complete.md).
+Historical integration status (3 December): [real-service checks, results and team handoff](docs/Aya_final_integration.md).
 Canonical incident graph: [authorized ingestion and Student 4 wiring](docs/Aya_canonical_incidents.md).
 
 The role list above predates the supplied team agreement; confirm ownership with

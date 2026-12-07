@@ -1,5 +1,11 @@
 # Student 3 — intégration finale, 3 décembre 2026
 
+> **Update 7 December:** PRs #7 (provenance artifacts) and #8 (Student 3) have
+> merged into the shared branch at `b649f83`. OpenAPI consistency now passes.
+> The results below remain the historical 3 December snapshot. See
+> [current completion status and follow-up checks](Aya_independent_work_complete.md)
+> for the Qwen transport isolation fix and remaining shared acceptance work.
+
 État vérifié sur la branche locale `feature/aya-final-integration`, créée à partir
 de `integration/rihab-student2-cybersoc-ai` au commit
 `e6936f9d539fed1e02f1562e75848a8b105256dc`. Cette branche regroupe seulement les

@@ -17,7 +17,7 @@ def collect(profile="development"):
     if profile not in ("development", "official_attack20_1_preview"):
         raise ValueError("Unknown retrieval profile")
     # Scope these explicit operator settings to this CLI process. Never edit .env.
-    settings = dict(RETRIEVAL_CORPUS=profile, OFFICIAL_MALWARE_GRAPH="0",
+    settings = dict(CYBERSOC_ENABLE_QWEN="false", RETRIEVAL_CORPUS=profile, OFFICIAL_MALWARE_GRAPH="0",
         OFFICIAL_VULNERABILITY_GRAPH="0", HF_HUB_OFFLINE="1", TI_ENABLE_LIVE="0",
         LANGSMITH_TRACING="false", LANGCHAIN_TRACING_V2="false", CYBERSOC_TOOL_TELEMETRY="0")
     with patch.dict(os.environ, settings):
