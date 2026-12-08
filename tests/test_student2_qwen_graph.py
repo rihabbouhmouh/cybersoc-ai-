@@ -232,3 +232,61 @@ def test_runner_passes_qwen_timeout(monkeypatch):
 
     # Verify the actual timeout passed to the HTTP client.
     assert captured_timeouts == [7.5]
+
+
+def test_runner_without_provider_returns_needs_review(monkeypatch):
+    """A provisional Qwen classification requires analyst review."""
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+
+    from agents.langgraph_runner import LangGraphRunner
+
+    monkeypatch.setenv("CYBERSOC_ENABLE_QWEN", "true")
+
+    def prepare_state(request, alerts):
+        state = make_state("high")
+        state["incident_id"] = "inc-qwen-review-001"
+        state["investigation_id"] = request.investigation_id
+        state["correlation_id"] = "corr-qwen-review-001"
+        return state
+
+    monkeypatch.setattr(
+        "agents.langgraph_runner.prepare_runner_state",
+        prepare_state,
+    )
+
+    monkeypatch.setattr(
+        "agents.langgraph_runner.classify_with_qwen",
+        lambda state, **kwargs: {
+            "classification": "suspected_brute_force",
+            "next_check": "Review SSH authentication logs",
+        },
+    )
+
+    runner = LangGraphRunner()
+    assert runner.metadata_provider is None
+
+    request = SimpleNamespace(
+        investigation_id="inv-qwen-review-001",
+        model_id="qwen-soc-v1",
+    )
+
+    outcome = runner.run(
+        request,
+        [],
+        datetime.now(timezone.utc),
+        lambda agent, message: None,
+    )
+
+    result = outcome.result
+
+    assert result.status.value == "needs_review"
+    assert result.classification == "suspected_brute_force"
+    assert result.confidence is None
+    assert result.completed_at is not None
+    assert result.evidence_ids == [
+        e.evidence_id for e in outcome.evidence
+    ]
+    assert result.action_proposal_ids == [
+        p.action_id for p in outcome.proposals
+    ]

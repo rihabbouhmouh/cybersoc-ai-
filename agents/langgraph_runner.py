@@ -242,13 +242,22 @@ class LangGraphRunner:
         else:
             # Never invent classification or confidence.
             if self.metadata_provider is None:
-                raise ValueError(
-                    "Verified investigation metadata is required"
+                # Keep Qwen classification provisional.
+                classification = (
+                    state.get("classification")
+                    if self.enable_qwen else None
                 )
 
-            classification, confidence = (
-                self.metadata_provider(state)
-            )
+                if not classification:
+                    raise ValueError(
+                        "Verified investigation metadata is required"
+                    )
+
+                confidence = None
+            else:
+                classification, confidence = (
+                    self.metadata_provider(state)
+                )
 
             # If Qwen is enabled, verified metadata must
             # agree with the Qwen classification.
