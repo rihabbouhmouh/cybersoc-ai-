@@ -61,13 +61,24 @@ class RetrievalRequest(Contract):
 class EvidenceProvenance(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     source_url: str = Field(min_length=1, max_length=2048)
-    content_kind: Literal["project_authored_summary"]
+    content_kind: Literal["project_authored_summary", "official_attack_excerpt", "official_attack_relationship", "official_vulnerability_excerpt", "official_cve_cwe_relationship"]
     corpus_version: str = Field(min_length=1, max_length=100)
     content_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     manifest_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
-    review_status: Literal["development_source_checked"]
-    validation_status: Literal["manifest_matched"]
-    reviewed_on: str
+    review_status: Literal["development_source_checked", "pending_source_review"]
+    validation_status: Literal["manifest_matched", "pinned_snapshot_matched"]
+    reviewed_on: str | None = None
+
+    @model_validator(mode="after")
+    def honest_review_state(self):
+        if self.content_kind in ("official_attack_excerpt", "official_attack_relationship", "official_vulnerability_excerpt", "official_cve_cwe_relationship"):
+            if (self.review_status, self.validation_status, self.reviewed_on) != (
+                "pending_source_review", "pinned_snapshot_matched", None
+            ):
+                raise ValueError("Official preview requires pending review metadata")
+        elif (self.review_status, self.validation_status) != ("development_source_checked", "manifest_matched") or self.reviewed_on is None:
+            raise ValueError("Development summaries require existing review metadata")
+        return self
 
     @field_validator("source_url")
     @classmethod
@@ -80,6 +91,8 @@ class EvidenceProvenance(BaseModel):
     @field_validator("reviewed_on")
     @classmethod
     def calendar_date(cls, value):
+        if value is None:
+            return value
         if date.fromisoformat(value).isoformat() != value:
             raise ValueError("Review date must use YYYY-MM-DD")
         return value

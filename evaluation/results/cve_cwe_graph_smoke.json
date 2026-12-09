@@ -1,0 +1,45 @@
+{
+  "scope": "official_cve_cwe_source_graph_smoke",
+  "verification": {
+    "namespace": "student3_cve_cwe_stage_v2",
+    "verified": true,
+    "nodes": 9,
+    "relationships": 7,
+    "weakness_assertions_in_source": 4,
+    "weakness_links_in_subset": 3,
+    "snapshot_sha256": "8a0bf880d711cfaef9c8907256d9a4575e48ed18f651d1b0b002c7ed474c0322",
+    "runtime_selected": false,
+    "approval_granted": false
+  },
+  "assertions": [
+    {
+      "cve_id": "CVE-2021-44228",
+      "cwe_id": "CWE-502",
+      "container_path": "/containers/cna",
+      "provider_org_id": "f0158376-9dc2-43b6-827c-5f631a4d8d09",
+      "weakness_in_subset": true
+    },
+    {
+      "cve_id": "CVE-2021-44228",
+      "cwe_id": "CWE-400",
+      "container_path": "/containers/cna",
+      "provider_org_id": "f0158376-9dc2-43b6-827c-5f631a4d8d09",
+      "weakness_in_subset": false
+    },
+    {
+      "cve_id": "CVE-2021-44228",
+      "cwe_id": "CWE-20",
+      "container_path": "/containers/cna",
+      "provider_org_id": "f0158376-9dc2-43b6-827c-5f631a4d8d09",
+      "weakness_in_subset": true
+    },
+    {
+      "cve_id": "CVE-2023-34362",
+      "cwe_id": "CWE-89",
+      "container_path": "/containers/adp/0",
+      "provider_org_id": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+      "weakness_in_subset": true
+    }
+  ],
+  "host_findings_generated": false
+}

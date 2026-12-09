@@ -2386,7 +2386,13 @@
           },
           "content_kind": {
             "type": "string",
-            "const": "project_authored_summary",
+            "enum": [
+              "project_authored_summary",
+              "official_attack_excerpt",
+              "official_attack_relationship",
+              "official_vulnerability_excerpt",
+              "official_cve_cwe_relationship"
+            ],
             "title": "Content Kind"
           },
           "corpus_version": {
@@ -2407,16 +2413,29 @@
           },
           "review_status": {
             "type": "string",
-            "const": "development_source_checked",
+            "enum": [
+              "development_source_checked",
+              "pending_source_review"
+            ],
             "title": "Review Status"
           },
           "validation_status": {
             "type": "string",
-            "const": "manifest_matched",
+            "enum": [
+              "manifest_matched",
+              "pinned_snapshot_matched"
+            ],
             "title": "Validation Status"
           },
           "reviewed_on": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Reviewed On"
           }
         },
@@ -2429,8 +2448,7 @@
           "content_sha256",
           "manifest_sha256",
           "review_status",
-          "validation_status",
-          "reviewed_on"
+          "validation_status"
         ],
         "title": "EvidenceProvenance"
       },

@@ -79,7 +79,7 @@ Errors follow the team's standard envelope, with proposed codes:
 | TI_RATE_LIMITED | Local/provider cooldown; details include retry_after_seconds |
 | TI_UNAVAILABLE | Transport, cache or provider availability failure |
 | TI_VALIDATION_FAILED | Invalid, oversized, mismatched or unexpected response |
-| TI_TIMEOUT | Provider timeout or total worker deadline |
+| TI_TIMEOUT | Provider timeout or worker work deadline |
 | TI_INTERNAL_ERROR | Unexpected failure |
 
 No result is returned on error. retryable is explicit; the caller owns bounded
@@ -97,7 +97,8 @@ FastAPI route or a LangGraph node; those integrations remain with their owners.
 - TLS verification remains enabled using the system SSL trust configuration.
   Environment proxy settings are ignored; egress proxy requirements need a
   reviewed deployment change. No certificate-verification bypass is implemented.
-- Network timeout: 5 seconds per HTTP phase; process deadline: 30 seconds total
+- Network timeout: 5 seconds per HTTP phase; process work deadline: 30 seconds,
+  excluding startup and bounded cleanup (up to roughly four seconds on Windows).
   by default. The application may bind a different bounded deadline, not the model.
 - Only JSON is accepted; redirects and compressed responses are rejected. The
   client asks for identity encoding and bounds the body to 2 MiB, normalized

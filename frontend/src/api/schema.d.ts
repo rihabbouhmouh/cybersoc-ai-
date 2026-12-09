@@ -455,11 +455,6 @@ export interface components {
             /** Duration Minutes */
             duration_minutes: number;
         };
-        /**
-         * ContentKind
-         * @enum {string}
-         */
-        ContentKind: "project_authored_summary" | "official_attack_excerpt" | "official_attack_relationship" | "official_vulnerability_excerpt" | "official_cve_cwe_relationship";
         /** CreateTicketParameters */
         CreateTicketParameters: {
             /** Title */
@@ -569,15 +564,27 @@ export interface components {
         EvidenceProvenance: {
             /** Source Url */
             source_url: string;
-            content_kind: components["schemas"]["ContentKind"];
+            /**
+             * Content Kind
+             * @enum {string}
+             */
+            content_kind: "project_authored_summary" | "official_attack_excerpt" | "official_attack_relationship" | "official_vulnerability_excerpt" | "official_cve_cwe_relationship";
             /** Corpus Version */
             corpus_version: string;
             /** Content Sha256 */
             content_sha256: string;
             /** Manifest Sha256 */
             manifest_sha256: string;
-            review_status: components["schemas"]["ReviewStatus"];
-            validation_status: components["schemas"]["ValidationStatus"];
+            /**
+             * Review Status
+             * @enum {string}
+             */
+            review_status: "development_source_checked" | "pending_source_review";
+            /**
+             * Validation Status
+             * @enum {string}
+             */
+            validation_status: "manifest_matched" | "pinned_snapshot_matched";
             /** Reviewed On */
             reviewed_on?: string | null;
         };
@@ -778,20 +785,10 @@ export interface components {
             status: components["schemas"]["InvestigationStatus"];
         };
         /**
-         * ReviewStatus
-         * @enum {string}
-         */
-        ReviewStatus: "development_source_checked" | "pending_source_review";
-        /**
          * Severity
          * @enum {string}
          */
         Severity: "informational" | "low" | "medium" | "high" | "critical";
-        /**
-         * ValidationStatus
-         * @enum {string}
-         */
-        ValidationStatus: "manifest_matched" | "pinned_snapshot_matched";
         /** WsEvent */
         WsEvent: {
             /**
@@ -1050,7 +1047,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1139,7 +1136,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1224,7 +1221,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1315,7 +1312,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1400,7 +1397,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1489,7 +1486,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1574,7 +1571,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1672,7 +1669,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1757,7 +1754,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1840,7 +1837,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1928,7 +1925,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2011,7 +2008,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2096,7 +2093,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;

@@ -1,0 +1,10 @@
+**
+!backend/
+!backend/**
+!contracts/
+!contracts/**
+!rag/
+!rag/__init__.py
+!rag/contracts.py
+backend/.env
+backend/.env.*
