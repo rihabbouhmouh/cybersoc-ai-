@@ -216,9 +216,14 @@ def test_approve_uses_server_time_and_updates_state(client, store):
     assert r.status_code == 202
     assert datetime.fromisoformat(r.json()["decided_at"].replace("Z", "+00:00")) == NOW  # client time ignored
     action = client.get("/api/v1/actions/act-001").json()
-    assert action["proposal"]["status"] == "approved" and action["decision"]["decision_id"] == "dec-001"
-    assert client.get("/api/v1/incidents/inc-001").json()["status"] == "responding"
+    # Step 7: approval starts the sandbox execution right away; the test app runs it inline
+    # (settings_for_tests), so by the time the response comes back it has already finished.
+    assert action["proposal"]["status"] == "succeeded" and action["decision"]["decision_id"] == "dec-001"
+    assert action["execution"]["status"] == "succeeded" and action["execution"]["environment"] == "sandbox"
+    assert action["execution"]["detail"].startswith("[sandbox]")
+    assert client.get("/api/v1/incidents/inc-001").json()["status"] == "resolved"
     assert [a.event_type for a in store.list_audit()].count("action.decision.recorded") == 1
+    assert [a.event_type for a in store.list_audit()].count("action.execution.succeeded") == 1
 
 
 def test_same_decision_replayed_is_safe(client, store):
@@ -238,7 +243,8 @@ def test_second_decision_on_same_action_is_refused(client):
     decide(client, decision_body(client))
     r = decide(client, decision_body(client, decision_id="dec-002", decision="rejected"))
     assert r.status_code == 409 and error_code(r) == "ACTION_ALREADY_DECIDED"
-    assert client.get("/api/v1/actions/act-001").json()["proposal"]["status"] == "approved"
+    # Step 7: the first approval already ran to completion inline by this point.
+    assert client.get("/api/v1/actions/act-001").json()["proposal"]["status"] == "succeeded"
 
 
 def test_wrong_hash_is_refused_and_audited(client, store):
@@ -305,9 +311,10 @@ def test_concurrent_decisions_only_one_wins(store, client):
 # --------------------------------------------------------------------------- #
 # OpenAPI
 # --------------------------------------------------------------------------- #
-def test_openapi_has_the_twelve_routes_event_schemas_and_one_error_format(app):
+def test_openapi_has_the_thirteen_routes_event_schemas_and_one_error_format(app):
     spec = app.openapi()
-    assert len(spec["paths"]) == 12
+    # 12 + POST /investigations/{job_id}/review (needs_review agreement, 2026-12-07)
+    assert len(spec["paths"]) == 13
     for name in ("WsEvent", "AgentStepPayload", "WsClientMessage", "WsControl"):
         assert name in spec["components"]["schemas"]
     assert "HTTPValidationError" not in spec["components"]["schemas"]

@@ -105,3 +105,24 @@ export function useDecideAction(actionId: string, incidentId: string) {
     },
   });
 }
+
+/** An analyst clears a needs_review investigation so the Security Gate allows approving its
+ * proposed actions. One idempotency concern here is different from the others: reviewing twice is
+ * refused by the backend (409), not retried, so there is no idempotency key -- a second click is a
+ * genuinely new, rejected attempt, and the UI hides the button once reviewed_at is set anyway. */
+export function useReviewInvestigation(jobId: string, incidentId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (note?: string) =>
+      unwrap(
+        api.POST("/api/v1/investigations/{job_id}/review", {
+          params: { path: { job_id: jobId } },
+          body: { schema_version: "1.0", correlation_id: newId("corr"), note: note ?? null },
+        }),
+      ),
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["investigation", jobId] });
+      await queryClient.invalidateQueries({ queryKey: ["action", "list", incidentId] });
+    },
+  });
+}

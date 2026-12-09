@@ -49,6 +49,10 @@ class JobRow(Base):
     status: Mapped[str] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
     payload: Mapped[dict] = mapped_column(JsonDoc)
+    # needs_review (Student 2/3 agreement, 2026-12-07): set once an analyst clears a needs_review
+    # investigation, so its proposed actions become approvable again (see the Security Gate).
+    reviewed_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime)
+    reviewed_by: Mapped[Optional[str]] = mapped_column(Id)
 
 
 class IdempotencyRow(Base):
@@ -80,6 +84,10 @@ class ProposalRow(Base):
     proposal_hash: Mapped[str] = mapped_column(String(71))  # "sha256:" + 64 hex
     status: Mapped[str] = mapped_column(String(32), index=True)
     payload: Mapped[dict] = mapped_column(JsonDoc)
+    # needs_review: which investigation proposed this action, so the Security Gate can tell whether
+    # it is still waiting on a human review (see JobRow.reviewed_at). Nullable: not every proposal
+    # was created by a tracked investigation (tests insert some directly), and old rows predate this.
+    investigation_id: Mapped[Optional[str]] = mapped_column(ForeignKey("investigation_jobs.job_id"), index=True)
     # Target of the composite foreign key from action_decisions.
     __table_args__ = (UniqueConstraint("action_id", "proposal_hash"),)
 

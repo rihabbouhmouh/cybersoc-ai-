@@ -1,0 +1,25 @@
+{
+  "additionalProperties": false,
+  "description": "An analyst cleared a needs_review investigation; the Security Gate will now allow approving\nits proposed actions.",
+  "properties": {
+    "investigation_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Investigation Id",
+      "type": "string"
+    },
+    "reviewed_by": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Reviewed By",
+      "type": "string"
+    }
+  },
+  "required": [
+    "investigation_id",
+    "reviewed_by"
+  ],
+  "title": "InvestigationReviewedPayload",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

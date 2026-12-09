@@ -48,7 +48,15 @@ class InvalidRunnerOutput(ValueError):
     ids involved, never model output, so it is safe to write to the server log."""
 
 
-TERMINAL_STATUSES = (InvestigationStatus.completed, InvestigationStatus.failed, InvestigationStatus.cancelled)
+TERMINAL_STATUSES = (
+    InvestigationStatus.completed,
+    # needs_review (agreed with Student 2 and Student 3, 2026-12-07): the investigation still
+    # finished and still produced findings and proposals, it just has no calibrated confidence
+    # score, so it is a final status too, not something still in progress.
+    InvestigationStatus.needs_review,
+    InvestigationStatus.failed,
+    InvestigationStatus.cancelled,
+)
 
 
 def check_outcome(outcome: "RunOutcome", *, job_id: str, incident_id: str,
