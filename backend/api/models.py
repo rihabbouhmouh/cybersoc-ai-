@@ -5,6 +5,7 @@ from contracts.models import (
     ActionDecision,
     ActionExecutionResult,
     ActionProposal,
+    AwareDatetime,
     Contract,
     Envelope,
     Evidence,
@@ -13,6 +14,7 @@ from contracts.models import (
     InvestigationMode,
     InvestigationResult,
     InvestigationStatus,
+    ShortText,
     WsEvent,
 )
 
@@ -43,6 +45,16 @@ class InvestigationJob(Envelope):
     incident_id: Id
     status: InvestigationStatus
     result: Optional[InvestigationResult] = None
+    # needs_review: set once POST /investigations/{job_id}/review clears it for approval.
+    reviewed_at: Optional[AwareDatetime] = None
+    reviewed_by: Optional[Id] = None
+
+
+class InvestigationReview(Envelope):
+    """Body of POST /investigations/{job_id}/review. No decision fields: reviewing an investigation
+    is an acknowledgement, not a verdict on any one action (those are still decided individually)."""
+
+    note: Optional[ShortText] = None
 
 
 class EvidenceList(Envelope):

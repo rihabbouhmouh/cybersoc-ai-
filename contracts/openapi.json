@@ -583,6 +583,117 @@
         }
       }
     },
+    "/api/v1/investigations/{job_id}/review": {
+      "post": {
+        "summary": "Analyst clears a needs_review investigation so its proposed actions become approvable",
+        "operationId": "review_investigation_api_v1_investigations__job_id__review_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvestigationReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvestigationJob"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
     "/api/v1/incidents/{incident_id}/evidence": {
       "get": {
         "summary": "Retrieved evidence and provenance",
@@ -1465,6 +1576,19 @@
             "maxLength": 200,
             "minLength": 1,
             "title": "Audit Event Id"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
           }
         },
         "additionalProperties": false,
@@ -2045,6 +2169,7 @@
           "ACTION_HASH_MISMATCH",
           "ACTION_TYPE_NOT_ALLOWED",
           "ACTION_ALREADY_DECIDED",
+          "REVIEW_REQUIRED",
           "VALIDATION_ERROR",
           "UNAUTHENTICATED",
           "FORBIDDEN",
@@ -2587,6 +2712,31 @@
                 "type": "null"
               }
             ]
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "reviewed_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By"
           }
         },
         "additionalProperties": false,
@@ -2746,6 +2896,53 @@
         ],
         "title": "InvestigationResult"
       },
+      "InvestigationReview": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "correlation_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Correlation Id"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "correlation_id"
+        ],
+        "title": "InvestigationReview",
+        "description": "Body of POST /investigations/{job_id}/review. No decision fields: reviewing an investigation\nis an acknowledgement, not a verdict on any one action (those are still decided individually)."
+      },
       "InvestigationStart": {
         "properties": {
           "mode": {
@@ -2776,6 +2973,7 @@
           "queued",
           "running",
           "completed",
+          "needs_review",
           "failed",
           "cancelled"
         ],
@@ -3113,6 +3311,103 @@
           "decision"
         ],
         "title": "DecisionRecordedPayload",
+        "type": "object"
+      },
+      "ActionExecutionStartedPayload": {
+        "additionalProperties": false,
+        "description": "action.execution.started: the sandbox has claimed this approved action and begun\nsimulating it (agreement section 9 \u2014 never a real device, firewall or account).",
+        "properties": {
+          "action_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Action Id",
+            "type": "string"
+          },
+          "action_type": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Action Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action_id",
+          "action_type"
+        ],
+        "title": "ActionExecutionStartedPayload",
+        "type": "object"
+      },
+      "ActionExecutionSucceededPayload": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Action Id",
+            "type": "string"
+          },
+          "detail": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action_id",
+          "detail"
+        ],
+        "title": "ActionExecutionSucceededPayload",
+        "type": "object"
+      },
+      "ActionExecutionFailedPayload": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Action Id",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "adapter_error",
+              "timeout",
+              "interrupted"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action_id",
+          "reason"
+        ],
+        "title": "ActionExecutionFailedPayload",
+        "type": "object"
+      },
+      "InvestigationReviewedPayload": {
+        "additionalProperties": false,
+        "description": "An analyst cleared a needs_review investigation; the Security Gate will now allow approving\nits proposed actions.",
+        "properties": {
+          "investigation_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Investigation Id",
+            "type": "string"
+          },
+          "reviewed_by": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reviewed By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "investigation_id",
+          "reviewed_by"
+        ],
+        "title": "InvestigationReviewedPayload",
         "type": "object"
       },
       "WsClientMessage": {

@@ -30,7 +30,7 @@ def test_check_schema_says_what_state_the_database_is_in(empty_engine):
     migrate.upgrade(empty_engine, "0002")
     with pytest.raises(RuntimeError) as older:
         unmigrated.check_schema()
-    assert "0002" in str(older.value) and "0003" in str(older.value) and "alembic" in str(older.value)
+    assert "0002" in str(older.value) and "0004" in str(older.value) and "alembic" in str(older.value)
     migrate.upgrade(empty_engine)
     with empty_engine.begin() as connection:
         connection.exec_driver_sql("UPDATE alembic_version SET version_num = '0099'")

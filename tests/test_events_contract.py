@@ -21,6 +21,10 @@ VALID = {
     "investigation.failed": {"investigation_id": "inv-1", "reason": "timeout"},
     "incident.status_changed": {"status": "awaiting_approval"},
     "action.decision.recorded": {"action_id": "act-1", "decision": "approved"},
+    "action.execution.started": {"action_id": "act-1", "action_type": "block_ip_temporarily"},
+    "action.execution.succeeded": {"action_id": "act-1", "detail": "[sandbox] Blocked 203.0.113.10 for 30 minute(s)"},
+    "action.execution.failed": {"action_id": "act-1", "reason": "adapter_error"},
+    "investigation.reviewed": {"investigation_id": "inv-1", "reviewed_by": "analyst-01"},
 }
 
 
@@ -44,6 +48,12 @@ def test_valid_payloads_are_accepted(event_type):
     ("investigation.failed", {"investigation_id": "inv-1", "reason": "Traceback (most recent call last): secret"}),
     ("incident.status_changed", {"status": "open"}),
     ("action.decision.recorded", {"action_id": "act-1", "decision": "maybe"}),
+    ("action.execution.started", {"action_id": "act-1"}),
+    ("action.execution.succeeded", {"action_id": "act-1", "detail": ""}),
+    ("action.execution.failed", {"action_id": "act-1", "reason": "Traceback (most recent call last): secret"}),
+    ("investigation.reviewed", {"investigation_id": "inv-1"}),
+    ("investigation.reviewed", {"investigation_id": "inv-1", "reviewed_by": ""}),
+    ("investigation.reviewed", {"investigation_id": "inv-1", "reviewed_by": "analyst-01", "extra": "x"}),
 ])
 def test_invalid_payloads_are_refused(event_type, payload):
     with pytest.raises(ValidationError):

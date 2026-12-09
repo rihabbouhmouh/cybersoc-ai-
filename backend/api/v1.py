@@ -15,6 +15,7 @@ from contracts.models import (
 
 from .. import gate
 from ..auth import User, get_current_user, require_roles
+from ..executor_service import ExecutionService
 from ..jobs import InvestigationService
 from ..store import SqlStore
 from .models import (
@@ -26,6 +27,7 @@ from .models import (
     HealthResponse,
     IncidentPage,
     InvestigationJob,
+    InvestigationReview,
     InvestigationStart,
     JobAccepted,
     WsTicket,
@@ -43,6 +45,10 @@ def get_store(request: Request) -> SqlStore:
 
 def get_jobs(request: Request) -> InvestigationService:
     return request.app.state.jobs
+
+
+def get_executions(request: Request) -> ExecutionService:
+    return request.app.state.executions
 
 
 def correlation_id(request: Request) -> str:
@@ -101,6 +107,18 @@ def get_investigation(job_id: IdParam, store: SqlStore = Depends(get_store)):
     return store.get_job(job_id)
 
 
+@router.post("/investigations/{job_id}/review", response_model=InvestigationJob, responses=ERRORS,
+             summary="Analyst clears a needs_review investigation so its proposed actions become approvable")
+def review_investigation(
+    job_id: IdParam,
+    body: InvestigationReview,
+    store: SqlStore = Depends(get_store),
+    user: User = Depends(get_current_user),
+):
+    require_roles(user, {"analyst", "admin"})
+    return store.review_investigation(job_id, user.id, body.correlation_id, body.note)
+
+
 @router.get("/incidents/{incident_id}/evidence", response_model=EvidenceList, responses=ERRORS,
             summary="Retrieved evidence and provenance")
 def get_evidence(incident_id: IdParam, store: SqlStore = Depends(get_store),
@@ -118,8 +136,13 @@ def decide_action(
     action_id: IdParam,
     store: SqlStore = Depends(get_store),
     user: User = Depends(get_current_user),
+    executions: ExecutionService = Depends(get_executions),
 ):
     stored = gate.decide(store, action_id, decision, user, decision.correlation_id)
+    if stored.decision == DecisionType.approved:
+        # The gate only decides; it never executes. Starting the sandbox run is a separate step,
+        # the same way starting an investigation is separate from accepting the alert that asked for it.
+        executions.start(action_id, decision.correlation_id)
     response.status_code = 202 if stored.decision == DecisionType.approved else 200
     return stored
 

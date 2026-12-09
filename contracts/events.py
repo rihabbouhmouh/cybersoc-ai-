@@ -48,6 +48,33 @@ class DecisionRecordedPayload(Contract):
     decision: DecisionType
 
 
+class ActionExecutionStartedPayload(Contract):
+    """action.execution.started: the sandbox has claimed this approved action and begun
+    simulating it (agreement section 9 — never a real device, firewall or account)."""
+
+    action_id: Id
+    action_type: ShortText
+
+
+class ActionExecutionSucceededPayload(Contract):
+    action_id: Id
+    detail: Message  # the one line the sandbox adapter reports, e.g. "Blocked 203.0.113.10 for 30 minute(s)"
+
+
+class ActionExecutionFailedPayload(Contract):
+    action_id: Id
+    # A fixed list on purpose, like investigation.failed: no adapter exception text reaches the browser.
+    reason: Literal["adapter_error", "timeout", "interrupted"]
+
+
+class InvestigationReviewedPayload(Contract):
+    """An analyst cleared a needs_review investigation; the Security Gate will now allow approving
+    its proposed actions."""
+
+    investigation_id: Id
+    reviewed_by: Id
+
+
 EVENT_PAYLOADS: dict[str, type[Contract]] = {
     "investigation.queued": InvestigationRefPayload,
     "investigation.started": InvestigationRefPayload,
@@ -56,6 +83,10 @@ EVENT_PAYLOADS: dict[str, type[Contract]] = {
     "investigation.failed": InvestigationFailedPayload,
     "incident.status_changed": IncidentStatusPayload,
     "action.decision.recorded": DecisionRecordedPayload,
+    "action.execution.started": ActionExecutionStartedPayload,
+    "action.execution.succeeded": ActionExecutionSucceededPayload,
+    "action.execution.failed": ActionExecutionFailedPayload,
+    "investigation.reviewed": InvestigationReviewedPayload,
 }
 
 
@@ -96,6 +127,10 @@ EVENT_SCHEMAS: dict[str, type[Contract]] = {
     "InvestigationFailedPayload": InvestigationFailedPayload,
     "IncidentStatusPayload": IncidentStatusPayload,
     "DecisionRecordedPayload": DecisionRecordedPayload,
+    "ActionExecutionStartedPayload": ActionExecutionStartedPayload,
+    "ActionExecutionSucceededPayload": ActionExecutionSucceededPayload,
+    "ActionExecutionFailedPayload": ActionExecutionFailedPayload,
+    "InvestigationReviewedPayload": InvestigationReviewedPayload,
     "WsClientMessage": WsClientMessage,
     "WsControl": WsControl,
 }

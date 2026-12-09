@@ -35,6 +35,12 @@ const FAILURE_TEXT: Record<string, string> = {
   interrupted: "Investigation failed (the server restarted)",
 };
 
+const EXECUTION_FAILURE_TEXT: Record<string, string> = {
+  adapter_error: "Sandbox execution failed (the simulated adapter stopped with an error)",
+  timeout: "Sandbox execution failed (it took too long)",
+  interrupted: "Sandbox execution failed (the server restarted)",
+};
+
 /** One line of plain text for an event. Never HTML. */
 export function describeEvent(event: LiveEvent): string {
   const payload = event.payload as Record<string, unknown>;
@@ -56,6 +62,14 @@ export function describeEvent(event: LiveEvent): string {
       return `Incident is now ${humanize(text("status") || "unknown").toLowerCase()}`;
     case "action.decision.recorded":
       return `Action ${text("action_id")} ${text("decision")}`;
+    case "action.execution.started":
+      return `Sandbox execution started for ${text("action_id")}`;
+    case "action.execution.succeeded":
+      return text("detail") || `Sandbox execution of ${text("action_id")} succeeded`;
+    case "action.execution.failed":
+      return EXECUTION_FAILURE_TEXT[text("reason")] ?? "Sandbox execution failed";
+    case "investigation.reviewed":
+      return `Investigation reviewed by ${text("reviewed_by") || "an analyst"}`;
     default:
       return event.type;
   }

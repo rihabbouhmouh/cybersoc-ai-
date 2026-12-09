@@ -15,9 +15,11 @@ from .db.engine import DEFAULT_DEV_URL, is_memory_sqlite, make_engine
 from .db.migrate import upgrade
 from .db.seed import seed_demo
 from .errors import CORRELATION_HEADER, clean_correlation_id, install_error_handlers
+from .executor_service import ExecutionService
 from .jobs import InvestigationService
 from .runner import InvestigationRunner
 from .runner_loader import load_runner
+from .sandbox import ActionExecutor, SandboxExecutor
 from .settings import Settings, get_settings
 from .store import SqlStore
 
@@ -51,22 +53,29 @@ def _event_schemas() -> dict:
 
 
 def create_app(store: Optional[SqlStore] = None, *, runner: Optional[InvestigationRunner] = None,
-               inline_jobs: bool = False, settings: Optional[Settings] = None) -> FastAPI:
+               executor: Optional[ActionExecutor] = None, inline_jobs: bool = False,
+               settings: Optional[Settings] = None) -> FastAPI:
     settings = settings or get_settings()
     store = store or build_store(settings)
     jobs = InvestigationService(
         store, runner or load_runner(settings.runner, mock_step_delay=settings.mock_runner_delay), inline=inline_jobs,
         max_workers=settings.max_investigation_workers, timeout_seconds=settings.job_timeout_seconds)
+    # inline_jobs also drives the sandbox executor: tests want both synchronous, in the same thread.
+    executions = ExecutionService(
+        store, executor or SandboxExecutor(), inline=inline_jobs,
+        max_workers=settings.max_execution_workers, timeout_seconds=settings.execution_timeout_seconds)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         await asyncio.to_thread(jobs.recover_interrupted)  # jobs a previous run never finished
+        await asyncio.to_thread(executions.recover_interrupted)  # sandbox executions a previous run never finished
         yield
         jobs.shutdown()
+        executions.shutdown()
 
     app = FastAPI(title="CyberSOC AI API", version=VERSION, lifespan=lifespan,
                   description="Contract-first REST API for the SOC assistant, plus a WebSocket for live events.")
-    app.state.store, app.state.jobs, app.state.settings = store, jobs, settings
+    app.state.store, app.state.jobs, app.state.executions, app.state.settings = store, jobs, executions, settings
 
     @app.middleware("http")
     async def correlation_middleware(request: Request, call_next):

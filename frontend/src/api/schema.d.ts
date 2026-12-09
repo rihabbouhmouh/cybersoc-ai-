@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/investigations/{job_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Analyst clears a needs_review investigation so its proposed actions become approvable */
+        post: operations["review_investigation_api_v1_investigations__job_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/incidents/{incident_id}/evidence": {
         parameters: {
             query?: never;
@@ -274,6 +291,8 @@ export interface components {
             executor: string;
             /** Audit Event Id */
             audit_event_id: string;
+            /** Detail */
+            detail?: string | null;
         };
         /** ActionList */
         ActionList: {
@@ -471,7 +490,7 @@ export interface components {
          * @description PROPOSAL: the agreement only shows ACTION_NOT_APPROVED.
          * @enum {string}
          */
-        ErrorCode: "ACTION_NOT_APPROVED" | "ACTION_EXPIRED" | "ACTION_HASH_MISMATCH" | "ACTION_TYPE_NOT_ALLOWED" | "ACTION_ALREADY_DECIDED" | "VALIDATION_ERROR" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "INTERNAL_ERROR";
+        ErrorCode: "ACTION_NOT_APPROVED" | "ACTION_EXPIRED" | "ACTION_HASH_MISMATCH" | "ACTION_TYPE_NOT_ALLOWED" | "ACTION_ALREADY_DECIDED" | "REVIEW_REQUIRED" | "VALIDATION_ERROR" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "INTERNAL_ERROR";
         /** ErrorResponse */
         ErrorResponse: {
             /**
@@ -666,6 +685,10 @@ export interface components {
             incident_id: string;
             status: components["schemas"]["InvestigationStatus"];
             result?: components["schemas"]["InvestigationResult"] | null;
+            /** Reviewed At */
+            reviewed_at?: string | null;
+            /** Reviewed By */
+            reviewed_by?: string | null;
         };
         /**
          * InvestigationMode
@@ -707,6 +730,25 @@ export interface components {
             /** Action Proposal Ids */
             action_proposal_ids?: string[];
         };
+        /**
+         * InvestigationReview
+         * @description Body of POST /investigations/{job_id}/review. No decision fields: reviewing an investigation
+         *     is an acknowledgement, not a verdict on any one action (those are still decided individually).
+         */
+        InvestigationReview: {
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Correlation Id */
+            correlation_id: string;
+            /** Trace Id */
+            trace_id?: string | null;
+            /** Note */
+            note?: string | null;
+        };
         /** InvestigationStart */
         InvestigationStart: {
             /** @default hybrid_rag */
@@ -718,7 +760,7 @@ export interface components {
          * InvestigationStatus
          * @enum {string}
          */
-        InvestigationStatus: "queued" | "running" | "completed" | "failed" | "cancelled";
+        InvestigationStatus: "queued" | "running" | "completed" | "needs_review" | "failed" | "cancelled";
         /** IsolateHostParameters */
         IsolateHostParameters: {
             /** Host Id */
@@ -845,6 +887,45 @@ export interface components {
             /** Action Id */
             action_id: string;
             decision: components["schemas"]["DecisionType"];
+        };
+        /**
+         * ActionExecutionStartedPayload
+         * @description action.execution.started: the sandbox has claimed this approved action and begun
+         *     simulating it (agreement section 9 — never a real device, firewall or account).
+         */
+        ActionExecutionStartedPayload: {
+            /** Action Id */
+            action_id: string;
+            /** Action Type */
+            action_type: string;
+        };
+        /** ActionExecutionSucceededPayload */
+        ActionExecutionSucceededPayload: {
+            /** Action Id */
+            action_id: string;
+            /** Detail */
+            detail: string;
+        };
+        /** ActionExecutionFailedPayload */
+        ActionExecutionFailedPayload: {
+            /** Action Id */
+            action_id: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "adapter_error" | "timeout" | "interrupted";
+        };
+        /**
+         * InvestigationReviewedPayload
+         * @description An analyst cleared a needs_review investigation; the Security Gate will now allow approving
+         *     its proposed actions.
+         */
+        InvestigationReviewedPayload: {
+            /** Investigation Id */
+            investigation_id: string;
+            /** Reviewed By */
+            reviewed_by: string;
         };
         /**
          * WsClientMessage
@@ -1270,6 +1351,95 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationJob"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    review_investigation_api_v1_investigations__job_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvestigationReview"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

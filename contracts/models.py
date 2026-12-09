@@ -73,6 +73,11 @@ class InvestigationStatus(str, Enum):
     queued = "queued"
     running = "running"
     completed = "completed"
+    # PROPOSAL (agreed with Student 2 and Student 3, 2026-12-07): the investigation finished, but no
+    # calibrated confidence score is available for its classification (no validated metadata
+    # provider exists yet). The result is kept, shown as provisional, and requires analyst review
+    # before any response action — see InvestigationResult.confidence and _completed_needs_findings.
+    needs_review = "needs_review"
     failed = "failed"
     cancelled = "cancelled"
 
@@ -126,6 +131,10 @@ class ErrorCode(str, Enum):
     ACTION_HASH_MISMATCH = "ACTION_HASH_MISMATCH"
     ACTION_TYPE_NOT_ALLOWED = "ACTION_TYPE_NOT_ALLOWED"
     ACTION_ALREADY_DECIDED = "ACTION_ALREADY_DECIDED"
+    # PROPOSAL (agreed with Student 2 and Student 3, 2026-12-07): an approval is refused because the
+    # action's investigation is InvestigationStatus.needs_review and has not been reviewed yet (see
+    # InvestigationJob.reviewed_at). Rejecting the action is still allowed; only approval is blocked.
+    REVIEW_REQUIRED = "REVIEW_REQUIRED"
     VALIDATION_ERROR = "VALIDATION_ERROR"
     UNAUTHENTICATED = "UNAUTHENTICATED"
     FORBIDDEN = "FORBIDDEN"
@@ -210,15 +219,28 @@ class InvestigationResult(Envelope):
 
     @model_validator(mode="after")
     def _completed_needs_findings(self):
-        # PROPOSAL: findings are mandatory only when the investigation completed.
-        if self.status == InvestigationStatus.completed:
+        # PROPOSAL: findings are mandatory once the investigation has a verdict to show, whether or
+        # not that verdict is backed by a calibrated confidence score.
+        #   completed      -> confidence REQUIRED (a validated, calibrated score)
+        #   needs_review   -> confidence FORBIDDEN (must stay null): there is no calibrated source
+        #                     yet, so a number here would be a placeholder pretending otherwise. The
+        #                     classification is still reported, but only as provisional, and the
+        #                     backend will require human review before any response action.
+        # failed / cancelled / queued / running carry no findings and are not checked here.
+        if self.status in (InvestigationStatus.completed, InvestigationStatus.needs_review):
             missing = [
                 name
-                for name in ("completed_at", "classification", "severity", "confidence", "summary")
+                for name in ("completed_at", "classification", "severity", "summary")
                 if getattr(self, name) is None
             ]
             if missing:
-                raise ValueError("completed investigation requires: " + ", ".join(missing))
+                raise ValueError(f"{self.status.value} investigation requires: " + ", ".join(missing))
+            if self.status == InvestigationStatus.completed and self.confidence is None:
+                raise ValueError("completed investigation requires a confidence score")
+            if self.status == InvestigationStatus.needs_review and self.confidence is not None:
+                raise ValueError(
+                    "needs_review investigation must leave confidence null: no calibrated confidence "
+                    "source is available yet, so a score must not be invented for this status")
         return self
 
 
@@ -315,6 +337,10 @@ class ActionExecutionResult(Envelope):
     finished_at: Optional[AwareDatetime] = None
     executor: ShortText
     audit_event_id: Id
+    # PROPOSAL (Step 7): one short, human-readable line describing what the sandbox simulated
+    # (for example "Blocked 203.0.113.10 for 30 minute(s)"). Optional and additive: set once the
+    # execution has a result (succeeded or failed), absent while it is still executing.
+    detail: Optional[ShortText] = None
 
     @model_validator(mode="after")
     def _status_and_times(self):

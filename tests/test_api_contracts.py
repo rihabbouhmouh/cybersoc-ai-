@@ -46,6 +46,7 @@ MODEL_BY_FILE = {
     "incident": Incident,
     "investigation_request": InvestigationRequest,
     "investigation_result": InvestigationResult,
+    "investigation_result_needs_review": InvestigationResult,
     "action_proposal": ActionProposal,
     "action_proposal_with_hash": ActionProposal,
     "action_decision": ActionDecision,
@@ -144,7 +145,9 @@ def test_enums_match_agreement():
         "new", "investigating", "awaiting_approval", "responding", "resolved", "closed", "failed"
     }
     assert {s.value for s in InvestigationStatus} == {
-        "queued", "running", "completed", "failed", "cancelled"
+        # needs_review: agreed with Student 2 and Student 3 (2026-12-07) for a completed
+        # investigation with no calibrated confidence source yet (see InvestigationResult).
+        "queued", "running", "completed", "needs_review", "failed", "cancelled"
     }
     assert {s.value for s in ActionStatus} == {
         "pending_approval", "approved", "rejected", "expired", "executing", "succeeded", "failed"

@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     job_timeout_seconds: float = 120.0
     max_investigation_workers: int = 4
 
+    # Sandbox execution (Step 7): simulated only, never a real device (agreement section 9).
+    execution_timeout_seconds: float = 30.0
+    max_execution_workers: int = 4
+
     # WebSocket
     ws_poll_seconds: float = 0.5  # how often a connection looks for new events
     # Extra browser origins allowed to open a WebSocket (comma separated). The page's own origin is always allowed.
