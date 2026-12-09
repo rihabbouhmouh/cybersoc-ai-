@@ -30,7 +30,9 @@ def build_investigation_result(
         "response_proposed",
         "response_review_required",
     ):
-        contract_status = "completed"
+        contract_status = (
+            "needs_review" if confidence is None else "completed"
+        )
 
     else:
         raise ValueError(
@@ -81,7 +83,7 @@ def build_investigation_result(
         "action_proposal_ids": list(proposal_ids),
     }
 
-    if contract_status == "completed":
+    if contract_status in ("completed", "needs_review"):
         payload.update(
             {
                 "classification": classification,

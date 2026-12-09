@@ -60,7 +60,7 @@ def test_valid_completed_investigation():
 
 @pytest.mark.parametrize(
     "missing_field",
-    ["classification", "confidence", "completed_at"],
+    ["classification", "completed_at"],
 )
 def test_completed_rejects_missing_metadata(missing_field):
     state = valid_state()
@@ -157,3 +157,31 @@ def test_completed_result_preserves_trace_id():
     assert result.status.value == "completed"
     assert result.trace_id == "trace-completed-001"
     assert result.correlation_id == state["correlation_id"]
+
+
+def test_missing_confidence_requires_human_review():
+    state = valid_state()
+    result = build_result(state, confidence=None)
+
+    assert result.status.value == "needs_review"
+    assert result.confidence is None
+    assert result.classification == "suspected_brute_force"
+    assert result.evidence_ids == ["ev-test-001"]
+    assert result.action_proposal_ids == state["action_proposal_ids"]
+
+
+def test_completed_still_requires_verified_confidence():
+    result = build_result(valid_state())
+    payload = result.model_dump(exclude={"confidence"})
+
+    with pytest.raises(ValidationError):
+        InvestigationResult.model_validate(payload)
+
+
+def test_needs_review_rejects_confidence_score():
+    result = build_result(valid_state(), confidence=None)
+    payload = result.model_dump()
+    payload["confidence"] = 0.86
+
+    with pytest.raises(ValidationError):
+        InvestigationResult.model_validate(payload)

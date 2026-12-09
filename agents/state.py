@@ -33,6 +33,7 @@ class IncidentState(TypedDict, total=False):
     # Triage Agent results
     severity: Severity
     classification: str
+    next_check: str
 
     # Investigation configuration
     investigation_mode: InvestigationMode
