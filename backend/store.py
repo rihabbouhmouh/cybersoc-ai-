@@ -28,6 +28,7 @@ from contracts.models import (
     ActionProposal,
     ActionStatus,
     AlertEvent,
+    DecisionType,
     ErrorCode,
     Evidence,
     Incident,
@@ -135,10 +136,15 @@ class SqlStore:
 
     # ---- audit (append-only) -------------------------------------------------
     def _audit(self, s: Session, event_type: str, actor: str, subject_id: str, outcome: str,
-               correlation_id: str, details: Optional[dict[str, Any]] = None) -> None:
-        s.add(m.AuditRow(audit_event_id=new_id("audit"), event_type=event_type, actor=actor,
+               correlation_id: str, details: Optional[dict[str, Any]] = None,
+               audit_event_id: Optional[str] = None) -> str:
+        """Returns the audit_event_id used (generated here unless the caller needs to know it in
+        advance, for example to put it in an ActionExecutionResult before the row exists)."""
+        audit_event_id = audit_event_id or new_id("audit")
+        s.add(m.AuditRow(audit_event_id=audit_event_id, event_type=event_type, actor=actor,
                          subject_id=subject_id, outcome=outcome, correlation_id=correlation_id,
                          at=self.now(), details=details or {}))
+        return audit_event_id
 
     def list_audit(self, subject_id: Optional[str] = None) -> list[AuditEvent]:
         with self.session() as s:
@@ -260,14 +266,18 @@ class SqlStore:
 
     # ---- proposals -----------------------------------------------------------------
     @staticmethod
-    def _insert_proposal(s: Session, proposal: ActionProposal) -> ActionProposal:
-        """Stamp the approval hash and store the proposal. After this the database keeps it frozen."""
+    def _insert_proposal(s: Session, proposal: ActionProposal,
+                         investigation_id: Optional[str] = None) -> ActionProposal:
+        """Stamp the approval hash and store the proposal. After this the database keeps it frozen.
+        investigation_id (needs_review) records which job proposed it, so the Security Gate can
+        later tell whether that investigation still needs a human review; left null for a proposal
+        not tied to a tracked investigation (for example one a test inserts directly)."""
         stamped = proposal.model_copy(update={"proposal_hash": compute_proposal_hash(proposal)})
         s.add(m.ProposalRow(
             action_id=stamped.action_id, incident_id=stamped.incident_id,
             action_type=stamped.action_type.value, parameters=stamped.parameters.model_dump(mode="json"),
             expires_at=stamped.expires_at, proposal_hash=stamped.proposal_hash or "",
-            status=stamped.status.value, payload=_dump(stamped)))
+            status=stamped.status.value, payload=_dump(stamped), investigation_id=investigation_id))
         return stamped
 
     def save_proposal(self, proposal: ActionProposal) -> ActionProposal:
@@ -372,6 +382,120 @@ class SqlStore:
                 select(m.ExecutionRow).where(m.ExecutionRow.action_id.in_(ids)))} if ids else {}
             return [(_load(ActionProposal, r.payload), decisions.get(r.action_id), executions.get(r.action_id))
                     for r in rows]
+
+    # ---- sandbox execution (Step 7, agreement section 9) ----------------------------------
+    def claim_execution(self, action_id: str, correlation_id: str) -> Optional[tuple[ActionProposal, str]]:
+        """Re-checks the policy at execution time and, if everything still holds, reserves the one
+        and only execution of this action: no other call (even concurrent, even a restart recovery)
+        can claim it again. Returns (proposal, execution_id) to run, or None when there is nothing
+        to execute: the action does not exist, is not approved, its approval window has since
+        closed, or it was already claimed by an earlier attempt. Never runs the sandbox adapter
+        itself: it only reserves the right to, under the proposal row's lock."""
+        with self.session() as s:
+            row = s.get(m.ProposalRow, action_id, with_for_update=True)
+            if row is None:
+                return None
+            proposal = _load(ActionProposal, row.payload)
+            if proposal.status != ActionStatus.approved:
+                return None  # already executing/executed, rejected, expired, or never decided
+            decision_row = s.scalars(select(m.DecisionRow).where(m.DecisionRow.action_id == action_id)).first()
+            if decision_row is None or decision_row.decision != DecisionType.approved.value:
+                return None  # defensive: status says approved but there is no matching decision
+            if s.scalars(select(m.ExecutionRow.execution_id).where(m.ExecutionRow.action_id == action_id)).first():
+                return None  # a concurrent caller already claimed it
+            now = self.now()
+            if now >= proposal.expires_at:
+                # The approval window closed between approval and execution: refuse, record why,
+                # and leave the proposal's status alone (it stays "approved"; gate.decide already
+                # distinguishes "approved" from "executed" for the human-facing history).
+                self._audit(s, "action.execution.refused", "system", action_id, "refused",
+                           correlation_id, {"reason": ErrorCode.ACTION_EXPIRED.value})
+                return None
+
+            execution_id = new_id("exe")
+            audit_id = self._audit(s, "action.execution.started", "system", action_id, "accepted",
+                                   correlation_id, {"action_type": proposal.action_type.value})
+            execution = ActionExecutionResult(
+                correlation_id=correlation_id, execution_id=execution_id, action_id=action_id,
+                status=ActionStatus.executing, environment="sandbox", started_at=now,
+                executor="sandbox", audit_event_id=audit_id)
+            s.add(m.ExecutionRow(execution_id=execution_id, action_id=action_id,
+                                 status=execution.status.value, started_at=now, payload=_dump(execution)))
+            try:
+                s.flush()
+            except IntegrityError:
+                # The unique action_executions.action_id constraint is the backstop: someone else
+                # won the race between the SELECT above and this INSERT.
+                return None
+            executing = proposal.model_copy(update={"status": ActionStatus.executing})
+            row.status, row.payload = executing.status.value, _dump(executing)
+            self._append_event(s, proposal.incident_id, "action.execution.started",
+                               {"action_id": action_id, "action_type": proposal.action_type.value}, correlation_id)
+            return proposal, execution_id
+
+    def complete_execution(self, action_id: str, execution_id: str, *, succeeded: bool, detail: str,
+                           correlation_id: str, reason: Optional[str] = None) -> bool:
+        """Last transaction of one sandbox execution: records the outcome, updates the proposal's
+        status, appends a live event and an audit entry, and resolves the incident once every one of
+        its approved actions has succeeded (never on a failure: a failed action needs a human to
+        look at it, so the incident stays "responding"). A result for an execution that is no longer
+        "executing" (already recovered as interrupted, for example) changes nothing and returns False."""
+        with self.session() as s:
+            exec_row = s.get(m.ExecutionRow, execution_id, with_for_update=True)
+            if exec_row is None or exec_row.status != ActionStatus.executing.value:
+                return False
+            proposal_row = s.get(m.ProposalRow, action_id, with_for_update=True)
+            if proposal_row is None:
+                return False
+            proposal = _load(ActionProposal, proposal_row.payload)
+            execution = _load(ActionExecutionResult, exec_row.payload)
+            now = self.now()
+            new_status = ActionStatus.succeeded if succeeded else ActionStatus.failed
+            event_type = f"action.execution.{'succeeded' if succeeded else 'failed'}"
+            reason = reason or "adapter_error"
+            audit_id = self._audit(
+                s, event_type, "system", action_id, "accepted" if succeeded else "refused", correlation_id,
+                {"detail": detail} if succeeded else {"reason": reason})
+            execution = execution.model_copy(update={
+                "status": new_status, "finished_at": now, "audit_event_id": audit_id,
+                "detail": detail[:200] if succeeded and detail else execution.detail,
+            })
+            exec_row.status, exec_row.payload = new_status.value, _dump(execution)
+            proposal_row.status = new_status.value
+            proposal_row.payload = _dump(proposal.model_copy(update={"status": new_status}))
+            if succeeded:
+                self._append_event(s, proposal.incident_id, event_type,
+                                   {"action_id": action_id, "detail": detail[:500] or "-"}, correlation_id)
+            else:
+                self._append_event(s, proposal.incident_id, event_type,
+                                   {"action_id": action_id, "reason": reason}, correlation_id)
+            self._maybe_resolve_incident(s, proposal.incident_id, correlation_id)
+            return True
+
+    def _maybe_resolve_incident(self, s: Session, incident_id: str, correlation_id: str) -> None:
+        """Default policy: an incident becomes resolved only once every one of its approved actions
+        has succeeded. One still executing, or failed, keeps it at "responding" for a human to see."""
+        incident_row = s.get(m.IncidentRow, incident_id, with_for_update=True)
+        if incident_row is None or incident_row.status != IncidentStatus.responding.value:
+            return
+        approved_action_ids = set(s.scalars(
+            select(m.DecisionRow.action_id).join(m.ProposalRow, m.ProposalRow.action_id == m.DecisionRow.action_id)
+            .where(m.ProposalRow.incident_id == incident_id, m.DecisionRow.decision == DecisionType.approved.value)))
+        if not approved_action_ids:
+            return
+        statuses = set(s.scalars(select(m.ProposalRow.status).where(m.ProposalRow.action_id.in_(approved_action_ids))))
+        if statuses == {ActionStatus.succeeded.value}:
+            self._set_incident_status(s, _load(Incident, incident_row.payload), IncidentStatus.resolved, correlation_id)
+
+    def recover_interrupted_executions(self, started_before: datetime) -> int:
+        """After a restart, sandbox executions that never finished are marked failed
+        ("interrupted"). Never silently retried: a side-effecting action is not re-run without a
+        fresh human approval (agreement section 9)."""
+        with self.session() as s:
+            stuck = [(r.action_id, r.execution_id) for r in s.scalars(select(m.ExecutionRow).where(
+                m.ExecutionRow.status == ActionStatus.executing.value, m.ExecutionRow.started_at < started_before))]
+        return sum(1 for action_id, execution_id in stuck if self.complete_execution(
+            action_id, execution_id, succeeded=False, detail="", correlation_id="corr-recovery", reason="interrupted"))
 
     # ---- investigations --------------------------------------------------------------
     def get_job(self, job_id: str) -> InvestigationJob:
@@ -479,11 +603,15 @@ class SqlStore:
                 self._audit(s, "investigation.runner_output_corrected", "system", job_id, "refused",
                             correlation_id, {"action_ids": corrected})
 
-            finished = checked.result.status == InvestigationStatus.completed
+            # needs_review (Student 2/3 agreement): the investigation still produced findings and
+            # proposals, it just has no calibrated confidence yet. They are kept, exactly like a
+            # completed investigation's — the Security Gate (not this method) is what blocks
+            # approving them until an analyst reviews it (see review_investigation, below).
+            finished = checked.result.status in (InvestigationStatus.completed, InvestigationStatus.needs_review)
             self._insert_evidence(s, incident.incident_id, checked.evidence)
             proposals = checked.proposals if finished else []
             for proposal in proposals:
-                self._insert_proposal(s, proposal)
+                self._insert_proposal(s, proposal, investigation_id=job_id)
             job = InvestigationJob(correlation_id=correlation_id, job_id=job_id, incident_id=incident.incident_id,
                                    status=checked.result.status, result=checked.result)
             row.status, row.payload = job.status.value, _dump(job)
@@ -530,6 +658,33 @@ class SqlStore:
                     m.JobRow.status.in_([InvestigationStatus.queued.value, InvestigationStatus.running.value]),
                     m.JobRow.created_at < started_before))]
         return sum(1 for job_id, correlation_id in stuck if self.fail_job(job_id, "interrupted", correlation_id))
+
+    def review_investigation(self, job_id: str, reviewed_by: str, correlation_id: str,
+                             note: Optional[str] = None) -> InvestigationJob:
+        """An analyst clears a needs_review investigation, so the Security Gate will allow approving
+        the actions it proposed. Raises ApiError: 404 if the investigation does not exist, 409 if it
+        is not needs_review (nothing to review, or it already has a calibrated result) or it was
+        already reviewed (review happens once; a second investigation would need its own review)."""
+        with self.session() as s:
+            row = s.get(m.JobRow, job_id, with_for_update=True)
+            if row is None:
+                raise ApiError(404, ErrorCode.NOT_FOUND, "Investigation not found")
+            if row.status != InvestigationStatus.needs_review.value:
+                raise ApiError(409, ErrorCode.CONFLICT, "Investigation is not awaiting review",
+                               {"status": row.status})
+            if row.reviewed_at is not None:
+                raise ApiError(409, ErrorCode.CONFLICT, "Investigation was already reviewed",
+                               {"reviewed_by": row.reviewed_by})
+            now = self.now()
+            row.reviewed_at, row.reviewed_by = now, reviewed_by
+            job = _load(InvestigationJob, row.payload).model_copy(
+                update={"reviewed_at": now, "reviewed_by": reviewed_by})
+            row.payload = _dump(job)
+            self._audit(s, "investigation.reviewed", reviewed_by, job_id, "accepted", correlation_id,
+                        {"note": note} if note else {})
+            self._append_event(s, row.incident_id, "investigation.reviewed",
+                               {"investigation_id": job_id, "reviewed_by": reviewed_by}, correlation_id)
+            return job
 
     # ---- decisions ---------------------------------------------------------------------
     @contextmanager
@@ -586,6 +741,21 @@ class DecisionScope:
 
     def mark_expired(self) -> None:
         self._set_status(ActionStatus.expired)
+
+    def review_status(self) -> tuple[bool, Optional[str]]:
+        """(blocked, investigation_id) for approving this action. blocked is True only when this
+        proposal's investigation is still InvestigationStatus.needs_review and has not been
+        reviewed yet (needs_review agreement). A proposal with no tracked investigation, or one
+        whose investigation already completed normally or was reviewed, is never blocked."""
+        assert self._row is not None
+        investigation_id = self._row.investigation_id
+        if investigation_id is None:
+            return False, None
+        job_row = self._s.get(m.JobRow, investigation_id)
+        if job_row is None:
+            return False, investigation_id
+        blocked = job_row.status == InvestigationStatus.needs_review.value and job_row.reviewed_at is None
+        return blocked, investigation_id
 
     def record(self, received: ActionDecision, stored: ActionDecision, new_status: ActionStatus,
                actor: str, correlation_id: str) -> None:

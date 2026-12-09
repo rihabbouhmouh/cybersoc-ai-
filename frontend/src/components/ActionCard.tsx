@@ -34,6 +34,8 @@ export function decisionErrorMessage(error: unknown): string {
       return "The approval window has closed. This proposal expired and cannot be approved.";
     case "ACTION_ALREADY_DECIDED":
       return "This action was already decided.";
+    case "REVIEW_REQUIRED":
+      return "This action's investigation is provisional and needs analyst review before it can be approved. You can still reject it.";
     case "FORBIDDEN":
       return "You are not allowed to decide on this action.";
     case "RATE_LIMITED":
@@ -124,12 +126,13 @@ export function ActionCard({ actionId, incidentId }: { actionId: string; inciden
         </p>
       )}
       {execution && (
-        <p className="muted small">
+        <p className={`muted small${execution.status === "failed" ? " notice-error" : ""}`}>
           Execution: {humanize(execution.status)} in {execution.environment}
+          {execution.detail ? ` — ${execution.detail}` : ""}
         </p>
       )}
       {decision?.decision === "approved" && !execution && (
-        <p className="muted small">Approved. Execution in the sandbox is not connected yet.</p>
+        <p className="muted small">Approved. Waiting for the sandbox to start execution…</p>
       )}
 
       {canDecide && !snapshot && (

@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "correlation_id": "corr-7c2",
+  "investigation_id": "inv-002",
+  "incident_id": "inc-002",
+  "status": "needs_review",
+  "completed_at": "2026-12-07T21:00:15Z",
+  "classification": "suspected_brute_force",
+  "severity": "high",
+  "summary": "Repeated SSH authentication failures observed. No calibrated confidence source is available yet.",
+  "evidence_ids": [
+    "ev-001"
+  ],
+  "model_id": "qwen-soc-v1",
+  "action_proposal_ids": [
+    "act-001"
+  ]
+}

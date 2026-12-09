@@ -15,7 +15,16 @@ describe("describeEvent", () => {
     [liveEvent(7, "investigation.failed", { investigation_id: "inv-1", reason: "who knows" }), "Investigation failed"],
     [liveEvent(8, "incident.status_changed", { status: "awaiting_approval" }), "Incident is now awaiting approval"],
     [liveEvent(9, "action.decision.recorded", { action_id: "act-1", decision: "approved" }), "Action act-1 approved"],
-    [liveEvent(10, "something.new", {}), "something.new"],
+    [liveEvent(10, "action.execution.started", { action_id: "act-1", action_type: "block_ip_temporarily" }),
+      "Sandbox execution started for act-1"],
+    [liveEvent(11, "action.execution.succeeded", { action_id: "act-1", detail: "[sandbox] Blocked 203.0.113.10 for 30 minute(s)" }),
+      "[sandbox] Blocked 203.0.113.10 for 30 minute(s)"],
+    [liveEvent(12, "action.execution.failed", { action_id: "act-1", reason: "adapter_error" }),
+      "Sandbox execution failed (the simulated adapter stopped with an error)"],
+    [liveEvent(13, "action.execution.failed", { action_id: "act-1", reason: "who knows" }), "Sandbox execution failed"],
+    [liveEvent(14, "investigation.reviewed", { investigation_id: "inv-1", reviewed_by: "analyst-01" }),
+      "Investigation reviewed by analyst-01"],
+    [liveEvent(15, "something.new", {}), "something.new"],
   ])("describes %#", (event, expected) => {
     expect(describeEvent(as(event))).toBe(expected);
   });

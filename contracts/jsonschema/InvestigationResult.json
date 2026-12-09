@@ -5,6 +5,7 @@
         "queued",
         "running",
         "completed",
+        "needs_review",
         "failed",
         "cancelled"
       ],

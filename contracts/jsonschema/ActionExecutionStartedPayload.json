@@ -1,0 +1,25 @@
+{
+  "additionalProperties": false,
+  "description": "action.execution.started: the sandbox has claimed this approved action and begun\nsimulating it (agreement section 9 \u2014 never a real device, firewall or account).",
+  "properties": {
+    "action_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Action Id",
+      "type": "string"
+    },
+    "action_type": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Action Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "action_id",
+    "action_type"
+  ],
+  "title": "ActionExecutionStartedPayload",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

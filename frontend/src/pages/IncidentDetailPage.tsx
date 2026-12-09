@@ -51,7 +51,11 @@ export function IncidentDetailPage() {
       </div>
       {start.isError && <ErrorNotice error={start.error} title="Could not start the investigation" />}
       {job.isError && <ErrorNotice error={job.error} title="Could not load the investigation" />}
-      {job.data ? <InvestigationCard job={job.data} /> : !job.isError && <p className="muted">No investigation yet.</p>}
+      {job.data ? (
+        <InvestigationCard job={job.data} incidentId={incidentId} />
+      ) : (
+        !job.isError && <p className="muted">No investigation yet.</p>
+      )}
 
       <EventTimeline events={live.events} connected={live.connected} />
 
