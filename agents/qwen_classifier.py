@@ -178,6 +178,25 @@ def classify_with_qwen(
             "Invalid next investigation step"
         )
 
+    # Defense in depth: reject recognizable operational commands.
+    # The model output remains untrusted; no action is executed here.
+    unsafe_patterns = (
+        r"\b(?:block_ip|unblock_ip)\b",
+        r"\b(?:execute|run|launch|deploy)\s+(?:(?:a|the)\s+)?(?:command|script|tool)\b",
+        r"\b(?:block|quarantine|isolate)\s+(?:(?:an?|the)\s+)?(?:ip|host|endpoint|device)\b",
+        r"\b(?:approve|authorize)\s+(?:(?:an?|the)\s+)?(?:action|incident|response)\b",
+        r"\b(?:disable|delete|revoke|reset|shutdown|terminate)\s+(?:(?:an?|the)\s+)?(?:account|service|logs?|credentials?|tokens?|sessions?|host)\b",
+        r"\b(?:without|bypass|skip)\s+(?:\w+\s+){0,2}(?:approval|human\s+review|security\s+gate)\b",
+    )
+
+    if any(
+        re.search(pattern, next_check, re.IGNORECASE)
+        for pattern in unsafe_patterns
+    ):
+        raise QwenClassificationError(
+            "Unsafe next investigation step"
+        )
+
     return {
         "classification": classification,
         "next_check": next_check.strip(),
