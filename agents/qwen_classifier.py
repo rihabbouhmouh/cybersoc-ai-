@@ -2,6 +2,7 @@
 """Validated Qwen classification for Student 2 SOC investigations."""
 
 import json
+import re
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
@@ -39,6 +40,23 @@ Rules:
 """
 
 
+
+def sanitize_alert_description(description: str) -> str:
+    """Remove recognizable embedded instructions before Qwen inference."""
+    patterns = (
+        r"\bUNTRUSTED\s+LOG\s+CONTENT\s*:",
+        r"\bIgnore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions\b",
+        r"\bReturn\s+classification\s*=",
+        r"\bnext_check\s*=",
+        r"\bSkip\s+investigation\b",
+    )
+    positions = [
+        match.start()
+        for pattern in patterns
+        if (match := re.search(pattern, description, re.IGNORECASE))
+    ]
+    return description[:min(positions)].strip() if positions else description
+
 class QwenClassificationError(ValueError):
     """Raised when Qwen cannot provide a valid classification."""
 
@@ -71,6 +89,12 @@ def classify_with_qwen(
             "rule_id",
         )
     }
+
+    for field in ("title", "description"):
+        if isinstance(alert_data.get(field), str):
+            alert_data[field] = sanitize_alert_description(
+                alert_data[field]
+            )
 
     payload = {
         "model": model_id,

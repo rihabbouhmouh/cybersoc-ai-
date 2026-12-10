@@ -75,6 +75,9 @@ def test_runner_rejects_missing_metadata(monkeypatch):
         fake_rag_tool,
     )
 
+    # Explicitly test behavior with Qwen disabled.
+    monkeypatch.setenv("CYBERSOC_ENABLE_QWEN", "false")
+
     # No metadata provider is configured.
     runner = LangGraphRunner()
 
