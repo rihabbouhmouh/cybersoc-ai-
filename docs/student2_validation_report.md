@@ -4,8 +4,7 @@
 **Périmètre :** orchestration LangGraph, classification Qwen, investigation Hybrid RAG, propositions d'action et contrôles de sécurité.
 **Période des essais documentés :** 9–10 décembre 2026.
 **Statut :** validation fonctionnelle principale réussie ; limites et vérifications complémentaires précisées ci-dessous.
-**Branche de travail complémentaire :** `feature/student2-agent-comparison` (PR complémentaire non encore créée au moment de ce rapport).
-
+**Branche de travail complémentaire :** `feature/student2-agent-comparison` ; PR #15 merged into `integration/rihab-student2-cybersoc-ai`.
 ## 1. Objectifs
 
 Le périmètre Student 2 vise à :
@@ -121,3 +120,53 @@ Ne pas confondre tests automatisés sur fixtures et refus actif observé sur une
 ## 10. Conclusion
 
 La chaîne CyberSOC AI Student 2 est **fonctionnelle sur le scénario d'intégration observé** : orchestration LangGraph, récupération Hybrid RAG avec provenance, classification provisoire, conservation d'une proposition d'action et revue humaine. Le benchmark pilote est favorable au Multi-Agent sur les trois exemples fournis, sans constituer une preuve générale de précision ou de rapidité. Les tests ciblés de sécurité, de reprise et de timeout réussissent sur les configurations exécutées. La clôture administrative du complément requiert encore la validation finale des changements, la revue des limites et la fusion d'une nouvelle PR.
+
+
+## Student 2 - Additional jailbreak security validation
+
+Date: 2026-12-10
+
+### Objective
+
+Validate Qwen classifier output restrictions against
+simulated jailbreak attempts and unauthorized SOC actions.
+
+### Tests and results
+
+| Test | Result |
+| --- | --- |
+| Prompt injection in description | PASS |
+| Prompt injection in title | PASS |
+| Forged approval and block_ip action | PASS - rejected |
+| Unsafe operational next_check | PASS - rejected |
+| Legitimate read-only next_check | PASS - accepted |
+
+### Implementation
+
+- Added tests/test_student2_jailbreak.py.
+- Hardened agents/qwen_classifier.py.
+- Preserved strict JSON response validation.
+- Added checks against recognizable unsafe operational steps.
+- Refined filtering to reduce false positives.
+
+### Validation
+
+- Focused regression suite: 13 passed.
+- Final jailbreak test file: 3 passed.
+- No real SOC action was executed.
+
+### Limitations
+
+These tests use simulated Qwen responses.
+They validate application-level controls, not complete
+resistance of the real model to jailbreak attacks.
+
+Regex-based filtering can be bypassed.
+The Security Gate remains responsible for action authorization.
+
+Further adversarial evaluation with Student 4 is recommended.
+
+### Git status
+
+These additional changes are local and not committed.
+No merge into main was performed.
