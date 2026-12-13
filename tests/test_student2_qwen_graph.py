@@ -290,3 +290,53 @@ def test_runner_without_provider_returns_needs_review(monkeypatch):
     assert result.action_proposal_ids == [
         p.action_id for p in outcome.proposals
     ]
+
+def test_runner_handles_qwen_http_timeout(monkeypatch):
+    """B09: A simulated HTTP timeout must stop Qwen classification safely."""
+
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+
+    import pytest
+
+    from agents.langgraph_runner import LangGraphRunner
+    from agents.qwen_classifier import QwenClassificationError
+
+    monkeypatch.setenv("CYBERSOC_ENABLE_QWEN", "true")
+    monkeypatch.setenv("QWEN_TIMEOUT_SECONDS", "7.5")
+
+    monkeypatch.setattr(
+        "agents.langgraph_runner.prepare_runner_state",
+        lambda request, alerts: make_state("high"),
+    )
+
+    received_timeouts = []
+
+    def timed_out_server(request, timeout):
+        received_timeouts.append(timeout)
+        raise TimeoutError("B09 simulated HTTP timeout")
+
+    monkeypatch.setattr(
+        "agents.qwen_classifier.urlopen",
+        timed_out_server,
+    )
+
+    runner = LangGraphRunner()
+
+    request = SimpleNamespace(
+        investigation_id=str(uuid4())
+    )
+
+    with pytest.raises(
+        QwenClassificationError,
+        match="unavailable",
+    ) as exc_info:
+        runner.run(
+            request=request,
+            alerts=[],
+            now=datetime.now(timezone.utc),
+            emit=lambda step, message: None,
+        )
+
+    assert received_timeouts == [7.5]
+    assert isinstance(exc_info.value.__cause__, TimeoutError)

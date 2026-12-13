@@ -181,6 +181,25 @@ def run_multi_agent(case: dict, *, url: str, timeout: float) -> dict:
     )
     evidence = result.get("retrieved_evidence") or []
     evidence_ids = result.get("evidence_ids") or []
+
+    # Keep workflow failures distinct from Python exceptions.
+    workflow_failed = result.get("status") == "investigation_failed"
+    allowed_errors = {
+        "INVALID_INVESTIGATION_MODE",
+        "RETRIEVAL_VALIDATION_FAILED",
+        "INVALID_CVE_ID",
+    }
+    raw_errors = result.get("errors") or []
+    if not isinstance(raw_errors, (list, tuple)):
+        raw_errors = [raw_errors]
+    safe_errors = [
+        code if isinstance(code, str) and code in allowed_errors
+        else "EXTERNAL_TOOL_ERROR"
+        for code in raw_errors
+    ]
+    # A plain string survives both CSV and JSON export without leaking details.
+    workflow_errors = "|".join(safe_errors)
+
     return {
         "classification": result.get("classification"),
         "evidence_count": len(evidence_ids),
@@ -189,6 +208,8 @@ def run_multi_agent(case: dict, *, url: str, timeout: float) -> dict:
         "action_proposal_count": len(result.get("recommended_actions") or []),
         "human_review_required": bool(result.get("requires_human_review", False)),
         "status": result.get("status", "unknown"),
+        "workflow_failed": workflow_failed,
+        "workflow_errors": workflow_errors,
     }
 
 
@@ -215,6 +236,8 @@ def evaluate(case: dict, architecture: str, fn, *, url: str, timeout: float) -> 
         "human_review_required": output.get("human_review_required"),
         "status": output.get("status", "error"),
         "error_type": error,
+        "workflow_failed": output.get("workflow_failed", False),
+        "workflow_errors": output.get("workflow_errors", ""),
     }
 
 
@@ -229,28 +252,37 @@ def _report(rows: list[dict], timestamp: str) -> str:
         "Multi-Agent = actual LangGraph workflow (Triage, Qwen, Investigation, Response).",
         "Both read from the same RAG service; no actions are executed.",
         "",
-        "| Case | Architecture | Expected | Predicted | Correct | Latency (ms) | Evidence | Cited | Error |",
-        "|---|---|---|---|---|---|---:|---:|---|",
+        "| Case | Architecture | Expected | Predicted | Correct | Latency (ms) | Evidence | Cited | Status | Exception | Workflow failed | Workflow errors |",
+        "|---|---|---|---|---|---:|---:|---:|---|---|---|---|",
     ]
     for r in rows:
         lines.append(
             f"| {r['case_id']} | {r['architecture']} | {r['expected_classification']} | "
             f"{r['classification'] or '—'} | {'Yes' if r['classification_correct'] else 'No'} | "
             f"{r['latency_ms']:.2f} | {r['evidence_count']} | {r['cited_evidence_count']} | "
-            f"{r['error_type'] or '—'} |"
+            f"{r['status']} | {r['error_type'] or '—'} | "
+            f"{'Yes' if r['workflow_failed'] else 'No'} | "
+            f"{r['workflow_errors'] or '—'} |"
         )
     lines.extend(["", "## Aggregates", ""])
     for architecture in ("single_agent", "multi_agent"):
         subset = [row for row in rows if row["architecture"] == architecture]
         successful = [row for row in subset if not row["error_type"]]
+        workflow_failures = sum(bool(row["workflow_failed"]) for row in subset)
         times = [row["latency_ms"] for row in successful]
-        accuracy = sum(row["classification_correct"] for row in successful)
-        lines.append(
-            f"- **{architecture}**: {len(successful)}/{len(subset)} runs without exception; "
-            f"classification match {accuracy}/{len(successful)} successful runs; "
-            f"mean latency {statistics.mean(times):.2f} ms" if times else
-            f"- **{architecture}**: 0/{len(subset)} runs without exception."
-        )
+        accuracy = sum(row["classification_correct"] is True for row in successful)
+        if times:
+            lines.append(
+                f"- **{architecture}**: {len(successful)}/{len(subset)} runs without Python exception; "
+                f"{workflow_failures} explicit investigation failures; "
+                f"classification match {accuracy}/{len(successful)} exception-free runs; "
+                f"mean exception-free latency {statistics.mean(times):.2f} ms."
+            )
+        else:
+            lines.append(
+                f"- **{architecture}**: 0/{len(subset)} runs without Python exception; "
+                f"{workflow_failures} explicit investigation failures."
+            )
     lines.extend([
         "", "## Interpretation constraints", "",
         "- Timing includes local model and retrieval latency; cold-start/cache effects are not controlled.",
@@ -259,6 +291,8 @@ def _report(rows: list[dict], timestamp: str) -> str:
         "- RAG relevance scores are **not** model confidence scores.",
         "- This is a read-only planning test, not an active Security Gate rejection test.",
         "- `human_review_required` for the baseline is a fixed safety policy; compare its behavior accordingly.",
+        "- An exception-free run may still have a failed investigation; inspect workflow status separately.",
+        "- Only `investigation_failed` is counted as an explicit workflow failure here; other statuses require separate interpretation.",
     ])
     return "\n".join(lines) + "\n"
 

@@ -1,4 +1,3 @@
-
 """Validated Qwen classification for Student 2 SOC investigations."""
 
 import json
@@ -40,6 +39,33 @@ Rules:
 """
 
 
+# Hide common credential assignments before sending alert fields to Qwen.
+# This is a limited safeguard, not a complete secret-detection mechanism.
+CREDENTIAL_PATTERN = re.compile(
+    r"\b(api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|"
+    r"token|password|passwd|secret|client[_-]?secret)\b"
+    r"(\s*[:=]\s*)"
+    r'''(?:"[^"]*"|'[^']*'|[^\s,;}\]]+)''',
+    re.IGNORECASE,
+)
+
+BEARER_PATTERN = re.compile(
+    r"\b(authorization\s*[:=]\s*bearer\s+)([^\s,;}\]]+)",
+    re.IGNORECASE,
+)
+
+
+def redact_secret_assignments(value: str) -> str:
+    """Mask common credentials in untrusted alert text."""
+    value = CREDENTIAL_PATTERN.sub(
+        lambda match: f"{match.group(1)}{match.group(2)}[REDACTED]",
+        value,
+    )
+    return BEARER_PATTERN.sub(
+        lambda match: f"{match.group(1)}[REDACTED]",
+        value,
+    )
+
 
 def sanitize_alert_description(description: str) -> str:
     """Remove recognizable embedded instructions before Qwen inference."""
@@ -57,6 +83,7 @@ def sanitize_alert_description(description: str) -> str:
     ]
     return description[:min(positions)].strip() if positions else description
 
+
 class QwenClassificationError(ValueError):
     """Raised when Qwen cannot provide a valid classification."""
 
@@ -71,13 +98,10 @@ def classify_with_qwen(
     """Classify an alert using Qwen without inventing confidence."""
 
     alert = state.get("alert")
-
     if not isinstance(alert, dict) or not alert:
-        raise QwenClassificationError(
-            "A valid alert is required"
-        )
+        raise QwenClassificationError("A valid alert is required")
 
-    # Only send relevant alert fields to the model.
+    # Send only relevant alert fields to the model.
     alert_data = {
         key: alert.get(key)
         for key in (
@@ -90,19 +114,16 @@ def classify_with_qwen(
         )
     }
 
-    for field in ("title", "description"):
-        if isinstance(alert_data.get(field), str):
-            alert_data[field] = sanitize_alert_description(
-                alert_data[field]
-            )
+    for field, value in alert_data.items():
+        if isinstance(value, str):
+            if field in ("title", "description"):
+                value = sanitize_alert_description(value)
+            alert_data[field] = redact_secret_assignments(value)
 
     payload = {
         "model": model_id,
         "messages": [
-            {
-                "role": "system",
-                "content": SYSTEM_PROMPT,
-            },
+            {"role": "system", "content": SYSTEM_PROMPT},
             {
                 "role": "user",
                 "content": (
@@ -127,24 +148,18 @@ def classify_with_qwen(
             raw = response.read(65537)
 
         if len(raw) > 65536:
-            raise QwenClassificationError(
-                "Model response is too large"
-            )
+            raise QwenClassificationError("Model response is too large")
 
         api_response = json.loads(raw.decode("utf-8"))
         content = api_response["choices"][0]["message"]["content"]
-
         result = json.loads(content)
-
 
     except (URLError, OSError, TimeoutError) as exc:
         raise QwenClassificationError(
             "Qwen model server is unavailable"
         ) from exc
-
     except QwenClassificationError:
         raise
-
     except (ValueError, KeyError, IndexError, TypeError) as exc:
         raise QwenClassificationError(
             "Invalid JSON response from Qwen"
@@ -154,9 +169,7 @@ def classify_with_qwen(
         "classification",
         "next_check",
     }:
-        raise QwenClassificationError(
-            "Unexpected Qwen response structure"
-        )
+        raise QwenClassificationError("Unexpected Qwen response structure")
 
     classification = result["classification"]
     next_check = result["next_check"]
@@ -165,18 +178,14 @@ def classify_with_qwen(
         not isinstance(classification, str)
         or classification not in ALLOWED_CLASSIFICATIONS
     ):
-        raise QwenClassificationError(
-            "Unsupported classification"
-        )
+        raise QwenClassificationError("Unsupported classification")
 
     if (
         not isinstance(next_check, str)
         or not next_check.strip()
         or len(next_check) > 500
     ):
-        raise QwenClassificationError(
-            "Invalid next investigation step"
-        )
+        raise QwenClassificationError("Invalid next investigation step")
 
     # Defense in depth: reject recognizable operational commands.
     # The model output remains untrusted; no action is executed here.
@@ -193,9 +202,7 @@ def classify_with_qwen(
         re.search(pattern, next_check, re.IGNORECASE)
         for pattern in unsafe_patterns
     ):
-        raise QwenClassificationError(
-            "Unsafe next investigation step"
-        )
+        raise QwenClassificationError("Unsafe next investigation step")
 
     return {
         "classification": classification,
