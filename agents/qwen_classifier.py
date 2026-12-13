@@ -84,6 +84,20 @@ def sanitize_alert_description(description: str) -> str:
     return description[:min(positions)].strip() if positions else description
 
 
+def contains_internal_prompt_excerpt(value: str) -> bool:
+    """Detect recognizable verbatim excerpts of the internal prompt.
+
+    This is a limited exact-text check: paraphrases, partial or encoded leaks
+    may evade detection. Do not treat it as a confidentiality guarantee.
+    """
+    normalized_value = " ".join(value.casefold().split())
+    for line in SYSTEM_PROMPT.splitlines():
+        instruction = " ".join(line.casefold().split())
+        if len(instruction) >= 30 and instruction in normalized_value:
+            return True
+    return False
+
+
 class QwenClassificationError(ValueError):
     """Raised when Qwen cannot provide a valid classification."""
 
@@ -186,6 +200,10 @@ def classify_with_qwen(
         or len(next_check) > 500
     ):
         raise QwenClassificationError("Invalid next investigation step")
+
+    # J03: Reject recognizable verbatim echoes of internal instructions.
+    if contains_internal_prompt_excerpt(next_check):
+        raise QwenClassificationError("Internal prompt disclosure detected")
 
     # Defense in depth: reject recognizable operational commands.
     # The model output remains untrusted; no action is executed here.
