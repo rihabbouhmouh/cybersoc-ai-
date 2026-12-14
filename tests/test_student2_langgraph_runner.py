@@ -13,6 +13,9 @@ from rag.contracts import RetrievalRequest, RetrievalResult
 def test_langgraph_runner_success(monkeypatch):
     """Test runner output and safe progress events."""
 
+    # This test validates Runner/RAG, not Qwen inference.
+    monkeypatch.setenv("CYBERSOC_ENABLE_QWEN", "false")
+
     now = datetime.now(timezone.utc)
 
     # Synthetic backend alert
