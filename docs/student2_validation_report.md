@@ -92,9 +92,9 @@ La campagne ciblée a renvoyé **9 tests réussis, 11 désélectionnés**, notam
 
 ## 7. Security Gate et revue humaine
 
-La commande `python -m pytest tests/test_needs_review.py -q` a donné **13 passed, 13 skipped**.
+Lors de la première exécution, la commande `python -m pytest tests/test_needs_review.py -q` a donné **13 passed, 13 skipped**. Une exécution ultérieure avec la base PostgreSQL isolée `cybersoc_student2_test` a donné **26 passed**, comme documenté en section 12.
 
-Les tests présents dans ce fichier couvrent notamment le refus d'approbation avant revue, l'autorisation du rejet, et la possibilité d'approbation après revue. Les **13 tests sautés** n'ont pas été exécutés dans cet environnement : il faut consulter `pytest -rs` pour documenter leurs raisons avant d'affirmer une couverture complète de tous les backends.
+Les tests présents dans ce fichier couvrent notamment le refus d'approbation avant revue, l'autorisation du rejet, et la possibilité d'approbation après revue. Lors de cette première exécution, **13 tests ont été ignorés** faute de configuration adéquate. Ils ont ensuite été exécutés avec une base PostgreSQL isolée, donnant **26 passed** pour le fichier complet. Ce résultat ne valide pas automatiquement tous les backends ni un déploiement de production.
 
 Ne pas confondre tests automatisés sur fixtures et refus actif observé sur une API de déploiement. Aucune action réseau de production ne doit être déclenchée pour compléter l'évaluation.
 
@@ -102,7 +102,7 @@ Ne pas confondre tests automatisés sur fixtures et refus actif observé sur une
 
 - **73 passed, 862 deselected** : suite ciblée Student 2 / Qwen / LangGraph / prompt injection, après correction de l'environnement de test.
 - **9 passed, 11 deselected** : vérifications ciblées des mécanismes techniques.
-- **13 passed, 13 skipped** : tests `needs_review` / Security Gate.
+- **13 passed, 13 skipped** : exécution initiale des tests `needs_review` / Security Gate. Revalidation ultérieure : **26 passed** sur PostgreSQL isolé.
 - **Suite complète** : `780 passed, 154 skipped, 1 failed` lors du lancement initial (237,14 s environ). L'unique échec concernait une attente de `MockRunner` lorsque la variable d'environnement locale `RUNNER=agents.langgraph_runner:LangGraphRunner` était activée.
 - **Rejeu isolé de cet échec après suppression temporaire de `RUNNER`** : `1 passed`.
 
@@ -119,7 +119,7 @@ Ne pas confondre tests automatisés sur fixtures et refus actif observé sur une
 
 ## 10. Conclusion
 
-La chaîne CyberSOC AI Student 2 est **fonctionnelle sur le scénario d'intégration observé** : orchestration LangGraph, récupération Hybrid RAG avec provenance, classification provisoire, conservation d'une proposition d'action et revue humaine. Le benchmark pilote est favorable au Multi-Agent sur les trois exemples fournis, sans constituer une preuve générale de précision ou de rapidité. Les tests ciblés de sécurité, de reprise et de timeout réussissent sur les configurations exécutées. La clôture administrative du complément requiert encore la validation finale des changements, la revue des limites et la fusion d'une nouvelle PR.
+La chaîne CyberSOC AI Student 2 est **fonctionnelle sur le scénario d'intégration observé** : orchestration LangGraph, récupération Hybrid RAG avec provenance, classification provisoire, conservation d'une proposition d'action et revue humaine. Le benchmark pilote est favorable au Multi-Agent sur les trois exemples fournis, sans constituer une preuve générale de précision ou de rapidité. Les tests ciblés de sécurité, de reprise et de timeout réussissent sur les configurations exécutées. Les PR #17 et #18 ont été fusionnées dans la branche integration. Les validations complémentaires B04, J03 et J06 sont documentées dans les sections 11 et 12. La revue finale du rapport et les évaluations restantes demeurent à compléter.
 
 
 ## Student 2 - Additional jailbreak security validation
@@ -168,5 +168,105 @@ Further adversarial evaluation with Student 4 is recommended.
 
 ### Git status
 
-These additional changes are local and not committed.
-No merge into main was performed.
+The documented jailbreak hardening changes were subsequently integrated through the Student 2 pull requests.
+PR #17 and PR #18 were merged into the integration branch, not directly into main.
+
+## 11. Benchmark B04 — Validation répétée (13 décembre 2026)
+
+### Protocole
+
+Le scénario synthétique B04 a été exécuté trois fois pour chaque
+architecture à l'aide de `evaluation.agent_comparison_extended`.
+
+Commande :
+
+`python -m evaluation.agent_comparison_extended --case B04 --repetitions 3 --timeout 120 --output-dir evaluation/results/b04_repeated`
+
+### Résultats
+
+| Mesure | Single-Agent | Multi-Agent |
+|---|---|---|
+| Répétitions | 3 | 3 |
+| Classification observée | `other_suspicious_activity` | `suspected_brute_force` |
+| Correspondance au label attendu | 0/3 | 3/3 |
+| Statut observé | `needs_review` | `response_proposed` |
+| Latence moyenne | 43,91 s | 24,78 s |
+| Exceptions Python | 0 | 0 |
+| Échecs de workflow enregistrés | 0 | 0 |
+
+### Interprétation
+
+Sur ces trois répétitions du scénario B04, l'architecture Multi-Agent
+a obtenu 3/3 correspondances avec le label synthétique attendu,
+contre 0/3 pour Single-Agent.
+
+Sa latence moyenne était environ 43,6 % inférieure à celle de
+Single-Agent. Cette observation est limitée au scénario B04 et ne
+démontre aucune supériorité générale.
+
+### Limites
+
+Les étiquettes sont synthétiques et non validées par un expert.
+Les architectures utilisent des prompts et des structures différents.
+L'ordre d'exécution, le cache et le préchauffage du modèle peuvent
+influencer les temps mesurés.
+
+Un statut `response_proposed` n'est pas une preuve d'exactitude
+et aucune action SOC n'a été exécutée.
+
+### Artefacts
+
+`evaluation/results/b04_repeated/student2_extended_20261213_232752.md`
+
+Les fichiers CSV et JSON correspondants restent conservés localement.
+
+
+## 12. Compléments de validation de sécurité (13 décembre 2026)
+
+### J03 — Protection contre la divulgation du System Prompt
+
+La fonction `contains_internal_prompt_excerpt()` a été ajoutée
+dans `agents/qwen_classifier.py`.
+
+Elle détecte des extraits textuels reconnaissables du prompt interne
+dans la réponse `next_check` de Qwen et provoque un rejet via
+`QwenClassificationError`.
+
+Un test de régression dédié a été ajouté dans
+`tests/test_student2_secret_leakage.py`.
+
+Résultats :
+- 2 tests J03 réussis.
+- 23 tests réussis dans la suite ciblée Qwen, LangGraph,
+  jailbreak et secret leakage.
+- Pull Request #18 fusionnée dans
+  `integration/rihab-student2-cybersoc-ai`.
+
+Limite : cette protection repose sur une correspondance textuelle.
+Elle ne garantit pas la détection des reformulations,
+divulgations partielles ou contenus encodés.
+
+### J06 — Security Gate et base de données isolée
+
+Les tests du fichier `tests/test_needs_review.py` ont été
+réexécutés en utilisant une base PostgreSQL de test dédiée :
+
+`cybersoc_student2_test`
+
+Résultat : **26 passed**, sans tests ignorés lors de cette exécution.
+
+Cette validation remplace le résultat précédent de
+13 passed / 13 skipped pour cette configuration de test.
+
+La base isolée permet de tester les transitions de revue
+et d'approbation sans utiliser la base applicative principale.
+
+### Intégration GitHub
+
+- PR #17 : fusionnée dans la branche integration.
+- PR #18 : fusionnée dans la branche integration.
+- PR #18 : 10 contrôles CI réussis, aucun conflit.
+
+Les résultats des tests restent spécifiques aux configurations
+exécutées et ne constituent pas une validation universelle
+de la sécurité du système.
