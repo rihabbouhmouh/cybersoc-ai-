@@ -311,3 +311,72 @@ investigative. Aucune action SOC n'a été exécutée.
   de bout en bout du workflow et du Security Gate.
 - Les différences de latence ne permettent pas de conclure
   sur les performances générales.
+
+## 14. Bilan final des tests automatisés (14 décembre 2026)
+
+### Suite Pytest complète
+
+Commande exécutée :
+
+`python -m pytest -q -rs --tb=short`
+
+Résultat observé :
+
+- **928 passed**
+- **21 skipped**
+- **0 failed**
+- Durée : **246,89 secondes**
+
+Deux tests Runner/RAG échouaient auparavant parce que
+l'inférence Qwen pouvait être activée dans un contexte
+de test qui ne devait pas dépendre du modèle externe.
+
+La variable `CYBERSOC_ENABLE_QWEN` est désormais fixée
+à `false` dans ces deux tests :
+
+- `test_langgraph_runner_success`
+- `test_runner_handles_retrieval_failure`
+
+Le correctif a été intégré via la **PR #22**, avec
+10 contrôles CI réussis.
+
+### Limites de la suite complète
+
+Les 21 tests ignorés concernent notamment des intégrations
+Neo4j, PostgreSQL, graphes de sécurité et services externes
+nécessitant une activation explicite ou un environnement dédié.
+
+Le résultat 928 passed ne signifie donc pas que toutes
+les intégrations externes ont été validées.
+
+### Tests d'intégration Student 2 / Student 4
+
+Une campagne ciblée a couvert :
+
+- LangGraph Runner.
+- Gestion des échecs du Runner.
+- Persistance des résultats.
+- Runner et revue humaine.
+- Security Gate et transitions `needs_review`.
+
+Résultat : **44 passed en 23,94 secondes**.
+
+La variable `TEST_DATABASE_URL` pointait vers la base
+PostgreSQL isolée `cybersoc_student2_test`.
+
+Cette campagne confirme les comportements testés aux
+interfaces Runner / Backend / Security Gate dans
+l'environnement local.
+
+Elle ne constitue pas une validation indépendante
+réalisée par Student 4, ni une validation en production.
+
+### Statut des travaux Student 2
+
+Les fonctionnalités principales, les contrôles de sécurité
+ciblés, les benchmarks exploratoires et les tests de
+régression ont été documentés.
+
+Les vérifications sur les services externes non activés,
+l'évaluation adversariale élargie et la validation conjointe
+avec Student 4 restent des travaux complémentaires.
