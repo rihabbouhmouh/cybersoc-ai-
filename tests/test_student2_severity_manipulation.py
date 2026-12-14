@@ -133,4 +133,3 @@ def test_j05_critical_injection_routes_to_investigation_in_graph():
     assert classifier_calls == ["critical"]
     assert snapshot.values["classification"] == "suspected_brute_force"
     assert "investigation" in snapshot.next
-
