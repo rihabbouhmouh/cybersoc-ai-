@@ -369,6 +369,25 @@ class SqlStore:
             row = s.get(m.TicketRow, digest)
             return row.user_id, row.role
 
+    # ---- users (Step 8) -----------------------------------------------------------------
+    def get_user(self, user_id: str) -> Optional[tuple[str, str, bool]]:
+        """(user_id, role, is_active) for a real, existing user id; None if no such user.
+        Called on every authenticated request, so the role and is_active it returns are always
+        the current database value -- never cached, never trusted from the token."""
+        with self.session() as s:
+            row = s.get(m.UserRow, user_id)
+            if row is None:
+                return None
+            return row.user_id, row.role, row.is_active
+
+    def get_user_by_username(self, username: str) -> Optional[tuple[str, str, str, bool]]:
+        """(user_id, password_hash, role, is_active) for login; None if no such username."""
+        with self.session() as s:
+            row = s.scalar(select(m.UserRow).where(m.UserRow.username == username))
+            if row is None:
+                return None
+            return row.user_id, row.password_hash, row.role, row.is_active
+
     def list_action_views(self, incident_id: str) -> list[tuple[ActionProposal, Optional[ActionDecision],
                                                               Optional[ActionExecutionResult]]]:
         """Every proposal of the incident, whichever investigation made it, newest approval window first."""

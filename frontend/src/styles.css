@@ -84,3 +84,8 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .timeline { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; border-left: 2px solid var(--border); padding-left: 0.9rem; }
 .timeline li { display: flex; gap: 0.75rem; overflow-wrap: anywhere; }
 .timeline time { color: var(--muted); font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; min-width: 5.5rem; }
+.header-user { margin-left: auto; align-items: center; }
+.login { max-width: 360px; margin: 3rem auto 0; }
+.login-form { display: grid; gap: 0.9rem; margin-top: 1rem; }
+.login-form label { gap: 0.3rem; }
+.login-form button { margin-top: 0.25rem; }

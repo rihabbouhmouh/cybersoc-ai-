@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     # Extra browser origins allowed to open a WebSocket (comma separated). The page's own origin is always allowed.
     allowed_origins: str = ""
 
+    # Auth (Step 8): JWT access tokens. jwt_secret MUST be overridden (backend/.env, never committed)
+    # outside of local dev -- the default here only keeps a from-scratch dev setup runnable.
+    jwt_secret: str = "dev-insecure-secret-change-me"
+    jwt_access_token_hours: float = 8.0
+
     @property
     def allowed_origin_list(self) -> list[str]:
         return [o.strip().rstrip("/") for o in self.allowed_origins.split(",") if o.strip()]

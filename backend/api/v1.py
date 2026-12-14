@@ -7,6 +7,7 @@ from contracts.models import (
     ActionDecision,
     AlertEvent,
     DecisionType,
+    ErrorCode,
     ErrorResponse,
     Incident,
     IncidentStatus,
@@ -14,14 +15,17 @@ from contracts.models import (
 )
 
 from .. import gate
-from ..auth import User, get_current_user, require_roles
+from ..auth import User, create_access_token, get_current_user, require_roles, verify_password
+from ..errors import ApiError
 from ..executor_service import ExecutionService
 from ..jobs import InvestigationService
+from ..settings import Settings
 from ..store import SqlStore
 from .models import (
     ActionList,
     ActionView,
     AlertAccepted,
+    CurrentUser,
     EventPage,
     EvidenceList,
     HealthResponse,
@@ -30,6 +34,8 @@ from .models import (
     InvestigationReview,
     InvestigationStart,
     JobAccepted,
+    LoginRequest,
+    LoginResponse,
     WsTicket,
 )
 
@@ -55,10 +61,43 @@ def correlation_id(request: Request) -> str:
     return request.state.correlation_id
 
 
+def get_settings(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+@router.post("/auth/login", response_model=LoginResponse, responses=ERRORS,
+             summary="Exchange a username/password for a JWT access token")
+def login(
+    body: LoginRequest,
+    store: SqlStore = Depends(get_store),
+    settings: Settings = Depends(get_settings),
+    cid: str = Depends(correlation_id),
+):
+    record = store.get_user_by_username(body.username)
+    # Same error either way: do not reveal whether the username exists.
+    invalid = ApiError(401, ErrorCode.UNAUTHENTICATED, "Incorrect username or password")
+    if record is None:
+        raise invalid
+    user_id, password_hash, role, is_active = record
+    if not is_active or not verify_password(body.password, password_hash):
+        raise invalid
+    token, expires_in = create_access_token(user_id, settings)
+    return LoginResponse(correlation_id=cid, access_token=token, expires_in_seconds=expires_in,
+                         user_id=user_id, role=role)
+
+
+@router.get("/auth/me", response_model=CurrentUser, responses=ERRORS,
+            summary="Who the current access token belongs to, and their current role")
+def get_me(user: User = Depends(get_current_user), cid: str = Depends(correlation_id)):
+    return CurrentUser(correlation_id=cid, user_id=user.id, role=user.role)
+
+
 @router.post("/alerts", status_code=202, response_model=AlertAccepted, responses=ERRORS,
              summary="Ingest a validated alert")
 def ingest_alert(event: AlertEvent, store: SqlStore = Depends(get_store)):
-    # TODO Step 8: authenticate the sender (Wazuh webhook secret or service token).
+    # Not behind get_current_user: the caller here is the Wazuh webhook / alert simulator, a
+    # service actor with no SOC-user account, not an analyst. See agreement section 9 for its own
+    # (separate) authentication, out of scope for Step 8.
     alert_id, incident_id, _created = store.add_alert(event)
     return AlertAccepted(correlation_id=event.correlation_id, trace_id=event.trace_id,
                          alert_id=alert_id, incident_id=incident_id)
@@ -72,6 +111,7 @@ def list_incidents(
     limit: int = Query(20, ge=1, le=100),
     cursor: Optional[str] = Query(None, pattern=r"^\d{1,9}$", description="Opaque; pass back next_cursor"),
     store: SqlStore = Depends(get_store),
+    user: User = Depends(get_current_user),
     cid: str = Depends(correlation_id),
 ):
     offset = int(cursor) if cursor else 0
@@ -81,7 +121,8 @@ def list_incidents(
 
 @router.get("/incidents/{incident_id}", response_model=Incident, responses=ERRORS,
             summary="Incident details and current status")
-def get_incident(incident_id: IdParam, store: SqlStore = Depends(get_store)):
+def get_incident(incident_id: IdParam, store: SqlStore = Depends(get_store),
+                 user: User = Depends(get_current_user)):
     return store.get_incident(incident_id)
 
 
@@ -103,7 +144,8 @@ def start_investigation(
 
 @router.get("/investigations/{job_id}", response_model=InvestigationJob, responses=ERRORS,
             summary="Investigation status and result (polling and recovery)")
-def get_investigation(job_id: IdParam, store: SqlStore = Depends(get_store)):
+def get_investigation(job_id: IdParam, store: SqlStore = Depends(get_store),
+                      user: User = Depends(get_current_user)):
     return store.get_job(job_id)
 
 
@@ -122,7 +164,7 @@ def review_investigation(
 @router.get("/incidents/{incident_id}/evidence", response_model=EvidenceList, responses=ERRORS,
             summary="Retrieved evidence and provenance")
 def get_evidence(incident_id: IdParam, store: SqlStore = Depends(get_store),
-                 cid: str = Depends(correlation_id)):
+                 user: User = Depends(get_current_user), cid: str = Depends(correlation_id)):
     store.get_incident(incident_id)  # 404 when the incident does not exist
     return EvidenceList(correlation_id=cid, incident_id=incident_id, evidence=store.list_evidence(incident_id))
 
@@ -150,7 +192,7 @@ def decide_action(
 @router.get("/actions/{action_id}", response_model=ActionView, responses=ERRORS,
             summary="Proposal, decision and execution status")
 def get_action(action_id: IdParam, store: SqlStore = Depends(get_store),
-               cid: str = Depends(correlation_id)):
+               user: User = Depends(get_current_user), cid: str = Depends(correlation_id)):
     proposal, decision, execution = store.get_action_view(action_id)
     return ActionView(correlation_id=cid, proposal=proposal, decision=decision, execution=execution)
 
@@ -170,6 +212,7 @@ def list_events(
     after_sequence: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=500),
     store: SqlStore = Depends(get_store),
+    user: User = Depends(get_current_user),
     cid: str = Depends(correlation_id),
 ):
     store.get_incident(incident_id)  # 404 when the incident does not exist
@@ -194,7 +237,7 @@ def create_ws_ticket(
 @router.get("/incidents/{incident_id}/actions", response_model=ActionList, responses=ERRORS,
             summary="All action proposals of an incident, with decisions and execution status")
 def list_incident_actions(incident_id: IdParam, store: SqlStore = Depends(get_store),
-                          cid: str = Depends(correlation_id)):
+                          user: User = Depends(get_current_user), cid: str = Depends(correlation_id)):
     store.get_incident(incident_id)  # 404 when the incident does not exist
     items = [ActionView(correlation_id=cid, proposal=proposal, decision=decision, execution=execution)
              for proposal, decision, execution in store.list_action_views(incident_id)]

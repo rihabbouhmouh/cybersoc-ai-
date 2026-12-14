@@ -31,21 +31,30 @@ After any backend contract change: run `python -m backend.export_openapi` (repos
 
 ## Pages
 
-- `/` incident list (filters in the address bar, "Load more" paging)
+- `/login` sign in with username and password (Step 8). Dev accounts seeded by backend migration 0005:
+  `analyst-01` / `analyst-dev-pass`, `admin-01` / `admin-dev-pass`, `viewer-01` / `viewer-dev-pass`.
+- `/` incident list (filters in the address bar, "Load more" paging) -- requires signing in first
 - `/incidents/:id` incident detail: investigation (follows it live), **live activity** timeline, every recommended
-  action with the approval screen, evidence
+  action with the approval screen, evidence -- requires signing in first
 
 ## Security baseline (checked by tests)
 
 - All text from alerts, logs, evidence and model output is rendered as plain text. No raw HTML.
   `src/security.test.ts` fails the build if `dangerouslySetInnerHTML`, `innerHTML =`, `eval`,
-  `new Function`, `document.write`, browser storage or `console.log` appear in the source.
+  `new Function`, `document.write`, `console.log` or a direct `localStorage` read/write appear in
+  the source, and confines `sessionStorage` (the access token) to `src/auth/session.ts` alone.
 - Links from evidence are shown only if they are plain `https` addresses (`src/lib/safeUrl.ts`).
+- Every route the app calls (other than `/login` itself) requires a signed-in session: an expired,
+  invalid or missing token redirects to `/login` (`src/auth/RequireAuth.tsx`); a 401 from any call
+  clears the session (`src/api/client.ts`). The token lives in `sessionStorage` only -- cleared when
+  the tab closes, never a longer-lived storage (see `src/auth/session.ts` for why).
 - Approval screen: shows the exact action and parameters, needs a second confirmation, sends the
-  `proposal_hash` that was displayed, blocks the confirmation if the proposal changed meanwhile, and
-  reuses the same `decision_id` when retrying after a network error.
-- The browser never decides permissions: the backend gate does (role, identity, expiry, hash).
-- Only one public setting exists: `VITE_DEV_USER_ID` (see `.env.example`). Never put secrets in `VITE_*`.
+  `proposal_hash` that was displayed, blocks the confirmation if the proposal changed meanwhile,
+  reuses the same `decision_id` when retrying after a network error, and always submits `approved_by`
+  as the actual signed-in user -- never a hard-coded or user-chosen name.
+- The browser never decides permissions: the backend gate does (role, identity, expiry, hash), and
+  re-reads the role from the database on every request rather than trusting the token's claims.
+- No public settings are read from `import.meta.env` beyond Vite's own `MODE`. Never put secrets in `VITE_*`.
 
 ## Live updates
 
@@ -57,6 +66,4 @@ The dev server forwards the WebSocket too (`ws: true` in `vite.config.ts`): rest
 
 ## Known limits (next steps)
 
-- No sign-in yet: the banner says so. Real login, session cookie, CSRF protection, WebSocket ticket and
-  security headers come with the authentication step.
 - Not built yet: graph view (route not defined), experiment summary, audit page.

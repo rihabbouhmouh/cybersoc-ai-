@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { ApiError, newId, type Schemas } from "../api/client";
 import { useAction, useDecideAction } from "../api/hooks";
-import { DEV_USER_ID } from "../config";
+import { useAuth } from "../auth/AuthContext";
 import { formatDateTime, formatRemaining, humanize, paramLabel } from "../lib/format";
 import { useNow } from "../lib/useNow";
 import { Badge } from "./Badge";
@@ -50,6 +50,7 @@ export function decisionErrorMessage(error: unknown): string {
 export function ActionCard({ actionId, incidentId }: { actionId: string; incidentId: string }) {
   const action = useAction(actionId);
   const decide = useDecideAction(actionId, incidentId);
+  const { session } = useAuth();
   const now = useNow();
   const [comment, setComment] = useState("");
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -70,14 +71,16 @@ export function ActionCard({ actionId, incidentId }: { actionId: string; inciden
   const changed = snapshot !== null && snapshot.hash !== proposal.proposal_hash;
 
   function confirm() {
-    if (!snapshot || changed) return;
+    if (!snapshot || changed || !session) return;
     const body: Schemas["ActionDecision"] = {
       schema_version: "1.0",
       correlation_id: newId("corr"),
       decision_id: decisionId.current,
       action_id: actionId,
       decision: snapshot.choice,
-      approved_by: DEV_USER_ID,
+      // Must be the signed-in user: the Security Gate requires approved_by == the authenticated
+      // caller (backend/gate.py), so this can never be a label chosen in the UI.
+      approved_by: session.userId,
       decided_at: new Date().toISOString(), // informational: the server stores its own time
       proposal_hash: snapshot.hash,
       ...(comment.trim() ? { comment: comment.trim() } : {}),

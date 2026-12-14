@@ -311,10 +311,11 @@ def test_concurrent_decisions_only_one_wins(store, client):
 # --------------------------------------------------------------------------- #
 # OpenAPI
 # --------------------------------------------------------------------------- #
-def test_openapi_has_the_thirteen_routes_event_schemas_and_one_error_format(app):
+def test_openapi_has_the_fifteen_routes_event_schemas_and_one_error_format(app):
     spec = app.openapi()
-    # 12 + POST /investigations/{job_id}/review (needs_review agreement, 2026-12-07)
-    assert len(spec["paths"]) == 13
+    # 12 + POST /investigations/{job_id}/review (needs_review, 2026-12-07)
+    # + POST /auth/login + GET /auth/me (Step 8 authentication, 2026-12-13)
+    assert len(spec["paths"]) == 15
     for name in ("WsEvent", "AgentStepPayload", "WsClientMessage", "WsControl"):
         assert name in spec["components"]["schemas"]
     assert "HTTPValidationError" not in spec["components"]["schemas"]
@@ -334,7 +335,11 @@ def test_openapi_file_is_up_to_date(app):
 def test_default_app_uses_an_in_memory_database_with_demo_data(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "sqlite+pysqlite://")
     monkeypatch.setenv("SEED_DEMO", "true")  # explicit: a developer's backend/.env must not change this test
-    with TestClient(create_app()) as client:
+    application = create_app()
+    # Built directly (not through the app/client fixtures), so it needs its own override, exactly
+    # like the pre-Step-8 DEV_USER behaved: this test is about the database, not about auth.
+    application.dependency_overrides[get_current_user] = lambda: User(id="analyst-01", role="analyst")
+    with TestClient(application) as client:
         r = client.get("/api/v1/incidents/inc-001")
         assert r.status_code == 200
         assert client.get("/api/v1/health").json()["checks"]["database"] == "ok"

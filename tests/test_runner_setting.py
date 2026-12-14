@@ -12,6 +12,7 @@ from _backend_support import NOW, app, client, clock, db_kind, empty_engine, sto
 from fastapi.testclient import TestClient  # noqa: E402
 
 from backend.app import create_app  # noqa: E402
+from backend.auth import User, get_current_user  # noqa: E402
 from backend.runner import MockRunner  # noqa: E402
 from backend.runner_loader import RunnerConfigError  # noqa: E402
 
@@ -27,6 +28,7 @@ def new_incident(store, n: int) -> str:
 
 def test_runner_setting_picks_the_runner_by_import_path(store):
     application = create_app(store, inline_jobs=True, settings=settings_for_tests(runner="_fake_runners:GoodRunner"))
+    application.dependency_overrides[get_current_user] = lambda: User(id="analyst-01", role="analyst")
     from _fake_runners import GoodRunner
     assert isinstance(application.state.jobs.runner, GoodRunner)
     incident_id = new_incident(store, 12)
