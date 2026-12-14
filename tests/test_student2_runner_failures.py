@@ -106,6 +106,9 @@ def test_runner_rejects_missing_metadata(monkeypatch):
 def test_runner_handles_retrieval_failure(monkeypatch):
     """Retrieval failure must not generate action proposals."""
 
+    # This test validates Runner/RAG, not Qwen inference.
+    monkeypatch.setenv("CYBERSOC_ENABLE_QWEN", "false")
+
     now, request, alerts = make_inputs()
 
     def fake_rag_tool(request_json):
