@@ -36,6 +36,10 @@ After any backend contract change: run `python -m backend.export_openapi` (repos
 - `/` incident list (filters in the address bar, "Load more" paging) -- requires signing in first
 - `/incidents/:id` incident detail: investigation (follows it live), **live activity** timeline, every recommended
   action with the approval screen, evidence -- requires signing in first
+- `/observability` links out to the Grafana dashboards run by the platform infrastructure (Student 1),
+  opened in a new tab -- requires signing in first, and visible only to `analyst`/`admin` roles; a `viewer`
+  sees an explanatory message instead of the links. The Grafana base URL is `VITE_GRAFANA_URL` (public,
+  non-secret, defaults to `http://localhost:3000`); Grafana enforces its own access control independently.
 
 ## Security baseline (checked by tests)
 

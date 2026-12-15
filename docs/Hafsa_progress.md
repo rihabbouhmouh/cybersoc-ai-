@@ -116,17 +116,41 @@ roles for decisions") and that the codebase's own docstring had already flagged 
 | `admin-01`   | `admin-dev-pass`    | admin   |
 | `viewer-01`  | `viewer-dev-pass`   | viewer  |
 
+## Grafana embed/link with RBAC gating (agreement section 2) -- done
+
+Student 1 already built and runs Grafana (`infra/observability/compose.observability.yaml`), with
+two provisioned dashboards with stable `uid`s (`cybersoc-model-inference`, `cybersoc-service-logs`).
+Two approaches were possible: a true iframe embed (needs Student 1 to turn on
+`GF_SECURITY_ALLOW_EMBEDDING` and likely anonymous auth -- a cross-team infra change) or a role-gated
+link that opens Grafana in a new tab (self-contained, no infra change). Chose the link: simpler,
+no cross-team dependency, and Grafana's own admin login remains the real credential boundary for
+that system either way -- this is purely a navigational convenience, same as the rest of the app's
+role gating (backend re-checks roles live; nothing here is a trust boundary).
+
+- `src/pages/ObservabilityPage.tsx` (new): lists both dashboards with deep links
+  (`${VITE_GRAFANA_URL}/d/<uid>`, opened `target="_blank" rel="noreferrer noopener"`), visible only
+  to `analyst`/`admin` roles; a `viewer` sees an explanatory message instead (role check is UI-only,
+  like the rest of the frontend -- see note above).
+- `src/App.tsx`: added the `/observability` route (wrapped in `RequireAuth`, same as the other
+  authenticated routes) and a header nav link, shown only when signed in.
+- `VITE_GRAFANA_URL` (new, public, non-secret): added to `frontend/.env.example` (defaults to
+  `http://localhost:3000`, matching the compose file) and allow-listed in `src/security.test.ts`'s
+  environment-variable check. No new `vite-env.d.ts` needed -- `vite/client`'s built-in
+  `ImportMetaEnv` already has a permissive index signature.
+- `src/styles.css`: added `.dashboard-list`/`.dashboard-item`/`a.primary` rules.
+- New test: `src/pages/ObservabilityPage.test.tsx` (role gating for viewer vs analyst/admin, correct
+  `href`/`target`/`rel` on both links).
+- `frontend/README.md` Pages section updated.
+- **103 frontend tests pass, `tsc -b` and `vite build` both clean.**
+
 ## Remaining acceptance tasks (in priority order)
 
-1. **Grafana embed/link with RBAC gating** (agreement section 2). Student 1 already built and runs
-   Grafana (`infra/observability/compose.observability.yaml`); the only remaining piece is a
-   role-gated link or embedded panel from the frontend, now straightforward since real roles exist.
-2. **Evidence/graph page** (frontend). `GET /api/v1/incidents/{id}/evidence` already exists and is
+1. **Evidence/graph page** (frontend). `GET /api/v1/incidents/{id}/evidence` already exists and is
    used in the incident detail page's evidence list; a dedicated graph view consuming Student 3's
    graph data is not yet built (confirmed missing by search in an earlier session).
-3. **Experiment summary page** (frontend). Surfacing the evaluation results already landing in the
+2. **Experiment summary page** (frontend). Surfacing the evaluation results already landing in the
    repo (`evaluation/results/*.json|csv|md`) is not yet built.
-4. **WebSocket reconnect/replay verification pass**. `useIncidentEvents.ts` already reconnects and
+3. **WebSocket reconnect/replay verification pass**. `useIncidentEvents.ts` already reconnects and
    has tests for it, but a dedicated check against the agreement's exact section 7.1 wording
    (reconnect with `last_sequence`, reconcile via a GET call, ignore duplicate `event_id`s) has not
    been done line-by-line -- likely already satisfied, worth a focused look rather than new work.
