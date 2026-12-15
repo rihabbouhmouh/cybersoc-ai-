@@ -9,4 +9,5 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  sessionStorage.clear(); // the access token lives here (src/auth/session.ts): never leak between tests
 });

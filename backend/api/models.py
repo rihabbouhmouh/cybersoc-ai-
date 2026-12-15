@@ -88,3 +88,25 @@ class EventPage(Envelope):
 class ActionList(Envelope):
     incident_id: Id
     items: list[ActionView]  # all proposals of the incident, from every investigation
+
+
+class LoginRequest(Contract):
+    """Not part of the five-team shared contract (contracts/), so it skips Envelope's
+    schema_version/correlation_id -- the correlation id is already carried on every call via the
+    X-Correlation-ID header, and a login has no incident/investigation to version against."""
+
+    username: ShortText
+    password: ShortText
+
+
+class LoginResponse(Envelope):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_in_seconds: int
+    user_id: Id
+    role: Literal["viewer", "analyst", "admin"]
+
+
+class CurrentUser(Envelope):
+    user_id: Id
+    role: Literal["viewer", "analyst", "admin"]

@@ -21,7 +21,7 @@ from starlette.websockets import WebSocketDisconnect  # noqa: E402
 from backend import gate  # noqa: E402
 from backend.api import ws as ws_module  # noqa: E402
 from backend.app import create_app  # noqa: E402
-from backend.auth import User  # noqa: E402
+from backend.auth import User, get_current_user  # noqa: E402
 from backend.db import models as m  # noqa: E402
 from backend.db.engine import make_engine  # noqa: E402
 from backend.jobs import InvestigationService  # noqa: E402
@@ -216,7 +216,9 @@ def test_the_app_recovers_interrupted_jobs_when_it_starts(store, clock):
     incident_id = new_incident(store, 9)
     job, _ = store.create_job(incident_id, "key-old-0002", InvestigationMode.hybrid_rag, None, "analyst-01", "corr-r")
     clock["now"] += timedelta(minutes=1)
-    with TestClient(create_app(store, runner=MockRunner(), settings=settings_for_tests())) as client:
+    application = create_app(store, runner=MockRunner(), settings=settings_for_tests())
+    application.dependency_overrides[get_current_user] = lambda: User(id="analyst-01", role="analyst")
+    with TestClient(application) as client:
         assert client.get(f"/api/v1/investigations/{job.job_id}").json()["status"] == "failed"
 
 
@@ -349,6 +351,7 @@ def test_events_can_be_read_in_pages(client):
 
 def test_the_investigation_route_answers_queued_and_finishes_in_the_background(store):
     app = create_app(store, runner=MockRunner(step_delay=0.05), settings=settings_for_tests())
+    app.dependency_overrides[get_current_user] = lambda: User(id="analyst-01", role="analyst")
     incident_id = new_incident(store, 10)
     with TestClient(app) as client:
         r = client.post(f"/api/v1/incidents/{incident_id}/investigations", headers={"Idempotency-Key": "key-rest-0001"})
@@ -427,6 +430,7 @@ def test_a_page_from_another_site_cannot_open_a_websocket(client):
 
 def test_extra_origins_can_be_allowed_and_scripts_without_origin_still_need_a_ticket(store):
     app = create_app(store, inline_jobs=True, settings=settings_for_tests(allowed_origins="https://app.example/"))
+    app.dependency_overrides[get_current_user] = lambda: User(id="analyst-01", role="analyst")
     client = TestClient(app)
     with open_socket(client, origin="https://app.example") as ws:
         assert subscribe(ws)["kind"] == "subscribed"

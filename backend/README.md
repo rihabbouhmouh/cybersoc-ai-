@@ -93,10 +93,35 @@ expired, 1003 not text, 1009 message too large. Also `GET /api/v1/incidents/{id}
 the same events as normal JSON. Events are notifications: after a gap, read the REST routes to reconcile.
 Note: the ticket is in the address, so it can appear in server access logs. It is useless after one use.
 
+### Authentication (Step 8, agreement section 5: "bearer JWT or session-based identity")
+
+    POST /api/v1/auth/login  {"username": "...", "password": "..."}
+         -> {"access_token": "...", "token_type": "bearer", "expires_in_seconds": 28800,
+             "user_id": "analyst-01", "role": "analyst"}
+    GET  /api/v1/auth/me     Authorization: Bearer <token>   -> {"user_id": "...", "role": "..."}
+
+Every route except `POST /alerts` (the Wazuh webhook / alert simulator -- a different actor, its own
+authentication is out of scope here) and `GET /health` requires `Authorization: Bearer <token>`.
+
+The token is a JWT signed with `JWT_SECRET` and carries only the user id (`sub`) -- **never the
+role**. `get_current_user()` re-reads the role (and whether the account is still active) from the
+`users` table on every single request, so promoting, demoting or deactivating a user takes effect
+on their very next call, not on their next login. Passwords are hashed with bcrypt.
+
+Migration `0005` creates the `users` table and seeds three dev/demo accounts (local development and
+tests only -- rotate or disable them before any real deployment):
+
+| username     | password            | role    |
+|--------------|---------------------|---------|
+| `analyst-01` | `analyst-dev-pass`  | analyst |
+| `admin-01`   | `admin-dev-pass`    | admin   |
+| `viewer-01`  | `viewer-dev-pass`   | viewer  |
+
 ## Settings (environment variables or `backend/.env`, see `.env.example`)
 
 `DATABASE_URL`, `SEED_DEMO`, `RUNNER`, `MOCK_RUNNER_DELAY` (default 0.6), `JOB_TIMEOUT_SECONDS` (default 120),
-`WS_POLL_SECONDS` (default 0.5), `ALLOWED_ORIGINS`.
+`WS_POLL_SECONDS` (default 0.5), `ALLOWED_ORIGINS`, `JWT_SECRET` (**set this outside local dev**),
+`JWT_ACCESS_TOKEN_HOURS` (default 8).
 
 ### Database messages
 
@@ -121,12 +146,13 @@ older than the code (`alembic -c backend/alembic.ini upgrade head`), or newer th
 - A decision is taken with the proposal row locked, so two people cannot decide the same action at once.
 - `incident_events` (migration 0002) is append-only too, and live events are checked against a typed payload per type.
 - `evidence` (migration 0003): an evidence id is unique inside one incident (not globally).
+- `users` (migration 0005): username is unique; nothing else about auth is enforced at the database level.
 
 ## Changing the schema
 
 Edit `db/models.py`, then:
 
-    alembic -c backend/alembic.ini revision --autogenerate -m "what changed" --rev-id 0004   # next free number
+    alembic -c backend/alembic.ini revision --autogenerate -m "what changed" --rev-id 0006   # next free number
 
 Read the generated file in `migrations/versions/` before committing it. `tests/test_db.py` fails if the models and
 the migrations disagree. After a contract change also run `python -m backend.export_openapi`.

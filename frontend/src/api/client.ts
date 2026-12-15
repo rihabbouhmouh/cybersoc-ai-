@@ -1,4 +1,5 @@
 import createClient, { type Middleware } from "openapi-fetch";
+import { clearSession, getSession } from "../auth/session";
 import type { components, paths } from "./schema";
 
 export type Schemas = components["schemas"];
@@ -50,9 +51,29 @@ const correlation: Middleware = {
   },
 };
 
+// Attaches the signed-in user's token to every call. Login itself and /auth/me have no token yet
+// to attach (fine: the backend's own Depends(get_current_user) is what actually enforces auth --
+// this middleware only saves every call site from doing it by hand).
+const auth: Middleware = {
+  onRequest({ request }) {
+    const session = getSession();
+    if (session) request.headers.set("Authorization", `Bearer ${session.token}`);
+    return request;
+  },
+  onResponse({ request, response }) {
+    // A 401 means the token is missing, expired, invalid, or the account was deactivated -- in
+    // every case the session is no longer good for anything, so drop it. Not for the login route
+    // itself: a wrong password is also a 401, and that must not clear a session that was never
+    // the problem (there usually isn't one yet anyway, but a stale tab could still have one).
+    if (response.status === 401 && !request.url.endsWith("/api/v1/auth/login")) clearSession();
+    return response;
+  },
+};
+
 // Same origin as the page: the Vite dev proxy forwards /api to FastAPI.
 export const api = createClient<paths>({
   baseUrl: window.location.origin,
   fetch: (request: Request) => globalThis.fetch(request), // looked up at call time (tests replace it)
 });
 api.use(correlation);
+api.use(auth);

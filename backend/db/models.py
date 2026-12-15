@@ -10,7 +10,7 @@ Database-level guarantees (see migrations/versions/0001_initial_schema.py):
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import ForeignKey, ForeignKeyConstraint, Integer, String, UniqueConstraint
+from sqlalchemy import Boolean, ForeignKey, ForeignKeyConstraint, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base, JsonDoc, UTCDateTime
@@ -147,6 +147,22 @@ class EventRow(Base):
     correlation_id: Mapped[str] = mapped_column(Id)
     payload: Mapped[dict] = mapped_column(JsonDoc)
     __table_args__ = (UniqueConstraint("incident_id", "sequence"),)
+
+
+class UserRow(Base):
+    """Real accounts (Step 8). The JWT only carries user_id (the `sub` claim); role is always
+    re-read from here on every request, so a role change (or deactivation) takes effect on the
+    very next call -- it never waits for the token to expire or for the user to log in again."""
+
+    __tablename__ = "users"
+    user_id: Mapped[str] = mapped_column(Id, primary_key=True)
+    # unique=True only (no separate index=True): matches the AlertRow.event_id pattern above --
+    # one UniqueConstraint, not a UniqueConstraint plus a redundant separate index.
+    username: Mapped[str] = mapped_column(String(100), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(100))  # bcrypt, includes its own salt
+    role: Mapped[str] = mapped_column(String(16))
+    is_active: Mapped[bool] = mapped_column(Boolean)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
 
 class TicketRow(Base):
