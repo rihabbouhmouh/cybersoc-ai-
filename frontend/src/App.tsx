@@ -4,6 +4,7 @@ import { RequireAuth } from "./auth/RequireAuth";
 import { IncidentDetailPage } from "./pages/IncidentDetailPage";
 import { IncidentListPage } from "./pages/IncidentListPage";
 import { LoginPage } from "./pages/LoginPage";
+import { ObservabilityPage } from "./pages/ObservabilityPage";
 
 function NotFound() {
   return (
@@ -20,6 +21,7 @@ function Header() {
     <header className="header">
       <Link to="/" className="brand">CyberSOC AI</Link>
       <span className="muted small">SOC assistant · human approval required</span>
+      {session && <Link to="/observability">Observability</Link>}
       {session && (
         <span className="row header-user">
           <span className="muted small">
@@ -38,6 +40,7 @@ function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/" element={<RequireAuth><IncidentListPage /></RequireAuth>} />
       <Route path="/incidents/:incidentId" element={<RequireAuth><IncidentDetailPage /></RequireAuth>} />
+      <Route path="/observability" element={<RequireAuth><ObservabilityPage /></RequireAuth>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

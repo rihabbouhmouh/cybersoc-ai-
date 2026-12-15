@@ -43,7 +43,9 @@ describe("source security rules", () => {
 
   it("only reads the allowed public environment values", () => {
     // MODE is Vite's built-in mode name (development, production, test), not a setting or a secret.
-    const allowed = new Set(["MODE"]);
+    // VITE_GRAFANA_URL is a public, non-secret base URL for linking out to Grafana (observability
+    // dashboards) -- Grafana enforces its own access control, so this is just where to point the link.
+    const allowed = new Set(["MODE", "VITE_GRAFANA_URL"]);
     const used = new Set<string>();
     for (const file of sources) {
       for (const match of readFileSync(file, "utf8").matchAll(/import\.meta\.env\.(\w+)/g)) used.add(match[1]);
