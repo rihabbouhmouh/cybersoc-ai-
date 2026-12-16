@@ -157,6 +157,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/incidents/{incident_id}/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Incident knowledge-graph view (nodes/edges), best-effort */
+        get: operations["get_incident_graph_route_api_v1_incidents__incident_id__graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/actions/{action_id}/decisions": {
         parameters: {
             query?: never;
@@ -642,6 +659,47 @@ export interface components {
             /** Reviewed On */
             reviewed_on?: string | null;
         };
+        /** GraphData */
+        GraphData: {
+            /** Entity Id */
+            entity_id?: string | null;
+            /** Synthetic */
+            synthetic?: boolean | null;
+            /** Source Ref */
+            source_ref?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** GraphEdge */
+        GraphEdge: {
+            /** Id */
+            id: string;
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "SOURCE_OF" | "TARGETS" | "INVOLVES" | "INDICATES" | "HAS_VULNERABILITY" | "USES" | "HAS_WEAKNESS" | "CHILD_OF";
+            data?: components["schemas"]["GraphData"];
+        };
+        /** GraphNode */
+        GraphNode: {
+            /** Id */
+            id: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "IP" | "Host" | "User" | "Alert" | "Technique" | "CVE" | "CWE" | "Malware";
+            /** Label */
+            label: string;
+            data?: components["schemas"]["GraphData"];
+        };
         /** HealthResponse */
         HealthResponse: {
             /**
@@ -698,6 +756,45 @@ export interface components {
             alert_ids: string[];
             /** Current Investigation Id */
             current_investigation_id?: string | null;
+        };
+        /**
+         * IncidentGraph
+         * @description Best-effort: the graph backend (Neo4j) only has data for the synthetic demo/test namespaces
+         *     today (see docs/Aya_student3_handoff.md), and may not be installed or reachable at all in a
+         *     given deployment. `available=False` means "no graph view right now" (backend not configured,
+         *     not ready, or unreachable) -- distinct from `available=True` with empty nodes, which means the
+         *     graph backend answered but has no data for this particular incident. Neither is an error.
+         */
+        IncidentGraph: {
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Correlation Id */
+            correlation_id: string;
+            /** Trace Id */
+            trace_id?: string | null;
+            /** Incident Id */
+            incident_id: string;
+            /** Available */
+            available: boolean;
+            /**
+             * Nodes
+             * @default []
+             */
+            nodes: components["schemas"]["GraphNode"][];
+            /**
+             * Edges
+             * @default []
+             */
+            edges: components["schemas"]["GraphEdge"][];
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
         };
         /** IncidentPage */
         IncidentPage: {
@@ -1799,6 +1896,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvidenceList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_incident_graph_route_api_v1_incidents__incident_id__graph_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentGraph"];
                 };
             };
             /** @description Unauthorized */

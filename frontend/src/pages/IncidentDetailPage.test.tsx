@@ -32,6 +32,10 @@ const actionsRoute = (items: () => unknown[]) => ({
   reply: () => json({ ...base, incident_id: "inc-1", items: items() }),
 });
 const evidence = (items: unknown[]) => json({ ...base, incident_id: "inc-1", evidence: items });
+const graphRoute = (overrides: Record<string, unknown> = {}) => ({
+  method: "GET", path: /\/incidents\/inc-1\/graph$/,
+  reply: () => json({ ...base, incident_id: "inc-1", available: false, nodes: [], edges: [], truncated: false, ...overrides }),
+});
 const ui = (
   <Routes>
     <Route path="/incidents/:incidentId" element={<IncidentDetailPage />} />
@@ -156,5 +160,32 @@ describe("IncidentDetailPage", () => {
     expect(await screen.findByText(/The investigation did not finish/)).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "Approve…" })).toBeInTheDocument(); // the earlier proposal is still there
     expect(screen.getByRole("button", { name: "Run again" })).toBeEnabled();
+  });
+
+  it("shows a plain message when the graph backend has no data for this incident", async () => {
+    mockApi([
+      { method: "GET", path: /\/incidents\/inc-1$/, reply: () => json(incident()) },
+      { method: "GET", path: /\/incidents\/inc-1\/evidence$/, reply: () => evidence([]) },
+      actionsRoute(() => []),
+      graphRoute(),
+    ]);
+    renderWithProviders(ui, "/incidents/inc-1");
+    expect(await screen.findByText(/Graph view isn't available right now/)).toBeInTheDocument();
+  });
+
+  it("shows the graph view when the backend answers with nodes", async () => {
+    mockApi([
+      { method: "GET", path: /\/incidents\/inc-1$/, reply: () => json(incident()) },
+      { method: "GET", path: /\/incidents\/inc-1\/evidence$/, reply: () => evidence([]) },
+      actionsRoute(() => []),
+      graphRoute({
+        available: true, truncated: false,
+        nodes: [{ id: "alert:a1", type: "Alert", label: "demo-alert-ssh", data: {} }],
+        edges: [],
+      }),
+    ]);
+    renderWithProviders(ui, "/incidents/inc-1");
+    expect(await screen.findByText("demo-alert-ssh")).toBeInTheDocument();
+    expect(screen.queryByText(/Graph view isn't available/)).toBeNull();
   });
 });

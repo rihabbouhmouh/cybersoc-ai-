@@ -17,6 +17,11 @@ from contracts.models import (
     ShortText,
     WsEvent,
 )
+# GraphNode/GraphEdge: Student 3 owns these models (knowledge_graph/view_contracts.py), imported
+# never copied, same convention as Evidence above. They are plain pydantic (no neo4j/qdrant), so
+# importing them here does not pull the graph backend's heavy dependencies into the whole API --
+# only the route handler's lazy import of knowledge_graph.incident_view does that (see v1.py).
+from knowledge_graph.view_contracts import GraphEdge, GraphNode
 
 
 class AlertAccepted(Envelope):
@@ -60,6 +65,20 @@ class InvestigationReview(Envelope):
 class EvidenceList(Envelope):
     incident_id: Id
     evidence: list[Evidence]
+
+
+class IncidentGraph(Envelope):
+    """Best-effort: the graph backend (Neo4j) only has data for the synthetic demo/test namespaces
+    today (see docs/Aya_student3_handoff.md), and may not be installed or reachable at all in a
+    given deployment. `available=False` means "no graph view right now" (backend not configured,
+    not ready, or unreachable) -- distinct from `available=True` with empty nodes, which means the
+    graph backend answered but has no data for this particular incident. Neither is an error."""
+
+    incident_id: Id
+    available: bool
+    nodes: list[GraphNode] = []
+    edges: list[GraphEdge] = []
+    truncated: bool = False
 
 
 class ActionView(Envelope):

@@ -35,7 +35,9 @@ After any backend contract change: run `python -m backend.export_openapi` (repos
   `analyst-01` / `analyst-dev-pass`, `admin-01` / `admin-dev-pass`, `viewer-01` / `viewer-dev-pass`.
 - `/` incident list (filters in the address bar, "Load more" paging) -- requires signing in first
 - `/incidents/:id` incident detail: investigation (follows it live), **live activity** timeline, every recommended
-  action with the approval screen, evidence -- requires signing in first
+  action with the approval screen, evidence, and a best-effort graph view (nodes/edges grouped by
+  type, with a plain "not available right now" message when the graph backend has no data for this
+  incident -- that is a normal response, not an error) -- requires signing in first
 - `/observability` links out to the Grafana dashboards run by the platform infrastructure (Student 1),
   opened in a new tab -- requires signing in first, and visible only to `analyst`/`admin` roles; a `viewer`
   sees an explanatory message instead of the links. The Grafana base URL is `VITE_GRAFANA_URL` (public,
