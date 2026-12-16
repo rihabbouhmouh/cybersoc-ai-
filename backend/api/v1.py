@@ -1,7 +1,9 @@
 """REST API v1 (agreement section 5). Prefix: /api/v1."""
+import logging
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, Header, Path, Query, Request, Response
+from starlette.concurrency import run_in_threadpool
 
 from contracts.models import (
     ActionDecision,
@@ -29,6 +31,7 @@ from .models import (
     EventPage,
     EvidenceList,
     HealthResponse,
+    IncidentGraph,
     IncidentPage,
     InvestigationJob,
     InvestigationReview,
@@ -40,6 +43,7 @@ from .models import (
 )
 
 router = APIRouter(prefix="/api/v1")
+logger = logging.getLogger("soc.graph")
 
 ERRORS = {code: {"model": ErrorResponse} for code in (401, 403, 404, 409, 422, 429, 500)}
 IdParam = Annotated[str, Path(min_length=1, max_length=200)]
@@ -167,6 +171,39 @@ def get_evidence(incident_id: IdParam, store: SqlStore = Depends(get_store),
                  user: User = Depends(get_current_user), cid: str = Depends(correlation_id)):
     store.get_incident(incident_id)  # 404 when the incident does not exist
     return EvidenceList(correlation_id=cid, incident_id=incident_id, evidence=store.list_evidence(incident_id))
+
+
+@router.get("/incidents/{incident_id}/graph", response_model=IncidentGraph, responses=ERRORS,
+            summary="Incident knowledge-graph view (nodes/edges), best-effort")
+async def get_incident_graph_route(incident_id: IdParam, store: SqlStore = Depends(get_store),
+                                    user: User = Depends(get_current_user), cid: str = Depends(correlation_id)):
+    store.get_incident(incident_id)  # 404 when the incident does not exist
+    try:
+        # Lazy import: knowledge_graph.incident_view pulls in the neo4j driver (and, through
+        # rag.vector, qdrant_client) -- real but heavy dependencies that most of the backend, and
+        # most local dev work, does not need. Importing here instead of at module load time keeps
+        # the rest of the API working with only backend/requirements.txt installed; this one route
+        # degrades to available=False instead of the whole app failing to start.
+        from knowledge_graph.incident_view import get_incident_graph
+        from neo4j.exceptions import GqlError
+    except ImportError:
+        logger.info("graph backend not installed; GET .../graph returning available=False for %s", incident_id)
+        return IncidentGraph(correlation_id=cid, incident_id=incident_id, available=False)
+    try:
+        # get_incident_graph is synchronous (a blocking Neo4j driver call): run it off the event
+        # loop so one slow or unreachable graph query cannot stall every other request.
+        result = await run_in_threadpool(get_incident_graph, incident_id, cid)
+    except (ValueError, RuntimeError, GqlError) as exc:
+        # Expected, not a bug: the graph backend may not be configured, not initialized, or
+        # unreachable (see knowledge_graph/incident_view.py and docs/Aya_student3_handoff.md --
+        # today it only has data for the synthetic demo/test namespaces). Evidence (above) remains
+        # available regardless, so this degrades the graph view only, not the whole incident page.
+        logger.warning("graph backend unavailable for incident %s: %s", incident_id, exc)
+        return IncidentGraph(correlation_id=cid, incident_id=incident_id, available=False)
+    return IncidentGraph(
+        correlation_id=cid, incident_id=incident_id, available=True,
+        nodes=result.result.nodes, edges=result.result.edges, truncated=result.result.truncated,
+    )
 
 
 @router.post("/actions/{action_id}/decisions", response_model=ActionDecision,

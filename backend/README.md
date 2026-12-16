@@ -117,6 +117,25 @@ tests only -- rotate or disable them before any real deployment):
 | `admin-01`   | `admin-dev-pass`    | admin   |
 | `viewer-01`  | `viewer-dev-pass`   | viewer  |
 
+### Incident graph view (agreement section 2: "evidence/graph")
+
+    GET /api/v1/incidents/{incident_id}/graph
+        -> {"incident_id": "...", "available": true|false, "nodes": [...], "edges": [...], "truncated": false}
+
+Best-effort, not a hard dependency: the graph backend is Student 3's Neo4j knowledge graph
+(`knowledge_graph/incident_view.py`, `get_incident_graph`). `available: false` is a normal, successful
+response -- it means there is no graph view right now (the heavy graph/vector dependencies are not
+installed, Neo4j is unreachable, or the graph is not initialized), not an error. `available: true`
+with empty `nodes`/`edges` means the graph backend answered but has no data for this particular
+incident -- expected for most incidents today, since (per `docs/Aya_student3_handoff.md`) the graph
+currently only has data for the synthetic demo/test namespaces, not real backend-generated incidents.
+Evidence (`GET .../evidence`, above) is unaffected either way.
+
+This route lazily imports `knowledge_graph.incident_view` inside the handler (not at module load
+time), so the rest of the API keeps working with only `backend/requirements.txt` installed; only this
+one route needs `requirements-rag.txt` (neo4j + qdrant-client) to produce real graph data. The
+underlying Neo4j call is synchronous, so it runs in a threadpool rather than blocking the event loop.
+
 ## Settings (environment variables or `backend/.env`, see `.env.example`)
 
 `DATABASE_URL`, `SEED_DEMO`, `RUNNER`, `MOCK_RUNNER_DELAY` (default 0.6), `JOB_TIMEOUT_SECONDS` (default 120),

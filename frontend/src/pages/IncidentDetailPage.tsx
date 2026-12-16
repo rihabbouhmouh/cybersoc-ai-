@@ -1,11 +1,12 @@
 import { Link, useParams } from "react-router-dom";
-import { useEvidence, useIncident, useIncidentActions, useInvestigation, useStartInvestigation } from "../api/hooks";
+import { useEvidence, useIncident, useIncidentActions, useIncidentGraph, useInvestigation, useStartInvestigation } from "../api/hooks";
 import { useIncidentEvents } from "../api/useIncidentEvents";
 import { ActionCard } from "../components/ActionCard";
 import { Badge } from "../components/Badge";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { EventTimeline } from "../components/EventTimeline";
 import { EvidenceList } from "../components/EvidenceList";
+import { GraphView } from "../components/GraphView";
 import { InvestigationCard } from "../components/InvestigationCard";
 import { formatDateTime } from "../lib/format";
 
@@ -14,6 +15,7 @@ export function IncidentDetailPage() {
   const incident = useIncident(incidentId);
   const job = useInvestigation(incident.data?.current_investigation_id);
   const evidence = useEvidence(incidentId);
+  const graph = useIncidentGraph(incidentId);
   const start = useStartInvestigation(incidentId);
   const live = useIncidentEvents(incidentId);
   const actions = useIncidentActions(incidentId, `${job.data?.job_id ?? ""}:${job.data?.status ?? ""}`);
@@ -75,6 +77,16 @@ export function IncidentDetailPage() {
       {evidence.isPending && <p className="muted">Loading evidence…</p>}
       {evidence.isError && <ErrorNotice error={evidence.error} title="Could not load evidence" />}
       {evidence.isSuccess && <EvidenceList items={evidence.data.evidence} />}
+
+      <h2>Graph</h2>
+      {graph.isPending && <p className="muted">Loading graph…</p>}
+      {graph.isError && <ErrorNotice error={graph.error} title="Could not load the graph view" />}
+      {graph.isSuccess && !graph.data.available && (
+        <p className="muted">Graph view isn't available right now (no graph backend configured, or no data for this incident).</p>
+      )}
+      {graph.isSuccess && graph.data.available && (
+        <GraphView nodes={graph.data.nodes} edges={graph.data.edges} truncated={graph.data.truncated} />
+      )}
     </section>
   );
 }

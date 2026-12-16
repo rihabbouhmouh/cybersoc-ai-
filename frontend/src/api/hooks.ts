@@ -55,6 +55,17 @@ export function useEvidence(incidentId: string) {
   });
 }
 
+/** Best-effort incident knowledge-graph view. `available: false` (no graph backend configured, or
+ * no data for this incident yet) is a normal, successful response, not an error -- see
+ * backend/api/models.py's IncidentGraph docstring. */
+export function useIncidentGraph(incidentId: string) {
+  return useQuery({
+    queryKey: ["graph", incidentId],
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/incidents/{incident_id}/graph", { params: { path: { incident_id: incidentId } } })),
+  });
+}
+
 /** Every action proposed for the incident, from all its investigations (a failed re-run must not hide them).
  * refreshKey changes when the investigation changes state, so the list is fetched again then. */
 export function useIncidentActions(incidentId: string, refreshKey: string) {

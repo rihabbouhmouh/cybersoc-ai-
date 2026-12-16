@@ -208,6 +208,82 @@ def test_evidence_route_returns_student3_provenance(client, store):
 
 
 # --------------------------------------------------------------------------- #
+# Incident graph view (best-effort, Student 3's knowledge_graph backend)
+# --------------------------------------------------------------------------- #
+def test_graph_route_unknown_incident_is_404(client):
+    r = client.get("/api/v1/incidents/inc-missing/graph")
+    assert r.status_code == 404 and error_code(r) == "NOT_FOUND"
+
+
+def test_graph_route_degrades_when_the_graph_backend_is_not_installed(client, monkeypatch):
+    import sys
+
+    # Simulate a deployment without the heavy graph/vector dependencies installed (the common case
+    # for `pip install -r backend/requirements.txt` alone): the route must degrade, not 500.
+    monkeypatch.setitem(sys.modules, "knowledge_graph.incident_view", None)
+    r = client.get("/api/v1/incidents/inc-001/graph")
+    assert r.status_code == 200
+    body = r.json()
+    assert body == {
+        "schema_version": body["schema_version"], "correlation_id": body["correlation_id"],
+        "trace_id": None, "incident_id": "inc-001", "available": False, "nodes": [], "edges": [], "truncated": False,
+    }
+
+
+@pytest.mark.parametrize("exception", [
+    ValueError("Adapter currently supports the reviewed synthetic incident namespaces only"),
+    RuntimeError("Incident graph is not initialized or is stale"),
+])
+def test_graph_route_degrades_on_a_configuration_or_readiness_error(client, monkeypatch, exception):
+    import knowledge_graph.incident_view as incident_view
+
+    def raises(*args, **kwargs):
+        raise exception
+
+    monkeypatch.setattr(incident_view, "get_incident_graph", raises)
+    r = client.get("/api/v1/incidents/inc-001/graph")
+    assert r.status_code == 200
+    assert r.json()["available"] is False and r.json()["nodes"] == []
+
+
+def test_graph_route_degrades_when_neo4j_itself_is_unreachable(client, monkeypatch):
+    import knowledge_graph.incident_view as incident_view
+    from neo4j.exceptions import ServiceUnavailable
+
+    def raises(*args, **kwargs):
+        raise ServiceUnavailable("could not connect")
+
+    monkeypatch.setattr(incident_view, "get_incident_graph", raises)
+    r = client.get("/api/v1/incidents/inc-001/graph")
+    assert r.status_code == 200 and r.json()["available"] is False
+
+
+def test_graph_route_returns_nodes_and_edges_when_the_graph_backend_answers(client, monkeypatch):
+    import knowledge_graph.incident_view as incident_view
+    from knowledge_graph.view_contracts import GraphEdge, GraphNode, IncidentGraphBody, IncidentGraphResult
+
+    alert = GraphNode(id="alert:demo-alert-ssh", type="Alert", label="demo-alert-ssh")
+    ip = GraphNode(id="ip:203.0.113.10", type="IP", label="203.0.113.10")
+    edge = GraphEdge(id="e1", source="ip:203.0.113.10", target="alert:demo-alert-ssh", type="SOURCE_OF")
+
+    def fake(incident_id, correlation_id, **kwargs):
+        return IncidentGraphResult(
+            incident_id=incident_id, correlation_id=correlation_id,
+            result=IncidentGraphBody(nodes=[ip, alert], edges=[edge], truncated=False),
+        )
+
+    monkeypatch.setattr(incident_view, "get_incident_graph", fake)
+    body = client.get("/api/v1/incidents/inc-001/graph").json()
+    assert body["available"] is True and body["truncated"] is False
+    assert {n["id"] for n in body["nodes"]} == {"alert:demo-alert-ssh", "ip:203.0.113.10"}
+    assert body["edges"] == [{"id": "e1", "source": "ip:203.0.113.10", "target": "alert:demo-alert-ssh", "type": "SOURCE_OF", "data": {}}]
+
+
+# (auth itself is covered generically by test_auth.py::test_protected_route_401s_without_a_token --
+# this route uses the same Depends(get_current_user) as every other protected route.)
+
+
+# --------------------------------------------------------------------------- #
 # Decisions: the security gate
 # --------------------------------------------------------------------------- #
 def test_approve_uses_server_time_and_updates_state(client, store):
@@ -311,11 +387,12 @@ def test_concurrent_decisions_only_one_wins(store, client):
 # --------------------------------------------------------------------------- #
 # OpenAPI
 # --------------------------------------------------------------------------- #
-def test_openapi_has_the_fifteen_routes_event_schemas_and_one_error_format(app):
+def test_openapi_has_the_sixteen_routes_event_schemas_and_one_error_format(app):
     spec = app.openapi()
     # 12 + POST /investigations/{job_id}/review (needs_review, 2026-12-07)
     # + POST /auth/login + GET /auth/me (Step 8 authentication, 2026-12-13)
-    assert len(spec["paths"]) == 15
+    # + GET /incidents/{id}/graph (incident knowledge-graph view, 2026-12-15)
+    assert len(spec["paths"]) == 16
     for name in ("WsEvent", "AgentStepPayload", "WsClientMessage", "WsControl"):
         assert name in spec["components"]["schemas"]
     assert "HTTPValidationError" not in spec["components"]["schemas"]

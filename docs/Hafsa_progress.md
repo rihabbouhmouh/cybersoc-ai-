@@ -143,14 +143,56 @@ role gating (backend re-checks roles live; nothing here is a trust boundary).
 - `frontend/README.md` Pages section updated.
 - **103 frontend tests pass, `tsc -b` and `vite build` both clean.**
 
+## Evidence/graph page (agreement section 2) -- done
+
+`GET /api/v1/incidents/{id}/evidence` already existed and was already shown in the incident detail
+page's evidence list before this step. What was missing was the "graph" half: Student 3 had already
+built and handed off everything needed (`knowledge_graph/incident_view.py`'s `get_incident_graph`,
+and `knowledge_graph/view_contracts.py`'s `IncidentGraphResult`/`GraphNode`/`GraphEdge`, explicitly
+left with "no HTTP route here... own the HTTP route" for Student 4 -- see
+`docs/Aya_student3_handoff.md`'s owner-handoff table). This step owns that route and the frontend
+view on top of it.
+
+- `backend/api/models.py`: new `IncidentGraph(Envelope)` response model (`incident_id`, `available`,
+  `nodes`, `edges`, `truncated`), importing `GraphNode`/`GraphEdge` from
+  `knowledge_graph/view_contracts.py` (Student 3 owns these, imported never copied -- same
+  convention as `Evidence`). These are plain pydantic with no heavy dependencies, so importing them
+  at module load time is safe.
+- `backend/api/v1.py`: new `GET /incidents/{incident_id}/graph` route. **Lazily** imports
+  `knowledge_graph.incident_view` (and `neo4j.exceptions.GqlError`) inside the handler, not at
+  module load time -- that module transitively pulls in the neo4j driver and (via `rag.vector`)
+  `qdrant_client`, real but heavy dependencies that most of the backend, and most local dev work,
+  does not need. If the import fails, or `get_incident_graph` raises `ValueError`/`RuntimeError`
+  (not configured / not initialized -- see `knowledge_graph/incident_view.py`) or a `GqlError`
+  (Neo4j itself unreachable), the route returns `200 {"available": false, "nodes": [], "edges": [],
+  "truncated": false}` rather than a 500 -- this is an expected, common state (the graph backend
+  today only has data for Student 3's synthetic demo/test namespaces, not real backend-generated
+  incidents), not a bug. The underlying call is synchronous (a blocking Neo4j query), so it runs in
+  a threadpool, per Student 3's handoff note ("using a threadpool in async handlers").
+- `contracts/openapi.json` regenerated (16 routes now).
+- New tests in `tests/test_api_v1.py`: unknown incident 404, graceful degradation when the module
+  isn't importable (simulated via `sys.modules`), when `get_incident_graph` raises
+  `ValueError`/`RuntimeError`, when Neo4j itself is unreachable (`ServiceUnavailable`), and the
+  success path with real `GraphNode`/`GraphEdge` data. Auth itself is covered generically by
+  `test_auth.py` (same `Depends(get_current_user)` as every other route).
+- Frontend: `useIncidentGraph` hook (`frontend/src/api/hooks.ts`); new `GraphView` component
+  (`frontend/src/components/GraphView.tsx`) -- a grouped list by node type plus a plain-text
+  relationships list, not a canvas/force-graph library, since incidents here have at most a handful
+  of nodes; wired into `IncidentDetailPage.tsx` under a new "Graph" heading, right after Evidence.
+  `available: false` renders a plain explanatory message, never an error state.
+- New tests: `frontend/src/components/GraphView.test.tsx`, plus two new cases in
+  `IncidentDetailPage.test.tsx` (no graph data vs. graph data present).
+- `backend/README.md` and `frontend/README.md` updated.
+- **817 backend tests pass (sandbox, SQLite only), 110 frontend tests pass, `tsc -b` and `vite
+  build` both clean.** (Installed `qdrant-client` in the sandbox to actually exercise the
+  success/degraded code paths under test, matching what `backend-checks.yml` CI already installs
+  via `requirements-rag.txt`.)
+
 ## Remaining acceptance tasks (in priority order)
 
-1. **Evidence/graph page** (frontend). `GET /api/v1/incidents/{id}/evidence` already exists and is
-   used in the incident detail page's evidence list; a dedicated graph view consuming Student 3's
-   graph data is not yet built (confirmed missing by search in an earlier session).
-2. **Experiment summary page** (frontend). Surfacing the evaluation results already landing in the
+1. **Experiment summary page** (frontend). Surfacing the evaluation results already landing in the
    repo (`evaluation/results/*.json|csv|md`) is not yet built.
-3. **WebSocket reconnect/replay verification pass**. `useIncidentEvents.ts` already reconnects and
+2. **WebSocket reconnect/replay verification pass**. `useIncidentEvents.ts` already reconnects and
    has tests for it, but a dedicated check against the agreement's exact section 7.1 wording
    (reconnect with `last_sequence`, reconcile via a GET call, ignore duplicate `event_id`s) has not
    been done line-by-line -- likely already satisfied, worth a focused look rather than new work.
