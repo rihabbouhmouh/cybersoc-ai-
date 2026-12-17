@@ -188,11 +188,36 @@ view on top of it.
   success/degraded code paths under test, matching what `backend-checks.yml` CI already installs
   via `requirements-rag.txt`.)
 
+## Experiment summary page (agreement section 5) -- done
+
+There is no live MLflow server wired up in this deployment, so rather than a metrics dashboard
+backed by a tracking server, this surfaces the evaluation scripts' own result/report files
+(`evaluation/results/*.json|csv|md`, ~37 files today) as-is: a list (name, kind, size, modified time,
+most recent first) plus a raw-content preview of one selected file. These files' schemas are too
+heterogeneous file-to-file (compare `student2_agent_comparison_*.json` to
+`tool_latency_graph_smoke.json`) to normalize into one "metrics" shape, so this deliberately does not
+attempt semantic interpretation -- same read a human would get opening the file.
+
+- Backend: `GET /api/v1/evaluation/results` (list) and `GET /api/v1/evaluation/results/{name}`
+  (raw content), both JWT-protected. The content route rejects any name containing a path separator
+  or `.`/`..` (path-traversal defense, tested with `..`, `%2e%2e`, `..%2fresult.json`) and caps reads
+  at 5 MB (`422 VALIDATION_ERROR` above that). `backend/api/models.py` (`EvaluationResultFile`,
+  `EvaluationResultsList`, `EvaluationResultContent`), `backend/api/v1.py` (the two routes),
+  `tests/test_api_v1.py` (list/content/404/path-traversal/too-large tests).
+- Frontend: new `/experiments` page (`ExperimentsPage.tsx`, nav-linked, requires signing in),
+  `EvaluationResultContent.tsx` renders by kind -- a table for well-formed CSV, pretty-printed JSON,
+  plain preformatted text otherwise (including `.md`: no markdown-rendering library in this app, by
+  choice, so reports are shown as text, never as rendered HTML -- keeps the no-`dangerouslySetInnerHTML`
+  security posture and adds zero new dependencies). `frontend/src/api/hooks.ts`
+  (`useEvaluationResults`, `useEvaluationResultContent`), `frontend/src/lib/format.ts`
+  (`formatBytes`), `App.tsx` (route + nav link).
+- `contracts/openapi.json` regenerated (18 routes total); `frontend/src/api/schema.d.ts` regenerated.
+- **825 backend tests pass (sandbox, full suite including neo4j/qdrant-backed tests), 186 skipped,
+  122 frontend tests pass, `tsc -b` and `vite build` both clean.**
+
 ## Remaining acceptance tasks (in priority order)
 
-1. **Experiment summary page** (frontend). Surfacing the evaluation results already landing in the
-   repo (`evaluation/results/*.json|csv|md`) is not yet built.
-2. **WebSocket reconnect/replay verification pass**. `useIncidentEvents.ts` already reconnects and
+1. **WebSocket reconnect/replay verification pass**. `useIncidentEvents.ts` already reconnects and
    has tests for it, but a dedicated check against the agreement's exact section 7.1 wording
    (reconnect with `last_sequence`, reconcile via a GET call, ignore duplicate `event_id`s) has not
    been done line-by-line -- likely already satisfied, worth a focused look rather than new work.

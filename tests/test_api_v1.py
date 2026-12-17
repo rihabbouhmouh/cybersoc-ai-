@@ -284,6 +284,87 @@ def test_graph_route_returns_nodes_and_edges_when_the_graph_backend_answers(clie
 
 
 # --------------------------------------------------------------------------- #
+# Experiment summary (evaluation/results/)
+# --------------------------------------------------------------------------- #
+@pytest.fixture
+def evaluation_results_dir(tmp_path, monkeypatch):
+    import backend.api.v1 as v1
+
+    # A subdirectory of tmp_path, not tmp_path itself: the sqlite "client"/"store" fixtures also
+    # write into tmp_path (e.g. test.db), and that file would otherwise show up as a stray "other"
+    # result here.
+    results_dir = tmp_path / "eval_results"
+    results_dir.mkdir()
+    monkeypatch.setattr(v1, "EVALUATION_RESULTS_DIR", results_dir)
+    return results_dir
+
+
+def test_list_evaluation_results_is_empty_when_the_directory_is_missing(client, monkeypatch):
+    import backend.api.v1 as v1
+
+    monkeypatch.setattr(v1, "EVALUATION_RESULTS_DIR", v1.EVALUATION_RESULTS_DIR / "does-not-exist")
+    r = client.get("/api/v1/evaluation/results")
+    assert r.status_code == 200 and r.json()["results"] == []
+
+
+def test_list_evaluation_results_sorts_most_recent_first_and_tags_kind(client, evaluation_results_dir):
+    import os
+    import time
+
+    old = evaluation_results_dir / "older.json"
+    old.write_text("{}", encoding="utf-8")
+    new = evaluation_results_dir / "newer.md"
+    new.write_text("# report", encoding="utf-8")
+    weird = evaluation_results_dir / "notes.txt"
+    weird.write_text("plain text", encoding="utf-8")
+    # make the mtimes unambiguous regardless of filesystem timestamp resolution
+    now = time.time()
+    os.utime(old, (now - 60, now - 60))
+    os.utime(new, (now, now))
+    os.utime(weird, (now - 30, now - 30))
+
+    body = client.get("/api/v1/evaluation/results").json()
+    names_in_order = [r["name"] for r in body["results"]]
+    assert names_in_order == ["newer.md", "notes.txt", "older.json"]
+    by_name = {r["name"]: r for r in body["results"]}
+    assert by_name["newer.md"]["kind"] == "md"
+    assert by_name["older.json"]["kind"] == "json"
+    assert by_name["notes.txt"]["kind"] == "other"
+    assert by_name["older.json"]["size_bytes"] == 2
+
+
+def test_get_evaluation_result_returns_raw_text(client, evaluation_results_dir):
+    (evaluation_results_dir / "report.md").write_text("# Title\n\nSome findings.", encoding="utf-8")
+    body = client.get("/api/v1/evaluation/results/report.md").json()
+    assert body == {
+        "schema_version": body["schema_version"], "correlation_id": body["correlation_id"], "trace_id": None,
+        "name": "report.md", "kind": "md", "text": "# Title\n\nSome findings.",
+    }
+
+
+def test_get_evaluation_result_unknown_name_is_404(client, evaluation_results_dir):
+    r = client.get("/api/v1/evaluation/results/nope.json")
+    assert r.status_code == 404 and error_code(r) == "NOT_FOUND"
+
+
+@pytest.mark.parametrize("name", ["..", "%2e%2e", "..%2fresult.json"])
+def test_get_evaluation_result_rejects_path_traversal_attempts(client, evaluation_results_dir, name):
+    (evaluation_results_dir.parent / "secret.json").write_text('{"leak": true}', encoding="utf-8")
+    r = client.get(f"/api/v1/evaluation/results/{name}")
+    assert r.status_code in (404, 422)
+    assert "leak" not in r.text
+
+
+def test_get_evaluation_result_too_large_is_rejected(client, evaluation_results_dir, monkeypatch):
+    import backend.api.v1 as v1
+
+    monkeypatch.setattr(v1, "EVALUATION_RESULT_MAX_BYTES", 10)
+    (evaluation_results_dir / "big.json").write_text('{"a": "way more than ten bytes"}', encoding="utf-8")
+    r = client.get("/api/v1/evaluation/results/big.json")
+    assert r.status_code == 422 and error_code(r) == "VALIDATION_ERROR"
+
+
+# --------------------------------------------------------------------------- #
 # Decisions: the security gate
 # --------------------------------------------------------------------------- #
 def test_approve_uses_server_time_and_updates_state(client, store):
@@ -387,12 +468,13 @@ def test_concurrent_decisions_only_one_wins(store, client):
 # --------------------------------------------------------------------------- #
 # OpenAPI
 # --------------------------------------------------------------------------- #
-def test_openapi_has_the_sixteen_routes_event_schemas_and_one_error_format(app):
+def test_openapi_has_the_eighteen_routes_event_schemas_and_one_error_format(app):
     spec = app.openapi()
     # 12 + POST /investigations/{job_id}/review (needs_review, 2026-12-07)
     # + POST /auth/login + GET /auth/me (Step 8 authentication, 2026-12-13)
     # + GET /incidents/{id}/graph (incident knowledge-graph view, 2026-12-15)
-    assert len(spec["paths"]) == 16
+    # + GET /evaluation/results + GET /evaluation/results/{name} (experiment summary, 2026-12-16)
+    assert len(spec["paths"]) == 18
     for name in ("WsEvent", "AgentStepPayload", "WsClientMessage", "WsControl"):
         assert name in spec["components"]["schemas"]
     assert "HTTPValidationError" not in spec["components"]["schemas"]

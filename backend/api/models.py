@@ -87,6 +87,31 @@ class ActionView(Envelope):
     execution: Optional[ActionExecutionResult] = None
 
 
+# Experiment summary (agreement section 5: Student 4 builds this React page; Student 3/5 log the
+# underlying runs). There is no live MLflow server wired up for this deployment, so this surfaces
+# the result files the evaluation scripts already write to evaluation/results/ -- not an attempt to
+# interpret or normalize their very different per-evaluator schemas, which vary file to file. The
+# frontend renders .md reports as text, .json pretty-printed, .csv as a plain table, read-only.
+EvaluationResultKind = Literal["json", "csv", "md", "other"]
+
+
+class EvaluationResultFile(Contract):
+    name: str
+    kind: EvaluationResultKind
+    size_bytes: int
+    modified_at: AwareDatetime
+
+
+class EvaluationResultsList(Envelope):
+    results: list[EvaluationResultFile]
+
+
+class EvaluationResultContent(Envelope):
+    name: str
+    kind: EvaluationResultKind
+    text: str
+
+
 class HealthResponse(Envelope):
     status: Literal["ok", "degraded"]
     version: str

@@ -1,6 +1,7 @@
 import { Link, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import { RequireAuth } from "./auth/RequireAuth";
+import { ExperimentsPage } from "./pages/ExperimentsPage";
 import { IncidentDetailPage } from "./pages/IncidentDetailPage";
 import { IncidentListPage } from "./pages/IncidentListPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -22,6 +23,7 @@ function Header() {
       <Link to="/" className="brand">CyberSOC AI</Link>
       <span className="muted small">SOC assistant · human approval required</span>
       {session && <Link to="/observability">Observability</Link>}
+      {session && <Link to="/experiments">Experiments</Link>}
       {session && (
         <span className="row header-user">
           <span className="muted small">
@@ -41,6 +43,7 @@ function AppRoutes() {
       <Route path="/" element={<RequireAuth><IncidentListPage /></RequireAuth>} />
       <Route path="/incidents/:incidentId" element={<RequireAuth><IncidentDetailPage /></RequireAuth>} />
       <Route path="/observability" element={<RequireAuth><ObservabilityPage /></RequireAuth>} />
+      <Route path="/experiments" element={<RequireAuth><ExperimentsPage /></RequireAuth>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

@@ -1,5 +1,7 @@
 """REST API v1 (agreement section 5). Prefix: /api/v1."""
 import logging
+import pathlib
+from datetime import datetime, timezone
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, Header, Path, Query, Request, Response
@@ -28,6 +30,9 @@ from .models import (
     ActionView,
     AlertAccepted,
     CurrentUser,
+    EvaluationResultContent,
+    EvaluationResultFile,
+    EvaluationResultsList,
     EventPage,
     EvidenceList,
     HealthResponse,
@@ -47,6 +52,12 @@ logger = logging.getLogger("soc.graph")
 
 ERRORS = {code: {"model": ErrorResponse} for code in (401, 403, 404, 409, 422, 429, 500)}
 IdParam = Annotated[str, Path(min_length=1, max_length=200)]
+
+# evaluation/results/: experiment-summary source files (agreement section 5). Repo root is three
+# levels up from this file (backend/api/v1.py -> backend/api -> backend -> repo root).
+EVALUATION_RESULTS_DIR = pathlib.Path(__file__).resolve().parents[2] / "evaluation" / "results"
+EVALUATION_RESULT_KIND = {"json": "json", "csv": "csv", "md": "md"}
+EVALUATION_RESULT_MAX_BYTES = 5 * 1024 * 1024  # defensive cap; current files are a few KB each
 
 
 def get_store(request: Request) -> SqlStore:
@@ -204,6 +215,47 @@ async def get_incident_graph_route(incident_id: IdParam, store: SqlStore = Depen
         correlation_id=cid, incident_id=incident_id, available=True,
         nodes=result.result.nodes, edges=result.result.edges, truncated=result.result.truncated,
     )
+
+
+def _evaluation_result_kind(path: pathlib.Path) -> str:
+    return EVALUATION_RESULT_KIND.get(path.suffix.lstrip("."), "other")
+
+
+@router.get("/evaluation/results", response_model=EvaluationResultsList, responses=ERRORS,
+            summary="Experiment-summary source files (evaluation/results/), most recent first")
+async def list_evaluation_results(user: User = Depends(get_current_user), cid: str = Depends(correlation_id)):
+    entries: list[EvaluationResultFile] = []
+    if EVALUATION_RESULTS_DIR.is_dir():
+        for path in EVALUATION_RESULTS_DIR.iterdir():
+            if not path.is_file():
+                continue
+            stat = path.stat()
+            entries.append(EvaluationResultFile(
+                name=path.name, kind=_evaluation_result_kind(path), size_bytes=stat.st_size,
+                modified_at=datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc),
+            ))
+    entries.sort(key=lambda entry: entry.modified_at, reverse=True)
+    return EvaluationResultsList(correlation_id=cid, results=entries)
+
+
+@router.get("/evaluation/results/{name}", response_model=EvaluationResultContent, responses=ERRORS,
+            summary="Raw content of one experiment-summary source file")
+async def get_evaluation_result(
+    name: Annotated[str, Path(min_length=1, max_length=200)],
+    user: User = Depends(get_current_user), cid: str = Depends(correlation_id),
+):
+    # name must be a bare filename -- no path separators, no "..". pathlib.Path(name).name strips
+    # any directory components, so comparing it back to the original value rejects anything that
+    # would otherwise try to escape EVALUATION_RESULTS_DIR.
+    if not name or pathlib.Path(name).name != name or name in (".", ".."):
+        raise ApiError(404, ErrorCode.NOT_FOUND, "Result file not found")
+    path = EVALUATION_RESULTS_DIR / name
+    if not path.is_file():
+        raise ApiError(404, ErrorCode.NOT_FOUND, "Result file not found")
+    if path.stat().st_size > EVALUATION_RESULT_MAX_BYTES:
+        raise ApiError(422, ErrorCode.VALIDATION_ERROR, "Result file is too large to preview here")
+    text = path.read_text(encoding="utf-8", errors="replace")
+    return EvaluationResultContent(correlation_id=cid, name=name, kind=_evaluation_result_kind(path), text=text)
 
 
 @router.post("/actions/{action_id}/decisions", response_model=ActionDecision,
