@@ -42,6 +42,12 @@ After any backend contract change: run `python -m backend.export_openapi` (repos
   opened in a new tab -- requires signing in first, and visible only to `analyst`/`admin` roles; a `viewer`
   sees an explanatory message instead of the links. The Grafana base URL is `VITE_GRAFANA_URL` (public,
   non-secret, defaults to `http://localhost:3000`); Grafana enforces its own access control independently.
+- `/experiments` experiment summary: lists the files the evaluation scripts write to
+  `evaluation/results/` (name, kind, size, last modified, most recent first), and previews one
+  selected file's raw content -- a pretty-printed table for well-formed CSV, pretty-printed JSON for
+  `.json`, and plain preformatted text otherwise (including `.md`: there is no markdown-rendering
+  library in this app, by choice, so reports are shown as text rather than rendered HTML) --
+  requires signing in first.
 
 ## Security baseline (checked by tests)
 

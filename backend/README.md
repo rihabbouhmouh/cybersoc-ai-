@@ -136,6 +136,26 @@ time), so the rest of the API keeps working with only `backend/requirements.txt`
 one route needs `requirements-rag.txt` (neo4j + qdrant-client) to produce real graph data. The
 underlying Neo4j call is synchronous, so it runs in a threadpool rather than blocking the event loop.
 
+### Experiment summary (agreement section 5: "experiment summary")
+
+    GET /api/v1/evaluation/results
+        -> {"results": [{"name": "...", "kind": "json"|"csv"|"md"|"other", "size_bytes": N, "modified_at": "..."}], ...}
+    GET /api/v1/evaluation/results/{name}
+        -> {"name": "...", "kind": "json"|"csv"|"md"|"other", "text": "..."}
+
+There is no live MLflow server wired up for this deployment, so instead of a metrics dashboard
+backed by a tracking server, this surfaces the result/report files the evaluation scripts already
+write to `evaluation/results/*.json|csv|md` -- listing them (most recent first) and serving one
+file's raw content for preview. These files' schemas vary a lot script to script (compare
+`student2_agent_comparison_*.json` to `tool_latency_graph_smoke.json`), so this deliberately does
+**not** attempt to normalize or interpret them into a single "metrics" shape -- it surfaces them
+as-is, same as a human opening the file themselves.
+
+The content route only serves a bare filename inside `evaluation/results/` (rejects anything with a
+path separator or `.`/`..`, so it cannot be used to read arbitrary files on the server) and caps
+what it will read at 5 MB (`422 VALIDATION_ERROR` above that, so a large file doesn't get crammed
+into one JSON response).
+
 ## Settings (environment variables or `backend/.env`, see `.env.example`)
 
 `DATABASE_URL`, `SEED_DEMO`, `RUNNER`, `MOCK_RUNNER_DELAY` (default 0.6), `JOB_TIMEOUT_SECONDS` (default 120),

@@ -66,6 +66,26 @@ export function useIncidentGraph(incidentId: string) {
   });
 }
 
+/** Experiment-summary source files (evaluation/results/), most recent first. Read-only, not tied
+ * to any one incident -- see backend/api/models.py's comment on why this surfaces the raw result
+ * files rather than a normalized "metrics" shape (there is no live MLflow server, and the per-
+ * evaluator JSON schemas vary too much to unify safely). */
+export function useEvaluationResults() {
+  return useQuery({
+    queryKey: ["evaluationResults"],
+    queryFn: () => unwrap(api.GET("/api/v1/evaluation/results", {})),
+  });
+}
+
+export function useEvaluationResultContent(name: string | null) {
+  return useQuery({
+    queryKey: ["evaluationResult", name],
+    enabled: Boolean(name),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/evaluation/results/{name}", { params: { path: { name: name as string } } })),
+  });
+}
+
 /** Every action proposed for the incident, from all its investigations (a failed re-run must not hide them).
  * refreshKey changes when the investigation changes state, so the list is fetched again then. */
 export function useIncidentActions(incidentId: string, refreshKey: string) {
