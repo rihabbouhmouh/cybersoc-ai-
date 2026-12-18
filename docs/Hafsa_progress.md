@@ -237,11 +237,33 @@ duplicate `event_id`. Server may retain only a short replay window."*
   `useIncidentEvents.test.tsx` covering the zero-events-replayed case directly.
 - **123 frontend tests pass** (was 122), `tsc -b` and `vite build` both clean.
 
+## Controlled alert simulator (agreement section 1: "Wazuh *or* controlled alert simulator") -- done
+
+Flagged a gap: no student role in the agreement actually owns deploying real Wazuh (`infra/wazuh/`
+has the stock single-node Wazuh Docker stack -- looks like Student 1 dropped it in -- but nothing
+forwards its alerts to this API). The agreement's own architecture line already treats a controlled
+simulator as an equally valid detection source, and `AlertSource.simulator`
+(`contracts/models.py`) is already a first-class contract value for exactly this, so built
+`scripts/alert_simulator.py`: posts synthetic, contract-valid `AlertEvent` payloads to the real
+`POST /api/v1/alerts` route, same as a real Wazuh webhook would. Five scenarios ship today
+(SSH brute force, port scan, suspicious login geo, malware signature hit, privilege escalation);
+adding another is one dict entry, nothing else changes. Useful on its own for demos, and directly
+unblocks the joint end-to-end test with Rihab below (gives her a real alert to drive investigations
+from, instead of needing Wazuh standing up first).
+
+- `tests/test_alert_simulator.py`: every scenario validated against the real `AlertEvent` contract
+  model and confirmed accepted (202) by the real `/api/v1/alerts` route; distinct-ids, unknown-
+  scenario, and CLI (`--list`, no-args) coverage. **10 passed, 1 skipped** (SQLite/PostgreSQL dual-run
+  pattern) on this file alone; full backend suite still green.
+- `backend/README.md` documents it; `infra/wazuh/` is left as-is (real-Wazuh forwarding, if the team
+  wants it later, is separate follow-up work and doesn't replace this).
+
 ## Not blocking (do whenever convenient)
 
 - The joint end-to-end test with Rihab (Student 2) is a team-level integration nice-to-have, not a
   blocker on this role's individual deliverable, which is independently verified (full test suite
-  green on both SQLite and real PostgreSQL).
+  green on both SQLite and real PostgreSQL). The alert simulator above removes one dependency for
+  it (a real alert to kick off an investigation with, without needing Wazuh).
 
 ## Delivery workflow used throughout
 

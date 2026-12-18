@@ -156,6 +156,28 @@ path separator or `.`/`..`, so it cannot be used to read arbitrary files on the 
 what it will read at 5 MB (`422 VALIDATION_ERROR` above that, so a large file doesn't get crammed
 into one JSON response).
 
+### Controlled alert simulator (agreement section 1: "Wazuh *or* controlled alert simulator")
+
+No student role in the team agreement actually owns deploying real Wazuh (`infra/wazuh/` has the
+stock single-node Wazuh Docker stack, but nothing wires its alerts into this API). The agreement's
+own architecture line treats a controlled simulator as an equally valid detection source, and
+`AlertSource.simulator` (`contracts/models.py`) is already a first-class contract value for exactly
+this -- so `scripts/alert_simulator.py` posts synthetic, contract-valid `AlertEvent` payloads
+straight to `POST /api/v1/alerts`, the same intake route a real Wazuh webhook would use. Everything
+downstream (incident creation, investigation, evidence, response proposals) only ever sees a
+validated `AlertEvent` and cannot tell the difference.
+
+    python scripts/alert_simulator.py --list
+    python scripts/alert_simulator.py --scenario ssh_brute_force
+    python scripts/alert_simulator.py --all
+    python scripts/alert_simulator.py --scenario port_scan --count 3 --interval 2
+
+Five scenarios ship today (`ssh_brute_force`, `port_scan`, `suspicious_login_geo`,
+`malware_signature_hit`, `privilege_escalation`); adding another is one entry in the `SCENARIOS`
+dict at the top of the script, nothing else changes. If the team later wires up the real Wazuh
+stack in `infra/wazuh/` to forward alerts too, that's separate follow-up work and doesn't replace
+this -- `source: "simulator"` stays valid either way.
+
 ## Settings (environment variables or `backend/.env`, see `.env.example`)
 
 `DATABASE_URL`, `SEED_DEMO`, `RUNNER`, `MOCK_RUNNER_DELAY` (default 0.6), `JOB_TIMEOUT_SECONDS` (default 120),
