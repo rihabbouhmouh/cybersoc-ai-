@@ -215,12 +215,27 @@ attempt semantic interpretation -- same read a human would get opening the file.
 - **825 backend tests pass (sandbox, full suite including neo4j/qdrant-backed tests), 186 skipped,
   122 frontend tests pass, `tsc -b` and `vite build` both clean.**
 
-## Remaining acceptance tasks (in priority order)
+## WebSocket reconnect/replay verification pass (agreement section 7.1) -- done
 
-1. **WebSocket reconnect/replay verification pass**. `useIncidentEvents.ts` already reconnects and
-   has tests for it, but a dedicated check against the agreement's exact section 7.1 wording
-   (reconnect with `last_sequence`, reconcile via a GET call, ignore duplicate `event_id`s) has not
-   been done line-by-line -- likely already satisfied, worth a focused look rather than new work.
+Checked `useIncidentEvents.ts` line-by-line against the agreement's exact wording: *"Client
+reconnects with `last_sequence`, calls GET incident/investigation to reconcile, and ignores
+duplicate `event_id`. Server may retain only a short replay window."*
+
+- Reconnects with `last_sequence` -- already correct (sent on every `subscribe` message).
+- Ignores duplicate `event_id` -- already correct (`seen` set keyed by `event_id`).
+- **Reconciles via a GET call -- was NOT actually satisfied.** The existing code only triggered a
+  REST refetch (`invalidateQueries`) from inside the live-event branch, never from the `"subscribed"`
+  control message itself. Since the agreement explicitly allows the server to retain only a short
+  replay window, a reconnect after a longer gap can be re-subscribed and confirmed with **zero**
+  events replayed -- in which case nothing was ever going to trigger a refetch, and the page would
+  stay stale indefinitely with no way to tell. The existing reconnect test only exercised the happy
+  path where the server *does* replay the missed events, so it didn't catch this.
+- **Fix**: `useIncidentEvents.ts` now reconciles with a REST refetch on every re-subscribe (not the
+  very first subscribe, which is already backed by a fresh fetch on mount), whether or not any
+  events get replayed with it. Added
+  `test("reconciles via REST on reconnect even when the server replays no events at all")` to
+  `useIncidentEvents.test.tsx` covering the zero-events-replayed case directly.
+- **123 frontend tests pass** (was 122), `tsc -b` and `vite build` both clean.
 
 ## Not blocking (do whenever convenient)
 

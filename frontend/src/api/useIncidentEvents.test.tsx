@@ -80,6 +80,32 @@ describe("useIncidentEvents", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(2); // history is kept, nothing duplicated
   });
 
+  it("reconciles via REST on reconnect even when the server replays no events at all", async () => {
+    // Covers the agreement's "server may retain only a short replay window" case: after a longer
+    // gap the server can legitimately resubscribe with nothing to replay, and the client must not
+    // assume that means nothing changed.
+    mockApi([ticketRoute()]);
+    const { queryClient } = renderWithProviders(<Probe />);
+    const spy = vi.spyOn(queryClient, "invalidateQueries");
+    await waitFor(() => expect(sockets()).toHaveLength(1));
+    act(() => {
+      sockets()[0].open();
+      sockets()[0].receive(subscribed()); // first subscribe: no reconcile needed yet
+    });
+    expect(spy).not.toHaveBeenCalled();
+
+    act(() => sockets()[0].serverClose());
+    await waitFor(() => expect(sockets()).toHaveLength(2));
+    act(() => {
+      sockets()[1].open();
+      sockets()[1].receive(subscribed()); // re-subscribed after a reconnect, zero events replayed
+    });
+    await waitFor(() => expect(spy).toHaveBeenCalled());
+    const keys = spy.mock.calls.map((call) => JSON.stringify(call[0]?.queryKey));
+    expect(keys).toContain(JSON.stringify(["incident", "inc-1"]));
+    expect(keys).toContain(JSON.stringify(["investigation"]));
+  });
+
   it("keeps trying when the ticket request fails", async () => {
     let calls = 0;
     const flaky: Route = {
