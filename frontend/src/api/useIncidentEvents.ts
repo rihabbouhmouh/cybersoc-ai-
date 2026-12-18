@@ -17,7 +17,12 @@ interface Options {
  *  2. subscribe to the incident, resuming after the last sequence number already seen
  *  3. events only tell the page that something changed: it refetches from the REST API,
  *     which stays the source of truth
- * After any disconnection it asks for a NEW ticket and resumes where it stopped.
+ * After any disconnection it asks for a NEW ticket and resumes where it stopped. The agreement
+ * is explicit that the server "may retain only a short replay window", so a reconnect after a
+ * longer gap can be re-subscribed and confirmed ("subscribed") with zero events replayed -- that
+ * is not evidence that nothing changed, just that the server didn't keep it. So every reconnect
+ * (not the first connect, which is already backed by a fresh REST fetch on mount) reconciles with
+ * a REST refetch as soon as it is re-subscribed, whether or not any events get replayed.
  */
 export function useIncidentEvents(incidentId: string, options: Options = {}) {
   const queryClient = useQueryClient();
@@ -32,6 +37,7 @@ export function useIncidentEvents(incidentId: string, options: Options = {}) {
     let lastSequence = 0;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+    let everSubscribed = false; // true once the FIRST "subscribed" has been handled
     const seen = new Set<string>();
     setEvents([]);
     setConnected(false);
@@ -66,6 +72,12 @@ export function useIncidentEvents(incidentId: string, options: Options = {}) {
         if (data.kind === "subscribed") {
           setConnected(true);
           attempt = 0;
+          // Reconcile on every RE-subscribe: the server may have dropped events beyond its replay
+          // window during the gap, in which case nothing will arrive to trigger refresh() below,
+          // and the page would otherwise stay stale indefinitely. The very first subscribe doesn't
+          // need this -- the page's own REST hooks already fetched fresh data on mount.
+          if (everSubscribed) refresh();
+          everSubscribed = true;
         }
         if (data.kind === "error" && data.code === "NOT_FOUND") {
           stopped = true; // the incident does not exist: retrying cannot help
