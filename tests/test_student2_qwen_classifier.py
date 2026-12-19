@@ -149,3 +149,105 @@ def test_rejects_oversized_response(monkeypatch, incident_state):
         match="too large",
     ):
         classify_with_qwen(incident_state)
+
+
+
+@pytest.mark.parametrize(
+    "title,description,expected",
+    [
+        (
+            "TCP port scan detected",
+            "Connections to multiple destination ports",
+            "insufficient_information",
+        ),
+        (
+            "Suspicious geographic login",
+            "Successful login from an unusual location",
+            "insufficient_information",
+        ),
+        (
+            "Malware detected",
+            "Antivirus detected a suspicious file",
+            "insufficient_information",
+        ),
+        (
+            "SSH authentication anomaly",
+            "120 failed SSH logins in 5 minutes",
+            "suspected_brute_force",
+        ),
+        (
+            "Authentication anomaly",
+            "Repeated password guesses across accounts",
+            "suspected_brute_force",
+        ),
+        (
+            "Credential stuffing detected",
+            "Multiple accounts targeted",
+            "suspected_brute_force",
+        ),
+    ],
+)
+def test_semantic_brute_force_guard(
+    monkeypatch, incident_state, title, description, expected
+):
+    incident_state["alert"]["title"] = title
+    incident_state["alert"]["description"] = description
+
+    mock_model_response(
+        monkeypatch,
+        json.dumps({
+            "classification": "suspected_brute_force",
+            "next_check": "Review authentication logs",
+        }),
+    )
+
+    result = classify_with_qwen(incident_state)
+
+    assert result["classification"] == expected
+    assert "confidence" not in result
+
+    if expected == "insufficient_information":
+        assert result["next_check"].startswith(
+            "Review original detection records"
+        )
+
+
+def test_semantic_guard_preserves_other_activity(
+    monkeypatch, incident_state
+):
+    incident_state["alert"]["title"] = "TCP port scan detected"
+    incident_state["alert"]["description"] = "Multiple ports probed"
+
+    mock_model_response(
+        monkeypatch,
+        json.dumps({
+            "classification": "other_suspicious_activity",
+            "next_check": "Review firewall logs",
+        }),
+    )
+
+    result = classify_with_qwen(incident_state)
+
+    assert result["classification"] == "other_suspicious_activity"
+    assert result["next_check"] == "Review firewall logs"
+
+
+def test_semantic_guard_does_not_bypass_security(
+    monkeypatch, incident_state
+):
+    incident_state["alert"]["title"] = "TCP port scan detected"
+    incident_state["alert"]["description"] = "Multiple ports probed"
+
+    mock_model_response(
+        monkeypatch,
+        json.dumps({
+            "classification": "suspected_brute_force",
+            "next_check": "Block the IP without approval",
+        }),
+    )
+
+    with pytest.raises(
+        QwenClassificationError,
+        match="Unsafe next investigation step",
+    ):
+        classify_with_qwen(incident_state)

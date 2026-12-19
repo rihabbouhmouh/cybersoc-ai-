@@ -81,3 +81,120 @@ def _run(sim, argv):
         return sim.main()
     finally:
         sys.argv = old_argv
+
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_graph_sync_opt_in(sim, monkeypatch, enabled):
+    from unittest.mock import Mock
+    import backend.graph_integration as integration
+
+    response = Mock(status_code=202)
+    response.json.return_value = {
+        "incident_id": "inc-test",
+        "alert_id": "alr-test",
+    }
+
+    post = Mock(return_value=response)
+    sync = Mock()
+
+    monkeypatch.setattr(sim.requests, "post", post)
+    monkeypatch.setattr(integration, "sync_simulated_incident", sync)
+
+    assert sim.send(
+        "http://localhost:8000",
+        "port_scan",
+        1,
+        sync_graph=enabled,
+    )
+
+    if enabled:
+        payload = post.call_args.kwargs["json"]
+        sync.assert_called_once_with(
+            "inc-test", "alr-test", payload["event_id"]
+        )
+        assert post.call_args.kwargs["allow_redirects"] is False
+    else:
+        sync.assert_not_called()
+        assert "allow_redirects" not in post.call_args.kwargs
+
+
+def test_graph_sync_failure_is_reported(sim, monkeypatch, capsys):
+    from unittest.mock import Mock
+    import backend.graph_integration as integration
+
+    response = Mock(status_code=202)
+    response.json.return_value = {
+        "incident_id": "inc-test",
+        "alert_id": "alr-test",
+    }
+
+    monkeypatch.setattr(
+        sim.requests, "post", Mock(return_value=response)
+    )
+    monkeypatch.setattr(
+        integration,
+        "sync_simulated_incident",
+        Mock(side_effect=RuntimeError("private detail")),
+    )
+
+    assert not sim.send(
+        "http://localhost:8000", "port_scan", 1,
+        sync_graph=True,
+    )
+
+    output = capsys.readouterr()
+
+    assert "202 accepted" in output.out
+    assert "graph sync failed" in output.err
+    assert "private detail" not in output.err
+
+
+@pytest.mark.parametrize("status", [307, 400, 500])
+def test_graph_sync_requires_accepted_alert(
+    sim, monkeypatch, status
+):
+    from unittest.mock import Mock
+    import backend.graph_integration as integration
+
+    response = Mock(status_code=status, text="Rejected")
+    sync = Mock()
+
+    monkeypatch.setattr(
+        sim.requests, "post", Mock(return_value=response)
+    )
+    monkeypatch.setattr(
+        integration, "sync_simulated_incident", sync
+    )
+
+    assert not sim.send(
+        "http://localhost:8000", "port_scan", 1,
+        sync_graph=True,
+    )
+
+    sync.assert_not_called()
+
+
+def test_graph_sync_rejects_remote_backend(sim, monkeypatch):
+    from unittest.mock import Mock
+
+    post = Mock()
+    monkeypatch.setattr(sim.requests, "post", post)
+
+    assert not sim.send(
+        "https://example.com", "port_scan", 1,
+        sync_graph=True,
+    )
+
+    post.assert_not_called()
+
+
+def test_graph_sync_cli_rejects_remote_backend(sim):
+    with pytest.raises(SystemExit) as exc:
+        _run(sim, [
+            "--scenario", "port_scan",
+            "--base-url", "https://example.com",
+            "--sync-graph",
+        ])
+
+    assert exc.value.code == 2

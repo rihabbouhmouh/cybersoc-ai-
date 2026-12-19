@@ -22,9 +22,18 @@ describe("GraphView", () => {
         truncated={false}
       />,
     );
-    expect(screen.getByText("Alert")).toBeInTheDocument();
-    expect(screen.getByText("IP")).toBeInTheDocument(); // humanize("IP") only replaces "_", case is untouched
-    expect(screen.getByText("demo-alert-ssh")).toBeInTheDocument();
+    expect(screen.getByText("Alert", { selector: "strong, li" })).toBeInTheDocument();
+
+    const diagram = screen.getByRole("img", {
+      name: "Incident topology graph",
+    });
+
+    expect(diagram).toBeInTheDocument();
+    expect(diagram.querySelectorAll("circle")).toHaveLength(2);
+    expect(diagram.querySelectorAll("line")).toHaveLength(1);
+
+    expect(screen.getByText("IP", { selector: "strong, li" })).toBeInTheDocument(); // humanize("IP") only replaces "_", case is untouched
+    expect(screen.getByText("demo-alert-ssh", { selector: "strong, li" })).toBeInTheDocument();
     expect(screen.getByText(/IP 203.0.113.10 · SOURCE OF → Alert demo-alert-ssh/)).toBeInTheDocument();
   });
 

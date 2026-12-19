@@ -97,17 +97,53 @@ def build_alert(scenario: str, n: int) -> dict:
     }
 
 
-def send(base_url: str, scenario: str, n: int) -> bool:
+def send(base_url: str, scenario: str, n: int, *, sync_graph: bool = False) -> bool:
+    if sync_graph and base_url.rstrip("/") not in (
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ):
+        print("Graph sync requires the local integration backend", file=sys.stderr)
+        return False
+
     payload = build_alert(scenario, n)
     url = f"{base_url.rstrip('/')}/api/v1/alerts"
     try:
-        response = requests.post(url, json=payload, timeout=10)
+        if sync_graph:
+            response = requests.post(
+                url, json=payload, timeout=10, allow_redirects=False
+            )
+        else:
+            response = requests.post(url, json=payload, timeout=10)
     except requests.RequestException as exc:
         print(f"[{scenario} #{n}] could not reach {url}: {exc}", file=sys.stderr)
         return False
     if response.status_code == 202:
         body = response.json()
         print(f"[{scenario} #{n}] 202 accepted -> incident {body['incident_id']} (alert {body['alert_id']})")
+        if sync_graph:
+            try:
+                from pathlib import Path
+
+                root = str(Path(__file__).resolve().parents[1])
+                if root not in sys.path:
+                    sys.path.insert(0, root)
+
+                from backend.graph_integration import sync_simulated_incident
+
+                sync_simulated_incident(
+                    body["incident_id"],
+                    body["alert_id"],
+                    payload["event_id"],
+                )
+                print(f"[{scenario} #{n}] GRAPH SYNC: OK")
+
+            except Exception as exc:
+                print(
+                    f"[{scenario} #{n}] Alert accepted, graph sync failed: {type(exc).__name__}",
+                    file=sys.stderr,
+                )
+                return False
+
         return True
     print(f"[{scenario} #{n}] {response.status_code} -> {response.text[:300]}", file=sys.stderr)
     return False
@@ -122,7 +158,18 @@ def main() -> int:
     parser.add_argument("--count", type=int, default=1, help="How many passes to send (default: 1)")
     parser.add_argument("--interval", type=float, default=0.0, help="Seconds to wait between sends")
     parser.add_argument("--list", action="store_true", help="List available scenarios and exit")
+    parser.add_argument(
+        "--sync-graph",
+        action="store_true",
+        help="Synchronize simulated incidents to the local Neo4j demo graph",
+    )
     args = parser.parse_args()
+
+    if args.sync_graph and args.base_url.rstrip("/") not in (
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ):
+        parser.error("--sync-graph requires the local integration backend")
 
     if args.list:
         for name, alert in sorted(SCENARIOS.items()):
@@ -138,7 +185,12 @@ def main() -> int:
     ok = True
     for i in range(1, args.count + 1):
         for scenario in scenarios:
-            ok = send(args.base_url, scenario, i) and ok
+            ok = send(
+                args.base_url,
+                scenario,
+                i,
+                sync_graph=args.sync_graph,
+            ) and ok
             if args.interval:
                 time.sleep(args.interval)
     return 0 if ok else 1
