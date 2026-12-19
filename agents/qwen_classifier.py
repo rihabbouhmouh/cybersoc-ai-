@@ -28,7 +28,11 @@ Allowed classifications:
 - insufficient_information
 
 Rules:
-- Repeated failed SSH logins may indicate suspected brute force.
+- Use suspected_brute_force only for evidence of repeated authentication failures or password guessing.
+- Port scans and network service discovery are other_suspicious_activity, not brute force.
+- Malware detections, suspicious geographic logins and privilege escalation are other_suspicious_activity unless evidence specifically indicates brute force.
+- Use insufficient_information when the alert lacks enough information.
+- Do not infer brute force from severity alone.
 - Do not claim a successful compromise without evidence.
 - If evidence is insufficient, say so.
 - next_check must describe a concrete, read-only investigation step.
@@ -96,6 +100,25 @@ def contains_internal_prompt_excerpt(value: str) -> bool:
         if len(instruction) >= 30 and instruction in normalized_value:
             return True
     return False
+
+
+
+def has_brute_force_indicators(alert_data: dict) -> bool:
+    """Conservative lexical check, not proof of an attack."""
+    text = " ".join(
+        str(alert_data.get(field) or "")
+        for field in ("title", "description")
+    ).casefold()
+
+    patterns = (
+        r"\bbrute[\s_-]*force\b",
+        r"\bpassword[\s_-]*(?:guess(?:ing|es)?|spray(?:ing)?)\b",
+        r"\bcredential[\s_-]*stuffing\b",
+        r"\b(?:repeated|multiple|numerous|\d+)\s+failed\b.{0,80}\b(?:ssh|login|logins|authentication|rdp|password)\b",
+        r"\b(?:ssh|login|authentication|rdp)\b.{0,60}\b(?:repeated|multiple|numerous)\b.{0,40}\bfailures?\b",
+    )
+
+    return any(re.search(pattern, text) for pattern in patterns)
 
 
 class QwenClassificationError(ValueError):
@@ -221,6 +244,16 @@ def classify_with_qwen(
         for pattern in unsafe_patterns
     ):
         raise QwenClassificationError("Unsafe next investigation step")
+
+    # Semantic guard: abstain from unsupported brute-force claims.
+    if (
+        classification == "suspected_brute_force"
+        and not has_brute_force_indicators(alert_data)
+    ):
+        return {
+            "classification": "insufficient_information",
+            "next_check": "Review original detection records and authentication evidence before assigning an attack category.",
+        }
 
     return {
         "classification": classification,

@@ -195,7 +195,7 @@ async def get_incident_graph_route(incident_id: IdParam, store: SqlStore = Depen
         # most local dev work, does not need. Importing here instead of at module load time keeps
         # the rest of the API working with only backend/requirements.txt installed; this one route
         # degrades to available=False instead of the whole app failing to start.
-        from knowledge_graph.incident_view import get_incident_graph
+        from ..graph_integration import read_backend_incident_graph
         from neo4j.exceptions import GqlError
     except ImportError:
         logger.info("graph backend not installed; GET .../graph returning available=False for %s", incident_id)
@@ -203,8 +203,8 @@ async def get_incident_graph_route(incident_id: IdParam, store: SqlStore = Depen
     try:
         # get_incident_graph is synchronous (a blocking Neo4j driver call): run it off the event
         # loop so one slow or unreachable graph query cannot stall every other request.
-        result = await run_in_threadpool(get_incident_graph, incident_id, cid)
-    except (ValueError, RuntimeError, GqlError) as exc:
+        result = await run_in_threadpool(read_backend_incident_graph, store, incident_id, cid)
+    except (ValueError, RuntimeError, PermissionError, GqlError) as exc:
         # Expected, not a bug: the graph backend may not be configured, not initialized, or
         # unreachable (see knowledge_graph/incident_view.py and docs/Aya_student3_handoff.md --
         # today it only has data for the synthetic demo/test namespaces). Evidence (above) remains
