@@ -566,6 +566,116 @@
         }
       }
     },
+    "/api/v1/statistics/overview": {
+      "get": {
+        "summary": "Read-only incident cohort statistics (UTC calendar periods)",
+        "operationId": "statistics_overview_api_v1_statistics_overview_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "7d",
+                "30d",
+                "12mo"
+              ],
+              "type": "string",
+              "default": "30d",
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
     "/api/v1/incidents/{incident_id}": {
       "get": {
         "summary": "Incident details and current status",
@@ -2722,6 +2832,170 @@
         ],
         "title": "AlertSource"
       },
+      "AnalyticsOverview": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "correlation_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Correlation Id"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "7d",
+              "30d",
+              "12mo"
+            ],
+            "title": "Period"
+          },
+          "from_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "From At"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "total_incidents": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Incidents"
+          },
+          "active_incidents": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Active Incidents"
+          },
+          "high_critical": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "High Critical"
+          },
+          "resolved_or_closed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Resolved Or Closed"
+          },
+          "awaiting_approval": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Awaiting Approval"
+          },
+          "review_pending": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Review Pending"
+          },
+          "trend": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "type": "array",
+            "title": "Trend"
+          },
+          "by_severity": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "type": "array",
+            "title": "By Severity"
+          },
+          "by_status": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "type": "array",
+            "title": "By Status"
+          },
+          "by_classification": {
+            "items": {
+              "$ref": "#/components/schemas/ClassificationCount"
+            },
+            "type": "array",
+            "title": "By Classification"
+          },
+          "actions_by_status": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "type": "array",
+            "title": "Actions By Status"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "type": "array",
+            "title": "Decisions"
+          },
+          "sandbox_executions": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "type": "array",
+            "title": "Sandbox Executions"
+          },
+          "investigation_duration": {
+            "$ref": "#/components/schemas/DurationMetric"
+          },
+          "resolution_duration": {
+            "$ref": "#/components/schemas/DurationMetric"
+          },
+          "recent_incidents": {
+            "items": {
+              "$ref": "#/components/schemas/Incident"
+            },
+            "type": "array",
+            "title": "Recent Incidents"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "correlation_id",
+          "period",
+          "from_at",
+          "as_of",
+          "total_incidents",
+          "active_incidents",
+          "high_critical",
+          "resolved_or_closed",
+          "awaiting_approval",
+          "review_pending",
+          "trend",
+          "by_severity",
+          "by_status",
+          "by_classification",
+          "actions_by_status",
+          "decisions",
+          "sandbox_executions",
+          "investigation_duration",
+          "resolution_duration",
+          "recent_incidents"
+        ],
+        "title": "AnalyticsOverview",
+        "description": "Incident creation cohort, UTC calendar buckets; current workflow states."
+      },
       "BlockIpParameters": {
         "properties": {
           "ip": {
@@ -2831,6 +3105,59 @@
         ],
         "title": "ChatResponse"
       },
+      "ClassificationCount": {
+        "properties": {
+          "classification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classification"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Count"
+          },
+          "provisional_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Provisional Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "classification",
+          "count",
+          "provisional_count"
+        ],
+        "title": "ClassificationCount"
+      },
+      "CountItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "count"
+        ],
+        "title": "CountItem"
+      },
       "CreateTicketParameters": {
         "properties": {
           "title": {
@@ -2931,6 +3258,34 @@
           "account_id"
         ],
         "title": "DisableAccountParameters"
+      },
+      "DurationMetric": {
+        "properties": {
+          "samples": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Samples"
+          },
+          "average_seconds": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "samples",
+          "average_seconds"
+        ],
+        "title": "DurationMetric"
       },
       "ErrorBody": {
         "properties": {

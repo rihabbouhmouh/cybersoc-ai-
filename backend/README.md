@@ -230,3 +230,14 @@ the migrations disagree. After a contract change also run `python -m backend.exp
 The independent chat module uses the existing fixed local Qwen endpoint (`http://127.0.0.1:8080/v1/chat/completions`, alias `qwen-soc-v1`). No new dependency, environment variable or database migration is needed. The model sees one bounded question at a time (600 characters, first 800 UTF-8 bytes after redaction; some excerpt/context fields are clipped); no new retrieval, chat persistence, tools, execution or approval. Requests are serialized per backend process for chat (investigations are independent), use a connection/read timeout, and fail cleanly if the local model is unavailable. Start the existing model-server before use. Model answers are unverified and may hallucinate; never rely on them for approval or real remediation. Keep the local model on loopback, and validate the security policy before production deployment.
 
 Run targeted checks: `python -m pytest -q tests/test_chat_assistant.py tests/test_api_v1.py tests/test_auth.py`. Model transport is mocked; a separate live demonstration is needed with Qwen.
+
+## Security overview statistics
+
+`GET /api/v1/statistics/overview?period=30d` is a read-only authenticated endpoint.
+Periods `7d`, `30d` and `12mo` cover UTC calendar days/months including the current
+partial day/month, through the server's current time. Counts cover all incidents
+created in the period, regardless of pagination, and their current workflow state.
+Classifications use only the current investigation, with provisional findings identified.
+Actions and decisions belong to those incidents. The duration averages use only
+valid recorded timestamps and expose sample counts. Resolution means workflow
+completion, not proof of real remediation. No new database migration is required.

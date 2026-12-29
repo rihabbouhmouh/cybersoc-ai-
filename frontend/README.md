@@ -94,3 +94,13 @@ The authenticated workspace uses a responsive dark layout with a sidebar for the
 The incident detail workspace separates Overview (investigation, proposed actions, live activity), Evidence, and Topology. Section changes retain live state and pending form state; case counts refer only to this incident. The graph remains the backend-provided topology, with a bounded scrollable canvas and an accessible entity/relationship list.
 
 Visual polish adds a collapsible desktop sidebar, structured investigation findings, human-review indicators without changing the backend status, typed activity markers, relevance bars and evidence sorting. Action references are visible by default for pending approval and can be expanded for prior actions.
+
+## Security overview
+
+The sidebar Overview page (`/overview`) displays real server-side incident
+statistics, not the loaded incident list's totals. Select 7/30 days or 12 months
+(UTC calendar periods), inspect the activity chart, severity and classifications,
+review/approval workflow, measured durations and recent incidents. It refetches
+every 30 seconds while visible and offers manual refresh. Provisional findings
+are identified, missing durations are omitted, and no mock telemetry or invented
+threat/confidence score is shown. The existing Incidents route remains unchanged.

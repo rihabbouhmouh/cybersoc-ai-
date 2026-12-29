@@ -1,7 +1,7 @@
 """REST-only response models (the payload contracts live in contracts/models.py)."""
 from typing import Annotated, Literal, Optional
 
-from pydantic import StringConstraints
+from pydantic import Field, StringConstraints
 
 from contracts.models import (
     ActionDecision,
@@ -45,6 +45,48 @@ class AlertAccepted(Envelope):
 class IncidentPage(Envelope):
     items: list[Incident]
     next_cursor: Optional[str] = None  # opaque: pass it back as ?cursor=
+
+
+AnalyticsPeriod = Literal["7d", "30d", "12mo"]
+
+
+class CountItem(Contract):
+    key: str
+    count: int = Field(ge=0)
+
+
+class ClassificationCount(Contract):
+    classification: Optional[str]  # None: no current finding
+    count: int = Field(ge=0)
+    provisional_count: int = Field(ge=0)  # includes human-reviewed provisional classifications
+
+
+class DurationMetric(Contract):
+    samples: int = Field(ge=0)
+    average_seconds: Optional[float] = Field(ge=0)
+
+
+class AnalyticsOverview(Envelope):
+    """Incident creation cohort, UTC calendar buckets; current workflow states."""
+    period: AnalyticsPeriod
+    from_at: AwareDatetime
+    as_of: AwareDatetime
+    total_incidents: int = Field(ge=0)
+    active_incidents: int = Field(ge=0)
+    high_critical: int = Field(ge=0)
+    resolved_or_closed: int = Field(ge=0)
+    awaiting_approval: int = Field(ge=0)
+    review_pending: int = Field(ge=0)
+    trend: list[CountItem]
+    by_severity: list[CountItem]
+    by_status: list[CountItem]
+    by_classification: list[ClassificationCount]
+    actions_by_status: list[CountItem]
+    decisions: list[CountItem]
+    sandbox_executions: list[CountItem]
+    investigation_duration: DurationMetric
+    resolution_duration: DurationMetric
+    recent_incidents: list[Incident]
 
 
 class InvestigationStart(Contract):
