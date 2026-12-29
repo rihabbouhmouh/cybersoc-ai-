@@ -30,7 +30,7 @@ describe("InvestigationCard (needs_review)", () => {
   it("shows the provisional banner and no confidence for an unreviewed needs_review investigation", () => {
     renderWithProviders(ui(job()));
     expect(screen.getByText(/Provisional classification/)).toBeInTheDocument();
-    expect(screen.getByText(/confidence unknown \(provisional\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Unknown \(provisional\)/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Mark reviewed" })).toBeInTheDocument();
   });
 
@@ -50,6 +50,8 @@ describe("InvestigationCard (needs_review)", () => {
   it("shows who reviewed it, and no button, once reviewed_at is already set", () => {
     renderWithProviders(ui(job({ reviewed_at: "2026-11-12T10:05:00Z", reviewed_by: "analyst-01" })));
     expect(screen.getByText(/Reviewed by analyst-01/)).toBeInTheDocument();
+    expect(screen.getByText("Reviewed", { exact: true })).toBeInTheDocument();
+    expect(screen.getByText("Unknown (provisional)")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Mark reviewed" })).toBeNull();
   });
 
@@ -69,6 +71,6 @@ describe("InvestigationCard (needs_review)", () => {
     })));
     expect(screen.queryByText(/Provisional classification/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Mark reviewed" })).toBeNull();
-    expect(screen.getByText(/confidence 86%/)).toBeInTheDocument();
+    expect(screen.getByText("86%")).toBeInTheDocument();
   });
 });

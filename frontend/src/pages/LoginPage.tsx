@@ -43,8 +43,9 @@ export function LoginPage() {
 
   return (
     <section className="login">
+      <div className="login-brand"><span className="brand-mark" aria-hidden="true">C</span> CyberSOC <strong>AI</strong></div>
       <h1>Sign in</h1>
-      <p className="muted">CyberSOC AI · SOC assistant</p>
+      <p className="muted">Access your security operations workspace.</p>
       <form onSubmit={onSubmit} className="login-form">
         <label>
           Username

@@ -71,7 +71,10 @@ describe("IncidentDetailPage", () => {
     expect(await screen.findByText("<script>alert(1)</script>")).toBeInTheDocument();
     expect(container.querySelector("script")).toBeNull();
     expect(await screen.findByRole("button", { name: "Approve…" })).toBeInTheDocument();
-    expect(await screen.findByText(/No evidence yet/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Evidence/ }));
+    expect(await screen.findByText(/No evidence yet/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Overview" }));
+    expect(screen.getByRole("button", { name: "Approve…" })).toBeVisible();
   });
 
   it("hides links that are not plain https and shows provenance for safe ones", async () => {
@@ -87,6 +90,7 @@ describe("IncidentDetailPage", () => {
       { method: "GET", path: /\/incidents\/inc-1\/evidence$/, reply: () => evidence([e("ev-ok", "https://attack.mitre.org/techniques/T1110/"), e("ev-bad", "javascript:alert(1)")]) },
     ]);
     renderWithProviders(ui, "/incidents/inc-1");
+    await userEvent.setup().click(await screen.findByRole("button", { name: /^Evidence/ }));
     const link = await screen.findByRole("link", { name: "https://attack.mitre.org/techniques/T1110/" });
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("javascript"))).toHaveLength(0);
@@ -146,6 +150,13 @@ describe("IncidentDetailPage", () => {
     expect(await screen.findByText("Triage: <b>Severity</b> classified as high")).toBeInTheDocument();
     expect(container.querySelector("b")).toBeNull();
     expect(screen.getByText("Live")).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /^Evidence/ }));
+    expect(screen.getByRole("button", { name: /^Evidence/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "Start investigation" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Overview" }));
+    expect(screen.getByText("Triage: <b>Severity</b> classified as high")).toBeVisible();
+    expect(FakeWebSocket.instances).toHaveLength(1); // section changes leave the live connection intact
   });
 
   it("keeps showing earlier actions when the latest investigation failed", async () => {
@@ -170,7 +181,8 @@ describe("IncidentDetailPage", () => {
       graphRoute(),
     ]);
     renderWithProviders(ui, "/incidents/inc-1");
-    expect(await screen.findByText(/Graph view isn't available right now/)).toBeInTheDocument();
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Topology" }));
+    expect(await screen.findByText(/Graph view isn't available right now/)).toBeVisible();
   });
 
   it("shows the graph view when the backend answers with nodes", async () => {
@@ -185,6 +197,7 @@ describe("IncidentDetailPage", () => {
       }),
     ]);
     renderWithProviders(ui, "/incidents/inc-1");
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Topology" }));
     // The canonical graph displays the label in both the SVG and the accessible text list.
     const topology = await screen.findByRole("img", { name: "Incident topology graph" });
     expect(within(topology).getByText("demo-alert-ssh")).toBeInTheDocument();
