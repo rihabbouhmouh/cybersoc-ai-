@@ -1,4 +1,5 @@
 import { Link, Route, Routes } from "react-router-dom";
+import { ChatAssistant } from "./components/ChatAssistant";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import { RequireAuth } from "./auth/RequireAuth";
 import { ExperimentsPage } from "./pages/ExperimentsPage";
@@ -57,6 +58,7 @@ export default function App() {
         <main>
           <AppRoutes />
         </main>
+        <ChatAssistant />
       </div>
     </AuthProvider>
   );

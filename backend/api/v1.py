@@ -18,7 +18,7 @@ from contracts.models import (
     Severity,
 )
 
-from .. import gate
+from .. import chat_service, gate
 from ..auth import User, create_access_token, get_current_user, require_roles, verify_password
 from ..errors import ApiError
 from ..executor_service import ExecutionService
@@ -29,6 +29,8 @@ from .models import (
     ActionList,
     ActionView,
     AlertAccepted,
+    ChatRequest,
+    ChatResponse,
     CurrentUser,
     EvaluationResultContent,
     EvaluationResultFile,
@@ -105,6 +107,18 @@ def login(
             summary="Who the current access token belongs to, and their current role")
 def get_me(user: User = Depends(get_current_user), cid: str = Depends(correlation_id)):
     return CurrentUser(correlation_id=cid, user_id=user.id, role=user.role)
+
+
+@router.post("/chat", response_model=ChatResponse,
+             responses={**ERRORS, 503: {"model": ErrorResponse}},
+             summary="Ask the read-only SOC assistant")
+def chat(body: ChatRequest, store: SqlStore = Depends(get_store),
+         user: User = Depends(get_current_user), cid: str = Depends(correlation_id)):
+    require_roles(user, {"analyst", "admin"})
+    context = chat_service.incident_context(store, body.incident_id)
+    answer = chat_service.answer_question(body.question, context)
+    return ChatResponse(correlation_id=cid, answer=answer, model_id=chat_service.MODEL_ID,
+                        incident_id=body.incident_id)
 
 
 @router.post("/alerts", status_code=202, response_model=AlertAccepted, responses=ERRORS,

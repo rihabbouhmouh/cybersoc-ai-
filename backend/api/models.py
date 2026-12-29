@@ -1,5 +1,7 @@
 """REST-only response models (the payload contracts live in contracts/models.py)."""
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
+
+from pydantic import StringConstraints
 
 from contracts.models import (
     ActionDecision,
@@ -22,6 +24,17 @@ from contracts.models import (
 # importing them here does not pull the graph backend's heavy dependencies into the whole API --
 # only the route handler's lazy import of knowledge_graph.incident_view does that (see v1.py).
 from knowledge_graph.view_contracts import GraphEdge, GraphNode
+
+
+class ChatRequest(Contract):
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)]
+    incident_id: Optional[Id] = None
+
+
+class ChatResponse(Envelope):
+    answer: str
+    model_id: Id
+    incident_id: Optional[Id] = None
 
 
 class AlertAccepted(Envelope):
