@@ -111,9 +111,14 @@ export function ActionCard({ actionId, incidentId }: { actionId: string; inciden
       </dl>
 
       <p className="excerpt">{proposal.reason}</p>
-      <p className="muted small">
-        Risk <Badge value={proposal.risk_level} /> · evidence {proposal.evidence_ids.join(", ")} · {proposal.action_id}
-      </p>
+      <p className="muted small action-risk">Risk <Badge value={proposal.risk_level} /></p>
+      <details className="action-references" open={pending ? true : undefined}>
+        <summary>Action references · {proposal.evidence_ids.length} evidence item{proposal.evidence_ids.length === 1 ? "" : "s"}</summary>
+        <dl>
+          <dt>Action ID</dt><dd>{proposal.action_id}</dd>
+          <dt>Evidence IDs</dt><dd>{proposal.evidence_ids.length > 0 ? proposal.evidence_ids.join(", ") : "None"}</dd>
+        </dl>
+      </details>
       <p className="small">
         {pending
           ? expired
@@ -123,13 +128,13 @@ export function ActionCard({ actionId, incidentId }: { actionId: string; inciden
       </p>
 
       {decision && (
-        <p className="notice notice-ok">
+        <p className={`notice ${decision.decision === "approved" ? "notice-ok" : "notice-warning"}`}>
           {humanize(decision.decision)} by {decision.approved_by} at {formatDateTime(decision.decided_at)}
           {decision.comment ? ` · “${decision.comment}”` : ""}
         </p>
       )}
       {execution && (
-        <p className={`muted small${execution.status === "failed" ? " notice-error" : ""}`}>
+        <p className={`notice small ${execution.status === "failed" ? "notice-error" : execution.status === "succeeded" ? "notice-ok" : ""}`}>
           Execution: {humanize(execution.status)} in {execution.environment}
           {execution.detail ? ` — ${execution.detail}` : ""}
         </p>

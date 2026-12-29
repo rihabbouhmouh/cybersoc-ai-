@@ -14,10 +14,12 @@ export function InvestigationCard({ job, incidentId }: { job: Schemas["Investiga
   const unreviewed = needsReview && !job.reviewed_at;
 
   return (
-    <div className="card">
+    <div className="card investigation-findings">
       <div className="row">
-        <strong>Investigation {job.job_id}</strong>
-        <Badge value={job.status} />
+        <div className="findings-heading"><strong>Investigation findings</strong><span className="muted small">{job.job_id}</span></div>
+        {needsReview && !unreviewed
+          ? <span className="badge badge-completed" title="Investigation status: needs_review; human review recorded">Reviewed</span>
+          : <Badge value={job.status} />}
       </div>
       {(job.status === "queued" || job.status === "running") && (
         <p className="muted" role="status">
@@ -26,32 +28,31 @@ export function InvestigationCard({ job, incidentId }: { job: Schemas["Investiga
       )}
       {job.status === "failed" && (
         <p className="notice notice-error" role="alert">
-          The investigation did not finish. You can start it again; see the live activity below for the reason.
+          The investigation did not finish. You can start it again; see the live activity for the reason.
         </p>
       )}
       {needsReview && (
         <p className={`notice ${unreviewed ? "notice-warning" : "notice-ok"}`} role="status">
           {unreviewed
             ? "Provisional classification: no calibrated confidence score is available yet. An analyst must review this investigation before any of its proposed actions can be approved (rejecting is still allowed)."
-            : `Reviewed by ${job.reviewed_by} at ${job.reviewed_at ? formatDateTime(job.reviewed_at) : "-"}. Its proposed actions can now be approved.`}
+            : `Reviewed by ${job.reviewed_by} at ${job.reviewed_at ? formatDateTime(job.reviewed_at) : "-"}. Human review recorded.`}
         </p>
       )}
       {result && FINISHED_WITH_FINDINGS.includes(result.status) && (
         <>
-          <p>
-            <strong>{result.classification ? humanize(result.classification) : "Unclassified"}</strong>
-            {result.severity && <> · <Badge value={result.severity} /></>}
-            {result.confidence != null ? (
-              <> · confidence {(result.confidence * 100).toFixed(0)}%</>
-            ) : (
-              needsReview && <> · confidence unknown (provisional)</>
-            )}
-          </p>
-          <p className="excerpt">{result.summary}</p>
-          <p className="muted small">
-            Model {result.model_id}
-            {result.completed_at ? ` · completed ${formatDateTime(result.completed_at)}` : ""}
-          </p>
+          <dl className="findings-metrics">
+            <div><dt>Classification</dt><dd>{result.classification ? humanize(result.classification) : "Unclassified"}</dd></div>
+            <div><dt>Severity</dt><dd>{result.severity ? <Badge value={result.severity} /> : "Unknown"}</dd></div>
+            <div><dt>AI confidence</dt><dd>{result.confidence != null
+              ? `${(result.confidence * 100).toFixed(0)}%`
+              : needsReview ? "Unknown (provisional)" : "Not available"}</dd></div>
+            <div><dt>Model</dt><dd>{result.model_id}</dd></div>
+          </dl>
+          <div className="findings-summary">
+            <strong>Summary</strong>
+            <p className="excerpt">{result.summary}</p>
+          </div>
+          {result.completed_at && <p className="muted small">Completed {formatDateTime(result.completed_at)}</p>}
         </>
       )}
       {result && !FINISHED_WITH_FINDINGS.includes(result.status) && (

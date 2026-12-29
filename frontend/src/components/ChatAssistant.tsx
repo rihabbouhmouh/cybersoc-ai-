@@ -28,7 +28,7 @@ function ChatLauncher({ incidentId }: { incidentId?: string }) {
     <>
       <button ref={trigger} type="button" className="primary chat-launcher" aria-expanded={open}
         aria-controls={open ? "soc-assistant" : undefined} onClick={() => setOpen(v => !v)}>
-        {open ? "Hide assistant" : "SOC Assistant"}
+        <span className="chat-symbol" aria-hidden="true" />{open ? "Hide assistant" : "SOC Assistant"}
       </button>
       {open && <ChatPanel incidentId={incidentId} onClose={close} />}
     </>

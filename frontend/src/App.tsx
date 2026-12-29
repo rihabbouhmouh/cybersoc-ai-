@@ -1,4 +1,5 @@
-import { Link, Route, Routes } from "react-router-dom";
+import { useState } from "react";
+import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { ChatAssistant } from "./components/ChatAssistant";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import { RequireAuth } from "./auth/RequireAuth";
@@ -17,23 +18,48 @@ function NotFound() {
   );
 }
 
-function Header() {
+function WorkspaceShell() {
   const { session, logout } = useAuth();
+  const [collapsed, setCollapsed] = useState(false);
+  const { pathname } = useLocation();
+  const incidentRoute = pathname.startsWith("/incidents/");
+  const pageName = incidentRoute ? "Incident details" : pathname === "/observability" ? "Observability" : pathname === "/experiments" ? "Experiments" : "Incidents";
+  if (!session) {
+    return <div className="app signed-out"><main id="main-content"><AppRoutes /></main></div>;
+  }
   return (
-    <header className="header">
-      <Link to="/" className="brand">CyberSOC AI</Link>
-      <span className="muted small">SOC assistant · human approval required</span>
-      {session && <Link to="/observability">Observability</Link>}
-      {session && <Link to="/experiments">Experiments</Link>}
-      {session && (
-        <span className="row header-user">
-          <span className="muted small">
-            {session.userId} · {session.role}
-          </span>
-          <button type="button" onClick={logout}>Sign out</button>
-        </span>
-      )}
-    </header>
+    <div className={`app workspace${collapsed ? " sidebar-collapsed" : ""}`}>
+      <a className="skip-link" href="#main-content">Skip to content</a>
+      <aside className="workspace-sidebar">
+        <Link to="/" className="workspace-brand">
+          <span className="brand-mark" aria-hidden="true">C</span>
+          <span className="brand-text">CyberSOC <strong>AI</strong></span>
+        </Link>
+        <nav aria-label="Main navigation" className="workspace-nav">
+          <NavLink to="/" end className={({ isActive }) => isActive || incidentRoute ? "nav-item selected" : "nav-item"} aria-current={incidentRoute ? "location" : undefined}>
+            <span className="nav-symbol" aria-hidden="true">▤</span><span className="nav-label">Incidents</span>
+          </NavLink>
+          {(session.role === "analyst" || session.role === "admin") && <NavLink to="/observability" className={({ isActive }) => isActive ? "nav-item selected" : "nav-item"}><span className="nav-symbol" aria-hidden="true">⌁</span><span className="nav-label">Observability</span></NavLink>}
+          <NavLink to="/experiments" className={({ isActive }) => isActive ? "nav-item selected" : "nav-item"}><span className="nav-symbol" aria-hidden="true">◇</span><span className="nav-label">Experiments</span></NavLink>
+        </nav>
+        <button type="button" className="sidebar-toggle" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed} onClick={() => setCollapsed(value => !value)}>
+          <span aria-hidden="true">{collapsed ? "»" : "«"}</span><span className="nav-label">Collapse</span>
+        </button>
+        <div className="workspace-policy"><span className="policy-dot" aria-hidden="true" /><span className="policy-label">Human approval required</span></div>
+      </aside>
+      <div className="workspace-body">
+        <header className="workspace-header">
+          <span className="workspace-breadcrumb">{pageName}</span>
+          <div className="workspace-account">
+            <span className="account-avatar" aria-hidden="true">{session.userId.slice(0, 2).toUpperCase()}</span>
+            <div className="account-label"><strong>{session.userId}</strong><span>{session.role}</span></div>
+            <button type="button" className="sign-out" onClick={logout}>Sign out</button>
+          </div>
+        </header>
+        <main id="main-content" tabIndex={-1}><AppRoutes /></main>
+      </div>
+      <ChatAssistant />
+    </div>
   );
 }
 
@@ -51,15 +77,5 @@ function AppRoutes() {
 }
 
 export default function App() {
-  return (
-    <AuthProvider>
-      <div className="app">
-        <Header />
-        <main>
-          <AppRoutes />
-        </main>
-        <ChatAssistant />
-      </div>
-    </AuthProvider>
-  );
+  return <AuthProvider><WorkspaceShell /></AuthProvider>;
 }

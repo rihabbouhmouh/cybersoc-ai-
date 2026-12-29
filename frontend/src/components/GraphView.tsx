@@ -44,21 +44,16 @@ function GraphDiagram({ nodes, edges }: {
     type === "Host" ? "#22c55e" : "#a855f7";
 
   return (
-    <div style={{
-      overflowX: "auto",
-      border: "1px solid #475569",
-      borderRadius: 12,
-      padding: 12,
-      marginBottom: 16,
-    }}>
-      <strong>Incident topology</strong>
-      <p className="muted small">
-        {nodes.length} nodes - {edges.length} edges
-      </p>
+    <div className="topology-canvas">
+      <div className="topology-caption">
+        <strong>Incident topology</strong>
+        <span className="muted small">{nodes.length} nodes · {edges.length} edges</span>
+      </div>
+      <div className="topology-scroll">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         width="100%"
-        style={{ minWidth: 600 }}
+        className="topology-svg"
         role="img"
         aria-label="Incident topology graph"
       >
@@ -154,6 +149,7 @@ function GraphDiagram({ nodes, edges }: {
           );
         })}
       </svg>
+      </div>
     </div>
   );
 }
@@ -175,7 +171,7 @@ export function GraphView({ nodes, edges, truncated }: { nodes: GraphNode[]; edg
         <p className="notice notice-warning">This graph view was truncated (too many nodes or edges to show in full).</p>
       )}
       <GraphDiagram nodes={nodes} edges={edges} />
-      <ul className="cards">
+      <ul className="cards topology-entities">
         {[...byType.entries()].map(([type, group]) => (
           <li key={type} className="card">
             <strong>{humanize(type)}</strong>
@@ -204,7 +200,7 @@ export function GraphView({ nodes, edges, truncated }: { nodes: GraphNode[]; edg
       {edges.length > 0 && (
         <>
           <h3>Relationships</h3>
-          <ul className="timeline">
+          <ul className="timeline topology-relationships">
             {edges.map((edge) => (
               <li key={edge.id}>
                 <span className="muted small">

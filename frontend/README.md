@@ -85,3 +85,12 @@ The dev server forwards the WebSocket too (`ws: true` in `vite.config.ts`): rest
 Signed-in analysts/admins can open the floating **SOC Assistant** button. On an incident details route the backend automatically loads that incident's current context; elsewhere questions are general. Responses are displayed as plain text. The panel keeps at most eight exchanges in local component memory for display only; each question is independent, and closing the panel, signing out or changing incidents clears it. No new model or chat database is required. The local Qwen server must be running. Do not enter credentials or rely on the response as a security decision.
 
 Run `pnpm test`, `pnpm typecheck` and `pnpm build` after applying the feature. A live demonstration should include one general question, one incident explanation and an unavailable-model error; the existing human review and action approval workflow must remain unchanged.
+
+
+### SOC workspace redesign
+
+The authenticated workspace uses a responsive dark layout with a sidebar for the existing pages, account controls, and reorganized incident details. The incident list includes a manual refresh, a title/ID search over **loaded** items, and three counts from the loaded, server-filtered result set. They are not database-wide statistics. Use the existing Load more control to include further pages. No new API routes, packages, authentication changes, or new permissions are required. Global statistics, notifications, and PDF exports are separate follow-up work.
+
+The incident detail workspace separates Overview (investigation, proposed actions, live activity), Evidence, and Topology. Section changes retain live state and pending form state; case counts refer only to this incident. The graph remains the backend-provided topology, with a bounded scrollable canvas and an accessible entity/relationship list.
+
+Visual polish adds a collapsible desktop sidebar, structured investigation findings, human-review indicators without changing the backend status, typed activity markers, relevance bars and evidence sorting. Action references are visible by default for pending approval and can be expanded for prior actions.

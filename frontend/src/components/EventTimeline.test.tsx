@@ -25,4 +25,14 @@ describe("EventTimeline", () => {
     expect(container.querySelector("img")).toBeNull();
     expect(screen.getAllByText("10:00:00")).toHaveLength(2);
   });
+  it("styles typed success and failure events without classifying message text as status", () => {
+    const { container } = render(<EventTimeline connected events={[
+      step(1, "failed"),
+      liveEvent(2, "action.execution.succeeded", { detail: "Simulated result" }) as LiveEvent,
+      liveEvent(3, "action.execution.failed", { reason: "timeout" }) as LiveEvent,
+    ]} />);
+    expect(container.querySelectorAll(".event-analysis")).toHaveLength(1);
+    expect(container.querySelectorAll(".event-success")).toHaveLength(1);
+    expect(container.querySelectorAll(".event-danger")).toHaveLength(1);
+  });
 });
