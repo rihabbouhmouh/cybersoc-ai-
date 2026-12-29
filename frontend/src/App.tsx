@@ -8,6 +8,7 @@ import { IncidentDetailPage } from "./pages/IncidentDetailPage";
 import { IncidentListPage } from "./pages/IncidentListPage";
 import { LoginPage } from "./pages/LoginPage";
 import { ObservabilityPage } from "./pages/ObservabilityPage";
+import { AnalyticsPage } from "./pages/AnalyticsPage";
 
 function NotFound() {
   return (
@@ -23,7 +24,7 @@ function WorkspaceShell() {
   const [collapsed, setCollapsed] = useState(false);
   const { pathname } = useLocation();
   const incidentRoute = pathname.startsWith("/incidents/");
-  const pageName = incidentRoute ? "Incident details" : pathname === "/observability" ? "Observability" : pathname === "/experiments" ? "Experiments" : "Incidents";
+  const pageName = pathname === "/overview" ? "Security overview" : incidentRoute ? "Incident details" : pathname === "/observability" ? "Observability" : pathname === "/experiments" ? "Experiments" : "Incidents";
   if (!session) {
     return <div className="app signed-out"><main id="main-content"><AppRoutes /></main></div>;
   }
@@ -31,11 +32,12 @@ function WorkspaceShell() {
     <div className={`app workspace${collapsed ? " sidebar-collapsed" : ""}`}>
       <a className="skip-link" href="#main-content">Skip to content</a>
       <aside className="workspace-sidebar">
-        <Link to="/" className="workspace-brand">
+        <Link to="/overview" className="workspace-brand">
           <span className="brand-mark" aria-hidden="true">C</span>
           <span className="brand-text">CyberSOC <strong>AI</strong></span>
         </Link>
         <nav aria-label="Main navigation" className="workspace-nav">
+          <NavLink to="/overview" className={({ isActive }) => isActive ? "nav-item selected" : "nav-item"}><span className="nav-symbol" aria-hidden="true">▥</span><span className="nav-label">Overview</span></NavLink>
           <NavLink to="/" end className={({ isActive }) => isActive || incidentRoute ? "nav-item selected" : "nav-item"} aria-current={incidentRoute ? "location" : undefined}>
             <span className="nav-symbol" aria-hidden="true">▤</span><span className="nav-label">Incidents</span>
           </NavLink>
@@ -68,6 +70,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/" element={<RequireAuth><IncidentListPage /></RequireAuth>} />
+      <Route path="/overview" element={<RequireAuth><AnalyticsPage /></RequireAuth>} />
       <Route path="/incidents/:incidentId" element={<RequireAuth><IncidentDetailPage /></RequireAuth>} />
       <Route path="/observability" element={<RequireAuth><ObservabilityPage /></RequireAuth>} />
       <Route path="/experiments" element={<RequireAuth><ExperimentsPage /></RequireAuth>} />

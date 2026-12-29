@@ -18,7 +18,7 @@ from contracts.models import (
     Severity,
 )
 
-from .. import chat_service, gate
+from .. import analytics, chat_service, gate
 from ..auth import User, create_access_token, get_current_user, require_roles, verify_password
 from ..errors import ApiError
 from ..executor_service import ExecutionService
@@ -29,6 +29,8 @@ from .models import (
     ActionList,
     ActionView,
     AlertAccepted,
+    AnalyticsOverview,
+    AnalyticsPeriod,
     ChatRequest,
     ChatResponse,
     CurrentUser,
@@ -146,6 +148,17 @@ def list_incidents(
     offset = int(cursor) if cursor else 0
     items, next_cursor = store.list_incidents(status, severity, offset, limit)
     return IncidentPage(correlation_id=cid, items=items, next_cursor=next_cursor)
+
+
+@router.get("/statistics/overview", response_model=AnalyticsOverview, responses=ERRORS,
+            summary="Read-only incident cohort statistics (UTC calendar periods)")
+def statistics_overview(
+    period: AnalyticsPeriod = "30d",
+    store: SqlStore = Depends(get_store),
+    user: User = Depends(get_current_user),
+    cid: str = Depends(correlation_id),
+):
+    return analytics.read_overview(store, period, cid)
 
 
 @router.get("/incidents/{incident_id}", response_model=Incident, responses=ERRORS,

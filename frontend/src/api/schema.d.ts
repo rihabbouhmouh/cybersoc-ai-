@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/statistics/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read-only incident cohort statistics (UTC calendar periods) */
+        get: operations["statistics_overview_api_v1_statistics_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/incidents/{incident_id}": {
         parameters: {
             query?: never;
@@ -547,6 +564,67 @@ export interface components {
          * @enum {string}
          */
         AlertSource: "wazuh" | "simulator";
+        /**
+         * AnalyticsOverview
+         * @description Incident creation cohort, UTC calendar buckets; current workflow states.
+         */
+        AnalyticsOverview: {
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Correlation Id */
+            correlation_id: string;
+            /** Trace Id */
+            trace_id?: string | null;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "7d" | "30d" | "12mo";
+            /**
+             * From At
+             * Format: date-time
+             */
+            from_at: string;
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Total Incidents */
+            total_incidents: number;
+            /** Active Incidents */
+            active_incidents: number;
+            /** High Critical */
+            high_critical: number;
+            /** Resolved Or Closed */
+            resolved_or_closed: number;
+            /** Awaiting Approval */
+            awaiting_approval: number;
+            /** Review Pending */
+            review_pending: number;
+            /** Trend */
+            trend: components["schemas"]["CountItem"][];
+            /** By Severity */
+            by_severity: components["schemas"]["CountItem"][];
+            /** By Status */
+            by_status: components["schemas"]["CountItem"][];
+            /** By Classification */
+            by_classification: components["schemas"]["ClassificationCount"][];
+            /** Actions By Status */
+            actions_by_status: components["schemas"]["CountItem"][];
+            /** Decisions */
+            decisions: components["schemas"]["CountItem"][];
+            /** Sandbox Executions */
+            sandbox_executions: components["schemas"]["CountItem"][];
+            investigation_duration: components["schemas"]["DurationMetric"];
+            resolution_duration: components["schemas"]["DurationMetric"];
+            /** Recent Incidents */
+            recent_incidents: components["schemas"]["Incident"][];
+        };
         /** BlockIpParameters */
         BlockIpParameters: {
             /**
@@ -582,6 +660,22 @@ export interface components {
             model_id: string;
             /** Incident Id */
             incident_id?: string | null;
+        };
+        /** ClassificationCount */
+        ClassificationCount: {
+            /** Classification */
+            classification: string | null;
+            /** Count */
+            count: number;
+            /** Provisional Count */
+            provisional_count: number;
+        };
+        /** CountItem */
+        CountItem: {
+            /** Key */
+            key: string;
+            /** Count */
+            count: number;
         };
         /** CreateTicketParameters */
         CreateTicketParameters: {
@@ -620,6 +714,13 @@ export interface components {
         DisableAccountParameters: {
             /** Account Id */
             account_id: string;
+        };
+        /** DurationMetric */
+        DurationMetric: {
+            /** Samples */
+            samples: number;
+            /** Average Seconds */
+            average_seconds: number | null;
         };
         /** ErrorBody */
         ErrorBody: {
@@ -1688,6 +1789,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IncidentPage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    statistics_overview_api_v1_statistics_overview_get: {
+        parameters: {
+            query?: {
+                period?: "7d" | "30d" | "12mo";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsOverview"];
                 };
             };
             /** @description Unauthorized */

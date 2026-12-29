@@ -13,6 +13,16 @@ export interface IncidentFilters {
   severity?: Severity;
 }
 
+export type AnalyticsPeriod = Schemas["AnalyticsOverview"]["period"];
+
+export function useAnalyticsOverview(period: AnalyticsPeriod) {
+  return useQuery({
+    queryKey: ["analytics-overview", period],
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/statistics/overview", { params: { query: { period } }, signal })),
+    refetchInterval: 30_000,
+  });
+}
+
 export function useIncidents(filters: IncidentFilters) {
   return useInfiniteQuery({
     queryKey: ["incidents", filters],
