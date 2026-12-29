@@ -165,6 +165,16 @@ class UserRow(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
 
+class NotificationReadRow(Base):
+    """A personal acknowledgement, never an incident or workflow transition."""
+
+    __tablename__ = "incident_notification_reads"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.user_id", ondelete="CASCADE"), primary_key=True)
+    incident_id: Mapped[str] = mapped_column(
+        ForeignKey("incidents.incident_id", ondelete="CASCADE"), primary_key=True)
+    read_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
 class TicketRow(Base):
     """One-use WebSocket tickets. Only the SHA-256 of the ticket is stored, never the ticket itself."""
 

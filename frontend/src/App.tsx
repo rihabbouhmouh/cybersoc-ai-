@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { NotificationCenter } from "./components/NotificationCenter";
 import { ChatAssistant } from "./components/ChatAssistant";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import { RequireAuth } from "./auth/RequireAuth";
@@ -53,6 +54,7 @@ function WorkspaceShell() {
         <header className="workspace-header">
           <span className="workspace-breadcrumb">{pageName}</span>
           <div className="workspace-account">
+            <NotificationCenter key={session.userId} userId={session.userId} />
             <span className="account-avatar" aria-hidden="true">{session.userId.slice(0, 2).toUpperCase()}</span>
             <div className="account-label"><strong>{session.userId}</strong><span>{session.role}</span></div>
             <button type="button" className="sign-out" onClick={logout}>Sign out</button>

@@ -241,3 +241,15 @@ Classifications use only the current investigation, with provisional findings id
 Actions and decisions belong to those incidents. The duration averages use only
 valid recorded timestamps and expose sample counts. Resolution means workflow
 completion, not proof of real remediation. No new database migration is required.
+
+## Incident notification inbox
+
+Migration `0006` adds a personal read-receipt table; existing incidents, users,
+approvals and audit records are unchanged. Run `alembic -c backend/alembic.ini upgrade head`.
+Authenticated users can list the latest 30 incident creations at
+`GET /api/v1/notifications`, including read items. `unread_count` only counts that
+bounded inbox, not all historical incidents. `POST /api/v1/notifications/read`
+accepts 1–30 incident IDs, marks those existing incidents read for the current
+authenticated account only, and returns the updated inbox. This is idempotent;
+it does not change incident status or approve any action. New arrivals are
+unread by default, even if an earlier inbox snapshot was marked read.

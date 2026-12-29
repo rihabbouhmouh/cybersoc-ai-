@@ -1,9 +1,15 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
+import { json, mockApi } from "./test/mockApi";
 import { renderWithProviders } from "./test/render";
 
 describe("SOC workspace navigation", () => {
+  beforeEach(() => {
+    mockApi([{ method: "GET", path: /\/api\/v1\/notifications$/, reply: () => json({
+      schema_version: "1.0", correlation_id: "corr-test", items: [], unread_count: 0,
+    }) }]);
+  });
   it("shows the analyst navigation and marks the current page", () => {
     renderWithProviders(<App />, "/observability");
     const nav = screen.getByRole("navigation", { name: "Main navigation" });
@@ -11,6 +17,7 @@ describe("SOC workspace navigation", () => {
     expect(within(nav).getByRole("link", { name: "Observability" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Experiments" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "SOC Assistant" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Notifications/ })).toBeInTheDocument();
   });
 
   it("does not present Grafana navigation or assistant to a viewer", () => {

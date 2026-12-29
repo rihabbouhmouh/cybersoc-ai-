@@ -18,7 +18,7 @@ from contracts.models import (
     Severity,
 )
 
-from .. import analytics, chat_service, gate
+from .. import analytics, chat_service, gate, notifications
 from ..auth import User, create_access_token, get_current_user, require_roles, verify_password
 from ..errors import ApiError
 from ..executor_service import ExecutionService
@@ -48,6 +48,8 @@ from .models import (
     JobAccepted,
     LoginRequest,
     LoginResponse,
+    NotificationInbox,
+    NotificationReadRequest,
     WsTicket,
 )
 
@@ -148,6 +150,28 @@ def list_incidents(
     offset = int(cursor) if cursor else 0
     items, next_cursor = store.list_incidents(status, severity, offset, limit)
     return IncidentPage(correlation_id=cid, items=items, next_cursor=next_cursor)
+
+
+@router.get("/notifications", response_model=NotificationInbox, responses=ERRORS,
+            summary="Latest 30 incident notifications for the signed-in account")
+def notification_inbox(
+    store: SqlStore = Depends(get_store),
+    user: User = Depends(get_current_user),
+    cid: str = Depends(correlation_id),
+):
+    return notifications.read_inbox(store, user.id, cid)
+
+
+@router.post("/notifications/read", response_model=NotificationInbox, responses=ERRORS,
+             summary="Mark specified incident notifications read for the signed-in account")
+def mark_notifications_read(
+    body: NotificationReadRequest,
+    store: SqlStore = Depends(get_store),
+    user: User = Depends(get_current_user),
+    cid: str = Depends(correlation_id),
+):
+    notifications.mark_read(store, user.id, body.incident_ids)
+    return notifications.read_inbox(store, user.id, cid)
 
 
 @router.get("/statistics/overview", response_model=AnalyticsOverview, responses=ERRORS,
