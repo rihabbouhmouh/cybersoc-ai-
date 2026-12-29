@@ -222,3 +222,11 @@ the migrations disagree. After a contract change also run `python -m backend.exp
 
     docker exec soc-pg pg_dump -U soc soc > soc-backup.sql
     Get-Content soc-backup.sql | docker exec -i soc-pg psql -U soc -d soc_restored
+
+## Optional read-only SOC assistant (Student 4)
+
+`POST /api/v1/chat` accepts `{ "question": "What does the evidence mean?", "incident_id": "inc-001" }` (omit/null incident_id for general SOC questions). Requires an authenticated analyst or admin; the existing application-wide incident read permission model applies. The server loads current incident fields, its current investigation, up to three cited MITRE/CVE excerpts and up to three current action statuses. It does not forward raw alerts/logs, action parameters, auth tokens, or client-supplied context. Common credential assignments are redacted as a best-effort safeguard, not a guarantee that sensitive data is absent. Use synthetic/development data only.
+
+The independent chat module uses the existing fixed local Qwen endpoint (`http://127.0.0.1:8080/v1/chat/completions`, alias `qwen-soc-v1`). No new dependency, environment variable or database migration is needed. The model sees one bounded question at a time (600 characters, first 800 UTF-8 bytes after redaction; some excerpt/context fields are clipped); no new retrieval, chat persistence, tools, execution or approval. Requests are serialized per backend process for chat (investigations are independent), use a connection/read timeout, and fail cleanly if the local model is unavailable. Start the existing model-server before use. Model answers are unverified and may hallucinate; never rely on them for approval or real remediation. Keep the local model on loopback, and validate the security policy before production deployment.
+
+Run targeted checks: `python -m pytest -q tests/test_chat_assistant.py tests/test_api_v1.py tests/test_auth.py`. Model transport is mocked; a separate live demonstration is needed with Qwen.

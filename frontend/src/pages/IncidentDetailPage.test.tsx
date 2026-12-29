@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { FakeWebSocket } from "../test/fakeWebSocket";
@@ -185,7 +185,9 @@ describe("IncidentDetailPage", () => {
       }),
     ]);
     renderWithProviders(ui, "/incidents/inc-1");
-    expect(await screen.findByText("demo-alert-ssh")).toBeInTheDocument();
+    // The canonical graph displays the label in both the SVG and the accessible text list.
+    const topology = await screen.findByRole("img", { name: "Incident topology graph" });
+    expect(within(topology).getByText("demo-alert-ssh")).toBeInTheDocument();
     expect(screen.queryByText(/Graph view isn't available/)).toBeNull();
   });
 });

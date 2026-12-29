@@ -79,3 +79,9 @@ The dev server forwards the WebSocket too (`ws: true` in `vite.config.ts`): rest
 ## Known limits (next steps)
 
 - Not built yet: graph view (route not defined), experiment summary, audit page.
+
+## SOC Assistant
+
+Signed-in analysts/admins can open the floating **SOC Assistant** button. On an incident details route the backend automatically loads that incident's current context; elsewhere questions are general. Responses are displayed as plain text. The panel keeps at most eight exchanges in local component memory for display only; each question is independent, and closing the panel, signing out or changing incidents clears it. No new model or chat database is required. The local Qwen server must be running. Do not enter credentials or rely on the response as a security decision.
+
+Run `pnpm test`, `pnpm typecheck` and `pnpm build` after applying the feature. A live demonstration should include one general question, one incident explanation and an unavailable-model error; the existing human review and action approval workflow must remain unchanged.
