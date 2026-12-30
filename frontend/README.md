@@ -104,3 +104,15 @@ review/approval workflow, measured durations and recent incidents. It refetches
 every 30 seconds while visible and offers manual refresh. Provisional findings
 are identified, missing durations are omitted, and no mock telemetry or invented
 threat/confidence score is shown. The existing Incidents route remains unchanged.
+
+## Incident notifications
+
+A bell in the signed-in header polls the latest 30 incident creations every
+10 seconds while the page is visible. The badge shows unread items in that
+inbox (not a count of the whole database). Open a notification to visit its
+incident and mark it read, use the check button for a single item, or mark all
+currently displayed unread items read. Read receipts are saved on the backend
+per signed-in account and survive reloads and logout/login. Existing incidents
+start unread when the feature is first installed. No external notification,
+sound or browser permission is needed. An API failure is shown rather than
+treated as an empty inbox.

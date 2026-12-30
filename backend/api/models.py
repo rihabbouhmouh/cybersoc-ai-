@@ -17,6 +17,7 @@ from contracts.models import (
     InvestigationResult,
     InvestigationStatus,
     ShortText,
+    Severity,
     WsEvent,
 )
 # GraphNode/GraphEdge: Student 3 owns these models (knowledge_graph/view_contracts.py), imported
@@ -24,6 +25,24 @@ from contracts.models import (
 # importing them here does not pull the graph backend's heavy dependencies into the whole API --
 # only the route handler's lazy import of knowledge_graph.incident_view does that (see v1.py).
 from knowledge_graph.view_contracts import GraphEdge, GraphNode
+
+
+class IncidentNotification(Contract):
+    incident_id: Id
+    title: ShortText
+    severity: Severity
+    created_at: AwareDatetime
+    read: bool
+
+
+class NotificationInbox(Envelope):
+    """The latest 30 incidents, including read items; count is scoped to these items."""
+    items: list[IncidentNotification]
+    unread_count: int = Field(ge=0, le=30)
+
+
+class NotificationReadRequest(Contract):
+    incident_ids: list[Id] = Field(min_length=1, max_length=30)
 
 
 class ChatRequest(Contract):
