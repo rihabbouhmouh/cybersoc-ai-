@@ -1,0 +1,27 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "action_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Action Id",
+      "type": "string"
+    },
+    "reason": {
+      "enum": [
+        "adapter_error",
+        "timeout",
+        "interrupted"
+      ],
+      "title": "Reason",
+      "type": "string"
+    }
+  },
+  "required": [
+    "action_id",
+    "reason"
+  ],
+  "title": "ActionExecutionFailedPayload",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

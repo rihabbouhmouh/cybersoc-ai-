@@ -1,0 +1,41 @@
+{
+  "additionalProperties": false,
+  "description": "investigation.agent_step.completed: one agent finished one step.",
+  "properties": {
+    "investigation_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Investigation Id",
+      "type": "string"
+    },
+    "agent": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Agent",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "message": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Message",
+      "type": "string"
+    }
+  },
+  "required": [
+    "investigation_id",
+    "agent",
+    "status",
+    "message"
+  ],
+  "title": "AgentStepPayload",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

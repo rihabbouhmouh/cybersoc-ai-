@@ -1,5 +1,10 @@
 # Candidate evaluation data and independent review
 
+Follow-up: [frozen-dataset runner](Aya_reviewed_evaluation_runner.md) now supports
+source-bound comparison after a separate supplied review attestation. The original
+worksheet below still grants no approval and is not consumed as authorization.
+No independent data or final held-out result is fabricated by that tooling.
+
 The existing retrieval, robustness and abstention datasets were written during
 development. Their metrics are development results, not independent held-out
 performance. `evaluation.dataset_review` prepares a candidate for human review;

@@ -1,0 +1,135 @@
+{
+  "report_version": "1.0",
+  "checked_at": "2026-12-03T19:42:30.697200+00:00",
+  "base_commit": "e6936f9d539fed1e02f1562e75848a8b105256dc",
+  "platform": "Windows",
+  "python": "3.11.17",
+  "scope": "local Student 3 integration validation, synthetic incident data only",
+  "code_sha256": {
+    "knowledge_graph/canonical_incidents.py": "52da733df14e82a5a916e009959f3c39d026c6caa6cb22f366f837fcff61b5b4",
+    "evaluation/integration_checks.py": "c528e95327ac77d6622eb3e7851a7dd43ce62f2ec3e5f4064547197d66d258aa",
+    "evaluation/live_retrieval_checks.py": "fae051c16f0c5c1a469479c44792813a3fba75bddac87d4470c24fd22c732cbd",
+    "tests/test_canonical_incidents.py": "fd22f99396e5c8891e19fcacc5e42d2c1ee249afa353fde27a86a9a200ea5158",
+    "tests/test_provenance_integration.py": "4a1c909befd407ed934aeb22a61b31e9abdc036f53dfd5d74e05d903fbc5c414",
+    "tests/test_integration_checks.py": "cfa35640404ebb18850daa20000db1aaef479de6b671771c2eaaedc18bc2b8a9",
+    "tests/test_live_retrieval_checks.py": "49480e3aad2d24aa1d013682933681043e8f8128a5b9c0798cc824a673585d80",
+    "pytest-student3.ini": "2fe4fe9cb34b5693c3129ce1776c1f6f949e85d9f5a7c030c1ca9277dd0cd119",
+    ".github/workflows/student3-checks.yml": "26b4aa83cd15ca688ae9695aeab27498d0b997555021fc87b419f2ad4533e896"
+  },
+  "student3_with_live_services": {
+    "tests": 395,
+    "passed": 395,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0
+  },
+  "student3_only_base_dependencies_offline": {
+    "tests": 395,
+    "passed": 376,
+    "skipped": 19,
+    "failures": 0,
+    "errors": 0
+  },
+  "student2_regression": {
+    "passed": 61,
+    "failed": 0
+  },
+  "selected_backend_and_shared_contracts": {
+    "passed": 169,
+    "skipped_postgres_variants": 42,
+    "deselected_openapi_variants": 2,
+    "failed": 0
+  },
+  "canonical_graph_tests": {
+    "total": 18,
+    "includes": [
+      "backend-generated identifiers",
+      "explicit authorization",
+      "idempotent and concurrent writes",
+      "shared entity incident isolation",
+      "immutable event and rollback rejection",
+      "bounded projection",
+      "private namespace configuration"
+    ]
+  },
+  "live_runner_transport": {
+    "checked_by": "tests/test_live_retrieval_checks.py::test_real_four_mode_runner_and_sqlite_evidence_roundtrip",
+    "modes": [
+      "no_rag",
+      "vector_rag",
+      "graph_rag",
+      "hybrid_rag"
+    ],
+    "repeats_per_mode": 2,
+    "evidence_and_provenance_sqlite_roundtrip": true,
+    "supplied_request_trace_preserved": true,
+    "classification_confidence_kind": "synthetic_transport_fixture",
+    "real_slm_called": false
+  },
+  "offline_integration_diagnostic": {
+    "counts": {
+      "passed": 5,
+      "failed": 1,
+      "blocked": 0
+    },
+    "known_failure": "EvidenceProvenance OpenAPI drift",
+    "api_paths_match": true
+  },
+  "official_source_verification": [
+    {
+      "component": "ATT&CK vector index",
+      "collection": "soc_attack20_1_bge_chunks_v1",
+      "points": 23,
+      "verified": true,
+      "approval_granted": false
+    },
+    {
+      "component": "ATT&CK technique stage",
+      "namespace": "student3_attack20_1_stage_v1",
+      "techniques": 9,
+      "chunks": 23,
+      "nodes": 33,
+      "relationships": 23,
+      "verified": true,
+      "approval_granted": false
+    },
+    {
+      "component": "ATT&CK malware stage",
+      "namespace": "student3_attack20_1_malware_stage_v1",
+      "malware": 20,
+      "uses_relationships": 20,
+      "nodes": 53,
+      "relationships": 43,
+      "verified": true,
+      "approval_granted": false
+    },
+    {
+      "component": "CWE stage",
+      "namespace": "student3_cwe4_21_stage_v1",
+      "nodes": 7,
+      "relationships": 4,
+      "verified": true,
+      "approval_granted": false
+    },
+    {
+      "component": "CVE/CWE stage",
+      "namespace": "student3_cve_cwe_stage_v2",
+      "nodes": 9,
+      "relationships": 7,
+      "weakness_assertions_in_source": 4,
+      "weakness_links_in_subset": 3,
+      "verified": true,
+      "approval_granted": false
+    }
+  ],
+  "limitations": [
+    "Local Windows execution; the new revision has not been run in hosted Ubuntu CI.",
+    "Windows taskkill regression requires process control allowed; restricted execution denied it, and the authorized complete rerun passed.",
+    "Backend HTTP/create_job trace-origin policy remains pending; a supplied runner request trace was checked.",
+    "No HTTP/UI/WebSocket, PostgreSQL, SLM generation, independent source review or final independent answer evaluation certified.",
+    "Canonical graph is an internal adapter; backend ingestion hook and public route are not added.",
+    "No public OpenAPI/frontend artifact regenerated; Student 4 PR not published at inspection time."
+  ],
+  "source_approval_granted": false,
+  "security_actions_executed": false
+}

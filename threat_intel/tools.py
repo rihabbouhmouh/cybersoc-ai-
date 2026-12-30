@@ -1,4 +1,4 @@
-"""JSON tool with an application-owned total process deadline."""
+"""JSON tool with an application-owned work deadline and bounded cleanup."""
 import subprocess
 import sys
 from pathlib import Path
@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from pydantic import TypeAdapter, ValidationError
 from rag.telemetry import observe
+from rag.worker_process import run_worker
 
 from threat_intel.contracts import (EnrichmentRequest, EnrichmentResult, EnrichmentError,
     IntelErrorBody, IntelErrorDetails, EnrichmentToolResult)
@@ -32,10 +33,10 @@ def threat_intelligence_tool(request_json: str, *, deadline_seconds=30) -> str:
     except (ValueError, ValidationError):
         return error_result(None, "INVALID_ENRICHMENT_REQUEST", "Enrichment request failed validation").model_dump_json(exclude_none=True)
     try:
-        worker = subprocess.run([sys.executable, "-m", "threat_intel.worker"],
-            input=request.model_dump_json(), text=True, encoding="utf-8", capture_output=True,
-            shell=False, cwd=Path(__file__).resolve().parents[1], timeout=deadline_seconds, check=False)
-        if worker.returncode != 0 or len(worker.stdout) > 100_000:
+        worker = run_worker([sys.executable, "-m", "threat_intel.worker"],
+            input=request.model_dump_json(), cwd=Path(__file__).resolve().parents[1],
+            timeout=deadline_seconds, max_output=100_000)
+        if worker.returncode != 0 or not isinstance(worker.stdout, str) or len(worker.stdout) > 100_000:
             raise ValueError("Invalid worker output")
         result = RESULT_ADAPTER.validate_json(worker.stdout)
         if isinstance(result, EnrichmentResult):

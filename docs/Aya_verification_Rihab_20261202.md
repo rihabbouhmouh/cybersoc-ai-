@@ -1,3 +1,5 @@
+> Historical verification dated 2026-12-02, preserved from main. Current state: [2026-12-03 final integration](Aya_final_integration.md).
+
 # Verification Student 3 pour Rihab - 2026-12-02
 
 ## Portee exacte

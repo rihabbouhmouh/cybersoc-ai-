@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { ApiError, newId, type Schemas } from "../api/client";
 import { useAction, useDecideAction } from "../api/hooks";
-import { DEV_USER_ID } from "../config";
+import { useAuth } from "../auth/AuthContext";
 import { formatDateTime, formatRemaining, humanize, paramLabel } from "../lib/format";
 import { useNow } from "../lib/useNow";
 import { Badge } from "./Badge";
@@ -34,6 +34,8 @@ export function decisionErrorMessage(error: unknown): string {
       return "The approval window has closed. This proposal expired and cannot be approved.";
     case "ACTION_ALREADY_DECIDED":
       return "This action was already decided.";
+    case "REVIEW_REQUIRED":
+      return "This action's investigation is provisional and needs analyst review before it can be approved. You can still reject it.";
     case "FORBIDDEN":
       return "You are not allowed to decide on this action.";
     case "RATE_LIMITED":
@@ -48,6 +50,7 @@ export function decisionErrorMessage(error: unknown): string {
 export function ActionCard({ actionId, incidentId }: { actionId: string; incidentId: string }) {
   const action = useAction(actionId);
   const decide = useDecideAction(actionId, incidentId);
+  const { session } = useAuth();
   const now = useNow();
   const [comment, setComment] = useState("");
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -68,14 +71,16 @@ export function ActionCard({ actionId, incidentId }: { actionId: string; inciden
   const changed = snapshot !== null && snapshot.hash !== proposal.proposal_hash;
 
   function confirm() {
-    if (!snapshot || changed) return;
+    if (!snapshot || changed || !session) return;
     const body: Schemas["ActionDecision"] = {
       schema_version: "1.0",
       correlation_id: newId("corr"),
       decision_id: decisionId.current,
       action_id: actionId,
       decision: snapshot.choice,
-      approved_by: DEV_USER_ID,
+      // Must be the signed-in user: the Security Gate requires approved_by == the authenticated
+      // caller (backend/gate.py), so this can never be a label chosen in the UI.
+      approved_by: session.userId,
       decided_at: new Date().toISOString(), // informational: the server stores its own time
       proposal_hash: snapshot.hash,
       ...(comment.trim() ? { comment: comment.trim() } : {}),
@@ -106,9 +111,14 @@ export function ActionCard({ actionId, incidentId }: { actionId: string; inciden
       </dl>
 
       <p className="excerpt">{proposal.reason}</p>
-      <p className="muted small">
-        Risk <Badge value={proposal.risk_level} /> · evidence {proposal.evidence_ids.join(", ")} · {proposal.action_id}
-      </p>
+      <p className="muted small action-risk">Risk <Badge value={proposal.risk_level} /></p>
+      <details className="action-references" open={pending ? true : undefined}>
+        <summary>Action references · {proposal.evidence_ids.length} evidence item{proposal.evidence_ids.length === 1 ? "" : "s"}</summary>
+        <dl>
+          <dt>Action ID</dt><dd>{proposal.action_id}</dd>
+          <dt>Evidence IDs</dt><dd>{proposal.evidence_ids.length > 0 ? proposal.evidence_ids.join(", ") : "None"}</dd>
+        </dl>
+      </details>
       <p className="small">
         {pending
           ? expired
@@ -118,18 +128,19 @@ export function ActionCard({ actionId, incidentId }: { actionId: string; inciden
       </p>
 
       {decision && (
-        <p className="notice notice-ok">
+        <p className={`notice ${decision.decision === "approved" ? "notice-ok" : "notice-warning"}`}>
           {humanize(decision.decision)} by {decision.approved_by} at {formatDateTime(decision.decided_at)}
           {decision.comment ? ` · “${decision.comment}”` : ""}
         </p>
       )}
       {execution && (
-        <p className="muted small">
+        <p className={`notice small ${execution.status === "failed" ? "notice-error" : execution.status === "succeeded" ? "notice-ok" : ""}`}>
           Execution: {humanize(execution.status)} in {execution.environment}
+          {execution.detail ? ` — ${execution.detail}` : ""}
         </p>
       )}
       {decision?.decision === "approved" && !execution && (
-        <p className="muted small">Approved. Execution in the sandbox is not connected yet.</p>
+        <p className="muted small">Approved. Waiting for the sandbox to start execution…</p>
       )}
 
       {canDecide && !snapshot && (

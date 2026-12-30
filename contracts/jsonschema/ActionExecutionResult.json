@@ -89,6 +89,20 @@
       "minLength": 1,
       "title": "Audit Event Id",
       "type": "string"
+    },
+    "detail": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Detail"
     }
   },
   "required": [

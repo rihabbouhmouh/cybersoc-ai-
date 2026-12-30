@@ -6,7 +6,7 @@ import { ActionCard } from "./ActionCard";
 
 const HASH = "sha256:" + "a".repeat(64);
 
-function view(overrides: Record<string, unknown> = {}, decision: unknown = null) {
+function view(overrides: Record<string, unknown> = {}, decision: unknown = null, execution: unknown = null) {
   return {
     schema_version: "1.0", correlation_id: "corr-1",
     proposal: {
@@ -16,7 +16,7 @@ function view(overrides: Record<string, unknown> = {}, decision: unknown = null)
       status: "pending_approval", expires_at: new Date(Date.now() + 3_600_000).toISOString(), proposal_hash: HASH,
       ...overrides,
     },
-    decision, execution: null,
+    decision, execution,
   };
 }
 
@@ -121,6 +121,20 @@ describe("ActionCard (approval)", () => {
     await screen.findByText("203.0.113.10");
     expect(screen.queryByRole("button", { name: "Approve…" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Reject…" })).toBeNull();
+  });
+
+  it("shows the sandbox execution result once it is approved and executed", async () => {
+    mockApi([getAction(() => view({ status: "succeeded" }, {
+      schema_version: "1.0", correlation_id: "c", decision_id: "d", action_id: "act-1", decision: "approved",
+      approved_by: "analyst-01", decided_at: "2026-11-12T10:00:00Z", proposal_hash: HASH, comment: null,
+    }, {
+      schema_version: "1.0", correlation_id: "c", execution_id: "exec-1", action_id: "act-1", status: "succeeded",
+      environment: "sandbox", started_at: "2026-11-12T10:00:01Z", finished_at: "2026-11-12T10:00:02Z",
+      executor: "sandbox", audit_event_id: "audit-1", detail: "[sandbox] Blocked 203.0.113.10 for 30 minute(s)",
+    }))]);
+    renderWithProviders(ui);
+    expect(await screen.findByText(/Execution: Succeeded in sandbox/)).toBeInTheDocument();
+    expect(screen.getByText(/\[sandbox\] Blocked 203\.0\.113\.10/)).toBeInTheDocument();
   });
 
   it("blocks the confirmation if the proposal changes while the analyst is deciding", async () => {

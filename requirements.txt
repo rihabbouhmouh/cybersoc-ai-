@@ -2,6 +2,8 @@ fastapi
 uvicorn
 pydantic
 python-dotenv
+PyJWT
+bcrypt
 
 langchain
 langgraph

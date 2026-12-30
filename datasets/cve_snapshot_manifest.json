@@ -1,0 +1,7 @@
+{
+  "manifest_version": "1.0",
+  "snapshot_sha256": "8a0bf880d711cfaef9c8907256d9a4575e48ed18f651d1b0b002c7ed474c0322",
+  "hash_method": "canonical_json_sha256",
+  "review_status": "pending",
+  "approval_granted": false
+}

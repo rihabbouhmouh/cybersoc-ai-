@@ -1,0 +1,55 @@
+{
+  "lock_version": "1.0",
+  "content_version": "4.21",
+  "captured_on": "2026-11-14",
+  "weakness_ids": [
+    "20",
+    "74",
+    "78",
+    "79",
+    "89",
+    "502"
+  ],
+  "files": {
+    "version.json": {
+      "url": "https://cwe-api.mitre.org/api/v1/cwe/version",
+      "bytes": 112,
+      "sha256": "2137ed49da817a28f17f16e7b81c185414fac1572b402f3955030792c310d6eb"
+    },
+    "terms.html": {
+      "url": "https://cwe.mitre.org/about/termsofuse.html",
+      "bytes": 17670,
+      "sha256": "c572b605b5753cd67b84d12fc64e9ccbfcde0188cf1332118be04c9996a92c45"
+    },
+    "weakness-20.json": {
+      "url": "https://cwe-api.mitre.org/api/v1/cwe/weakness/20",
+      "bytes": 53745,
+      "sha256": "0fc7bb533a6eee174e982c7170a2f1a88ccaf8c315d16f8e147127ee3d9f35b4"
+    },
+    "weakness-74.json": {
+      "url": "https://cwe-api.mitre.org/api/v1/cwe/weakness/74",
+      "bytes": 29153,
+      "sha256": "eb5360a5e2b89fc869a915d1ead8d19efbfcd39ff7cd82dc9f3a6bf79d5d65f0"
+    },
+    "weakness-78.json": {
+      "url": "https://cwe-api.mitre.org/api/v1/cwe/weakness/78",
+      "bytes": 58211,
+      "sha256": "8df70de62b934a9feda38700348bf9499a7a7cec566389aa0d230b458bae3155"
+    },
+    "weakness-79.json": {
+      "url": "https://cwe-api.mitre.org/api/v1/cwe/weakness/79",
+      "bytes": 58177,
+      "sha256": "ba78409e80b8af75a420c18f8cbde95c4708cb634ea6701020ce37b8dd58806b"
+    },
+    "weakness-89.json": {
+      "url": "https://cwe-api.mitre.org/api/v1/cwe/weakness/89",
+      "bytes": 51907,
+      "sha256": "7e26e2fb4e2d04190582bc0a495586604ba2998739143cd91514d1f77894d0c1"
+    },
+    "weakness-502.json": {
+      "url": "https://cwe-api.mitre.org/api/v1/cwe/weakness/502",
+      "bytes": 25401,
+      "sha256": "cb24b8a87b2b48a8bf965279a17f06b29c0f375a42bbbafd455c3e143bca1c84"
+    }
+  }
+}

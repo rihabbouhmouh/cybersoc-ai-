@@ -1,4 +1,5 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { apiError, json, mockApi } from "../test/mockApi";
 import { renderWithProviders } from "../test/render";
@@ -65,5 +66,33 @@ describe("IncidentListPage", () => {
     vi.stubGlobal("fetch", fetchFail);
     renderWithProviders(ui);
     expect(await screen.findByText(/Cannot reach the API/)).toBeInTheDocument();
+  });
+
+  it("searches loaded titles and IDs without claiming a global search", async () => {
+    const user = userEvent.setup();
+    mockApi([{ method: "GET", path: /\/api\/v1\/incidents$/, reply: () => page([incident("inc-1", "SSH failures"), incident("inc-2", "Malware warning")]) }]);
+    renderWithProviders(ui);
+    await screen.findByText("SSH failures");
+    const search = screen.getByRole("searchbox", { name: "Search loaded incidents" });
+    await user.type(search, "INC-2");
+    expect(screen.getByText("Malware warning")).toBeInTheDocument();
+    expect(screen.queryByText("SSH failures")).not.toBeInTheDocument();
+    expect(screen.getByText("Showing 1 of 2 loaded incidents")).toBeInTheDocument();
+    await user.clear(search);
+    expect(screen.getByText("SSH failures")).toBeInTheDocument();
+  });
+
+  it("counts only loaded incidents and makes the scope explicit", async () => {
+    mockApi([{ method: "GET", path: /\/api\/v1\/incidents$/, reply: () => page([
+      incident("inc-1", "SSH failures"),
+      { ...incident("inc-2", "Port scan"), severity: "medium", status: "awaiting_approval" },
+      { ...incident("inc-3", "Malware warning"), severity: "critical" },
+    ]) }]);
+    renderWithProviders(ui);
+    const summary = await screen.findByRole("region", { name: "Loaded incident summary" });
+    expect(within(summary).getByText("Not global statistics", { exact: false })).toBeInTheDocument();
+    expect(within(summary).getByText("Loaded incidents").parentElement).toHaveTextContent("3");
+    expect(within(summary).getByText("High / critical").parentElement).toHaveTextContent("2");
+    expect(within(summary).getByText("Awaiting approval").parentElement).toHaveTextContent("1");
   });
 });

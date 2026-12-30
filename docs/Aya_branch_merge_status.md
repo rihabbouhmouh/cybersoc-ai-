@@ -1,4 +1,14 @@
-# Aya branch merge status ? 2026-11-28
+# Aya branch merge status — historique du 28 novembre 2026
+
+> **État actuel au 3 décembre :** ce document conserve l'historique d'une ancienne
+> version de `main`. Il ne décrit pas la branche commune actuelle
+> `integration/rihab-student2-cybersoc-ai` (`e6936f9`), qui contient déjà les agents
+> et les correctifs backend Evidence/failed/cancelled. Voir
+> [la vérification finale et les responsabilités restantes](Aya_final_integration.md).
+> La dérive des artefacts `EvidenceProvenance` reste à synchroniser par Student 4 ;
+> les anciens défauts de stockage/provenance ne sont plus des blocages actuels.
+> La branche Aya déjà fusionnée `feature/aya-student1-integration-review` a été
+> supprimée avec l'autorisation d'Aya ; les autres noms ont été conservés.
 
 > Update 2026-12-02: this is the historical 2026-11-28 audit. Student 4 has since
 > published fixes for per-incident evidence identity and failed/cancelled results;

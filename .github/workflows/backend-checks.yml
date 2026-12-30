@@ -62,5 +62,5 @@ jobs:
           python -m alembic -c backend/alembic.ini current
         env:
           DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
-      - name: Contract, API and database tests (SQLite and PostgreSQL)
-        run: python -m pytest -q -p no:cacheprovider tests/test_api_contracts.py tests/test_api_v1.py tests/test_db.py
+      - name: Contract, API, database and live-event tests (SQLite and PostgreSQL)
+        run: python -m pytest -q -p no:cacheprovider tests/test_api_contracts.py tests/test_events_contract.py tests/test_api_v1.py tests/test_db.py tests/test_live.py

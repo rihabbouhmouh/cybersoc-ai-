@@ -1,0 +1,27 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "investigation_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Investigation Id",
+      "type": "string"
+    },
+    "reason": {
+      "enum": [
+        "runner_error",
+        "timeout",
+        "interrupted"
+      ],
+      "title": "Reason",
+      "type": "string"
+    }
+  },
+  "required": [
+    "investigation_id",
+    "reason"
+  ],
+  "title": "InvestigationFailedPayload",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

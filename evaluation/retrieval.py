@@ -58,6 +58,8 @@ def percentile(values, fraction):
 
 
 def evaluate(mode="vector", k=3):
+    from rag.corpus_config import require_development_corpus
+    require_development_corpus()
     path = ROOT / "datasets/retrieval_development.json"
     dataset = Dataset.model_validate_json(path.read_text(encoding="utf-8"))
     corpus = load_seed()
