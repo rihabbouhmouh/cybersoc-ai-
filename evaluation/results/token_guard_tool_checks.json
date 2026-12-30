@@ -1,0 +1,53 @@
+{
+  "report_version": "1.0",
+  "scope": "embedding_token_guard_tool_checks",
+  "checks": [
+    {
+      "profile": "development",
+      "mode": "vector",
+      "case": "over_limit",
+      "code": "RETRIEVAL_VALIDATION_FAILED",
+      "checks_passed": true
+    },
+    {
+      "profile": "development",
+      "mode": "hybrid",
+      "case": "over_limit",
+      "code": "RETRIEVAL_VALIDATION_FAILED",
+      "checks_passed": true
+    },
+    {
+      "profile": "development",
+      "mode": "vector",
+      "case": "within_limit",
+      "source_ref": "T1110",
+      "checks_passed": true
+    },
+    {
+      "profile": "official_attack20_1_preview",
+      "mode": "vector",
+      "case": "over_limit",
+      "code": "RETRIEVAL_VALIDATION_FAILED",
+      "checks_passed": true
+    },
+    {
+      "profile": "official_attack20_1_preview",
+      "mode": "hybrid",
+      "case": "over_limit",
+      "code": "RETRIEVAL_VALIDATION_FAILED",
+      "checks_passed": true
+    },
+    {
+      "profile": "official_attack20_1_preview",
+      "mode": "vector",
+      "case": "within_limit",
+      "source_ref": "T1110",
+      "checks_passed": true
+    }
+  ],
+  "all_checks_passed": true,
+  "limitations": [
+    "Uses local prepared stores and pinned tokenizer/model; not a quality or performance benchmark.",
+    "Embedding input limits do not enforce the downstream SLM prompt/context budget."
+  ]
+}

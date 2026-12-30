@@ -208,6 +208,163 @@ def test_evidence_route_returns_student3_provenance(client, store):
 
 
 # --------------------------------------------------------------------------- #
+# Incident graph view (best-effort, Student 3's knowledge_graph backend)
+# --------------------------------------------------------------------------- #
+def test_graph_route_unknown_incident_is_404(client):
+    r = client.get("/api/v1/incidents/inc-missing/graph")
+    assert r.status_code == 404 and error_code(r) == "NOT_FOUND"
+
+
+def test_graph_route_degrades_when_the_graph_backend_is_not_installed(client, monkeypatch):
+    import sys
+
+    # Simulate a deployment without the heavy graph/vector dependencies installed (the common case
+    # for `pip install -r backend/requirements.txt` alone): the route must degrade, not 500.
+    monkeypatch.setitem(sys.modules, "knowledge_graph.incident_view", None)
+    r = client.get("/api/v1/incidents/inc-001/graph")
+    assert r.status_code == 200
+    body = r.json()
+    assert body == {
+        "schema_version": body["schema_version"], "correlation_id": body["correlation_id"],
+        "trace_id": None, "incident_id": "inc-001", "available": False, "nodes": [], "edges": [], "truncated": False,
+    }
+
+
+@pytest.mark.parametrize("exception", [
+    ValueError("Adapter currently supports the reviewed synthetic incident namespaces only"),
+    RuntimeError("Incident graph is not initialized or is stale"),
+])
+def test_graph_route_degrades_on_a_configuration_or_readiness_error(client, monkeypatch, exception):
+    import knowledge_graph.incident_view as incident_view
+
+    def raises(*args, **kwargs):
+        raise exception
+
+    monkeypatch.setattr(incident_view, "get_incident_graph", raises)
+    r = client.get("/api/v1/incidents/inc-001/graph")
+    assert r.status_code == 200
+    assert r.json()["available"] is False and r.json()["nodes"] == []
+
+
+def test_graph_route_degrades_when_neo4j_itself_is_unreachable(client, monkeypatch):
+    import knowledge_graph.incident_view as incident_view
+    from neo4j.exceptions import ServiceUnavailable
+
+    def raises(*args, **kwargs):
+        raise ServiceUnavailable("could not connect")
+
+    monkeypatch.setattr(incident_view, "get_incident_graph", raises)
+    r = client.get("/api/v1/incidents/inc-001/graph")
+    assert r.status_code == 200 and r.json()["available"] is False
+
+
+def test_graph_route_returns_nodes_and_edges_when_the_graph_backend_answers(client, monkeypatch):
+    import knowledge_graph.incident_view as incident_view
+    from knowledge_graph.view_contracts import GraphEdge, GraphNode, IncidentGraphBody, IncidentGraphResult
+
+    alert = GraphNode(id="alert:demo-alert-ssh", type="Alert", label="demo-alert-ssh")
+    ip = GraphNode(id="ip:203.0.113.10", type="IP", label="203.0.113.10")
+    edge = GraphEdge(id="e1", source="ip:203.0.113.10", target="alert:demo-alert-ssh", type="SOURCE_OF")
+
+    def fake(incident_id, correlation_id, **kwargs):
+        return IncidentGraphResult(
+            incident_id=incident_id, correlation_id=correlation_id,
+            result=IncidentGraphBody(nodes=[ip, alert], edges=[edge], truncated=False),
+        )
+
+    monkeypatch.setattr(incident_view, "get_incident_graph", fake)
+    body = client.get("/api/v1/incidents/inc-001/graph").json()
+    assert body["available"] is True and body["truncated"] is False
+    assert {n["id"] for n in body["nodes"]} == {"alert:demo-alert-ssh", "ip:203.0.113.10"}
+    assert body["edges"] == [{"id": "e1", "source": "ip:203.0.113.10", "target": "alert:demo-alert-ssh", "type": "SOURCE_OF", "data": {}}]
+
+
+# (auth itself is covered generically by test_auth.py::test_protected_route_401s_without_a_token --
+# this route uses the same Depends(get_current_user) as every other protected route.)
+
+
+# --------------------------------------------------------------------------- #
+# Experiment summary (evaluation/results/)
+# --------------------------------------------------------------------------- #
+@pytest.fixture
+def evaluation_results_dir(tmp_path, monkeypatch):
+    import backend.api.v1 as v1
+
+    # A subdirectory of tmp_path, not tmp_path itself: the sqlite "client"/"store" fixtures also
+    # write into tmp_path (e.g. test.db), and that file would otherwise show up as a stray "other"
+    # result here.
+    results_dir = tmp_path / "eval_results"
+    results_dir.mkdir()
+    monkeypatch.setattr(v1, "EVALUATION_RESULTS_DIR", results_dir)
+    return results_dir
+
+
+def test_list_evaluation_results_is_empty_when_the_directory_is_missing(client, monkeypatch):
+    import backend.api.v1 as v1
+
+    monkeypatch.setattr(v1, "EVALUATION_RESULTS_DIR", v1.EVALUATION_RESULTS_DIR / "does-not-exist")
+    r = client.get("/api/v1/evaluation/results")
+    assert r.status_code == 200 and r.json()["results"] == []
+
+
+def test_list_evaluation_results_sorts_most_recent_first_and_tags_kind(client, evaluation_results_dir):
+    import os
+    import time
+
+    old = evaluation_results_dir / "older.json"
+    old.write_text("{}", encoding="utf-8")
+    new = evaluation_results_dir / "newer.md"
+    new.write_text("# report", encoding="utf-8")
+    weird = evaluation_results_dir / "notes.txt"
+    weird.write_text("plain text", encoding="utf-8")
+    # make the mtimes unambiguous regardless of filesystem timestamp resolution
+    now = time.time()
+    os.utime(old, (now - 60, now - 60))
+    os.utime(new, (now, now))
+    os.utime(weird, (now - 30, now - 30))
+
+    body = client.get("/api/v1/evaluation/results").json()
+    names_in_order = [r["name"] for r in body["results"]]
+    assert names_in_order == ["newer.md", "notes.txt", "older.json"]
+    by_name = {r["name"]: r for r in body["results"]}
+    assert by_name["newer.md"]["kind"] == "md"
+    assert by_name["older.json"]["kind"] == "json"
+    assert by_name["notes.txt"]["kind"] == "other"
+    assert by_name["older.json"]["size_bytes"] == 2
+
+
+def test_get_evaluation_result_returns_raw_text(client, evaluation_results_dir):
+    (evaluation_results_dir / "report.md").write_text("# Title\n\nSome findings.", encoding="utf-8")
+    body = client.get("/api/v1/evaluation/results/report.md").json()
+    assert body == {
+        "schema_version": body["schema_version"], "correlation_id": body["correlation_id"], "trace_id": None,
+        "name": "report.md", "kind": "md", "text": "# Title\n\nSome findings.",
+    }
+
+
+def test_get_evaluation_result_unknown_name_is_404(client, evaluation_results_dir):
+    r = client.get("/api/v1/evaluation/results/nope.json")
+    assert r.status_code == 404 and error_code(r) == "NOT_FOUND"
+
+
+@pytest.mark.parametrize("name", ["..", "%2e%2e", "..%2fresult.json"])
+def test_get_evaluation_result_rejects_path_traversal_attempts(client, evaluation_results_dir, name):
+    (evaluation_results_dir.parent / "secret.json").write_text('{"leak": true}', encoding="utf-8")
+    r = client.get(f"/api/v1/evaluation/results/{name}")
+    assert r.status_code in (404, 422)
+    assert "leak" not in r.text
+
+
+def test_get_evaluation_result_too_large_is_rejected(client, evaluation_results_dir, monkeypatch):
+    import backend.api.v1 as v1
+
+    monkeypatch.setattr(v1, "EVALUATION_RESULT_MAX_BYTES", 10)
+    (evaluation_results_dir / "big.json").write_text('{"a": "way more than ten bytes"}', encoding="utf-8")
+    r = client.get("/api/v1/evaluation/results/big.json")
+    assert r.status_code == 422 and error_code(r) == "VALIDATION_ERROR"
+
+
+# --------------------------------------------------------------------------- #
 # Decisions: the security gate
 # --------------------------------------------------------------------------- #
 def test_approve_uses_server_time_and_updates_state(client, store):
@@ -216,9 +373,14 @@ def test_approve_uses_server_time_and_updates_state(client, store):
     assert r.status_code == 202
     assert datetime.fromisoformat(r.json()["decided_at"].replace("Z", "+00:00")) == NOW  # client time ignored
     action = client.get("/api/v1/actions/act-001").json()
-    assert action["proposal"]["status"] == "approved" and action["decision"]["decision_id"] == "dec-001"
-    assert client.get("/api/v1/incidents/inc-001").json()["status"] == "responding"
+    # Step 7: approval starts the sandbox execution right away; the test app runs it inline
+    # (settings_for_tests), so by the time the response comes back it has already finished.
+    assert action["proposal"]["status"] == "succeeded" and action["decision"]["decision_id"] == "dec-001"
+    assert action["execution"]["status"] == "succeeded" and action["execution"]["environment"] == "sandbox"
+    assert action["execution"]["detail"].startswith("[sandbox]")
+    assert client.get("/api/v1/incidents/inc-001").json()["status"] == "resolved"
     assert [a.event_type for a in store.list_audit()].count("action.decision.recorded") == 1
+    assert [a.event_type for a in store.list_audit()].count("action.execution.succeeded") == 1
 
 
 def test_same_decision_replayed_is_safe(client, store):
@@ -238,7 +400,8 @@ def test_second_decision_on_same_action_is_refused(client):
     decide(client, decision_body(client))
     r = decide(client, decision_body(client, decision_id="dec-002", decision="rejected"))
     assert r.status_code == 409 and error_code(r) == "ACTION_ALREADY_DECIDED"
-    assert client.get("/api/v1/actions/act-001").json()["proposal"]["status"] == "approved"
+    # Step 7: the first approval already ran to completion inline by this point.
+    assert client.get("/api/v1/actions/act-001").json()["proposal"]["status"] == "succeeded"
 
 
 def test_wrong_hash_is_refused_and_audited(client, store):
@@ -305,9 +468,18 @@ def test_concurrent_decisions_only_one_wins(store, client):
 # --------------------------------------------------------------------------- #
 # OpenAPI
 # --------------------------------------------------------------------------- #
-def test_openapi_has_the_nine_routes_and_one_error_format(app):
+def test_openapi_has_the_twenty_three_routes_event_schemas_and_one_error_format(app):
     spec = app.openapi()
-    assert len(spec["paths"]) == 9
+    # 12 + POST /investigations/{job_id}/review (needs_review, 2026-12-07)
+    # + POST /auth/login + GET /auth/me (Step 8 authentication, 2026-12-13)
+    # + GET /incidents/{id}/graph (incident knowledge-graph view, 2026-12-15)
+    # + GET /evaluation/results + GET /evaluation/results/{name} (experiment summary, 2026-12-16)
+    # + POST /chat (optional read-only SOC assistant)
+    # + GET /statistics/overview (read-only dashboard analytics)
+    # + GET /notifications + POST /notifications/read (personal inbox)
+    assert len(spec["paths"]) == 23
+    for name in ("WsEvent", "AgentStepPayload", "WsClientMessage", "WsControl"):
+        assert name in spec["components"]["schemas"]
     assert "HTTPValidationError" not in spec["components"]["schemas"]
     assert "ErrorResponse" in spec["components"]["schemas"]
 
@@ -325,7 +497,11 @@ def test_openapi_file_is_up_to_date(app):
 def test_default_app_uses_an_in_memory_database_with_demo_data(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "sqlite+pysqlite://")
     monkeypatch.setenv("SEED_DEMO", "true")  # explicit: a developer's backend/.env must not change this test
-    with TestClient(create_app()) as client:
+    application = create_app()
+    # Built directly (not through the app/client fixtures), so it needs its own override, exactly
+    # like the pre-Step-8 DEV_USER behaved: this test is about the database, not about auth.
+    application.dependency_overrides[get_current_user] = lambda: User(id="analyst-01", role="analyst")
+    with TestClient(application) as client:
         r = client.get("/api/v1/incidents/inc-001")
         assert r.status_code == 200
         assert client.get("/api/v1/health").json()["checks"]["database"] == "ok"

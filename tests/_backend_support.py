@@ -24,10 +24,21 @@ else:  # Student 3's workflow installs only requirements-rag.txt: skip our tests
 from fastapi.testclient import TestClient  # noqa: E402
 
 from backend.app import create_app  # noqa: E402
+from backend.auth import User, get_current_user  # noqa: E402
 from backend.db import migrate  # noqa: E402
 from backend.db.engine import make_engine  # noqa: E402
 from backend.db.seed import seed_demo  # noqa: E402
+from backend.runner import MockRunner  # noqa: E402
+from backend.settings import Settings  # noqa: E402
 from backend.store import SqlStore  # noqa: E402
+
+# The pre-Step-8 DEV_USER identity. Every route now requires get_current_user, so the `app`
+# fixture overrides it to this by default -- existing tests keep exercising the same identity
+# they always did, without needing a real login. A test that cares about auth itself (test_auth.py,
+# or a test that wants a different role) pops or replaces this override for the duration of the test:
+#   app.dependency_overrides[get_current_user] = lambda: User(id="viewer-01", role="viewer")
+#   app.dependency_overrides.pop(get_current_user, None)  # to test the real, unauthenticated path
+DEFAULT_TEST_USER = User(id="analyst-01", role="analyst")
 
 NOW = datetime(2026, 11, 12, 10, 0, 0, tzinfo=timezone.utc)
 KINDS = ["sqlite", "postgres"]
@@ -78,9 +89,19 @@ def store(empty_engine, clock):
     return result
 
 
+def settings_for_tests(**changes) -> Settings:
+    """Never reads backend/.env values that matter here; fast polling for WebSocket tests."""
+    values = {"database_url": None, "seed_demo": False, "mock_runner_delay": 0.0, "ws_poll_seconds": 0.05}
+    return Settings(**(values | changes))
+
+
 @pytest.fixture
 def app(store):
-    return create_app(store)
+    """Investigations run in the calling thread, so their result is ready when the request returns.
+    get_current_user defaults to DEFAULT_TEST_USER (see above) so existing tests need no changes."""
+    application = create_app(store, runner=MockRunner(), inline_jobs=True, settings=settings_for_tests())
+    application.dependency_overrides[get_current_user] = lambda: DEFAULT_TEST_USER
+    return application
 
 
 @pytest.fixture

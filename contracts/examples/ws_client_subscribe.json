@@ -1,0 +1,6 @@
+{
+  "schema_version": "1.0",
+  "action": "subscribe",
+  "incident_id": "inc-001",
+  "last_sequence": 12
+}

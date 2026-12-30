@@ -1,0 +1,39 @@
+{
+  "additionalProperties": false,
+  "description": "Client to server, after connecting with a ticket: choose which incident to follow.",
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "action": {
+      "enum": [
+        "subscribe",
+        "unsubscribe"
+      ],
+      "title": "Action",
+      "type": "string"
+    },
+    "incident_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "last_sequence": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Last Sequence",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "action",
+    "incident_id"
+  ],
+  "title": "WsClientMessage",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

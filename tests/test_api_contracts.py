@@ -15,10 +15,10 @@ from pydantic import ValidationError
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from contracts.export_schemas import build_schema  # noqa: E402
+from contracts.export_schemas import ALL_SCHEMAS, build_schema  # noqa: E402
 from contracts.hashing import canonical_proposal_json, compute_proposal_hash  # noqa: E402
+from contracts.events import WsClientMessage, WsControl  # noqa: E402
 from contracts.models import (  # noqa: E402
-    SCHEMA_REGISTRY,
     ActionDecision,
     ActionExecutionResult,
     ActionProposal,
@@ -46,6 +46,7 @@ MODEL_BY_FILE = {
     "incident": Incident,
     "investigation_request": InvestigationRequest,
     "investigation_result": InvestigationResult,
+    "investigation_result_needs_review": InvestigationResult,
     "action_proposal": ActionProposal,
     "action_proposal_with_hash": ActionProposal,
     "action_decision": ActionDecision,
@@ -54,6 +55,9 @@ MODEL_BY_FILE = {
     "bus_event": BusEvent,
     "error_response": ErrorResponse,
     "evidence": Evidence,
+    "ws_client_subscribe": WsClientMessage,
+    "ws_control_subscribed": WsControl,
+    "ws_control_error": WsControl,
 }
 
 
@@ -97,11 +101,11 @@ def test_invalid_fixture_is_rejected(path):
 # --------------------------------------------------------------------------- #
 # Schema files stay in sync with the models
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("name", sorted(SCHEMA_REGISTRY))
+@pytest.mark.parametrize("name", sorted(ALL_SCHEMAS))
 def test_schema_file_is_up_to_date(name):
     path = SCHEMAS / f"{name}.json"
     assert path.exists(), f"missing {path.name}: run python -m contracts.export_schemas"
-    assert load(path) == build_schema(SCHEMA_REGISTRY[name]), (
+    assert load(path) == build_schema(ALL_SCHEMAS[name]), (
         f"{path.name} is stale: run python -m contracts.export_schemas"
     )
 
@@ -141,7 +145,9 @@ def test_enums_match_agreement():
         "new", "investigating", "awaiting_approval", "responding", "resolved", "closed", "failed"
     }
     assert {s.value for s in InvestigationStatus} == {
-        "queued", "running", "completed", "failed", "cancelled"
+        # needs_review: agreed with Student 2 and Student 3 (2026-12-07) for a completed
+        # investigation with no calibrated confidence source yet (see InvestigationResult).
+        "queued", "running", "completed", "needs_review", "failed", "cancelled"
     }
     assert {s.value for s in ActionStatus} == {
         "pending_approval", "approved", "rejected", "expired", "executing", "succeeded", "failed"

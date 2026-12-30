@@ -1,0 +1,10 @@
+{
+  "scope": "reviewed_dataset_runner_packet_smoke",
+  "case_count": 2,
+  "freeze_created": true,
+  "pending_attestation_rejected": true,
+  "evaluation_executed": false,
+  "independent_review_verified": false,
+  "approval_granted": false,
+  "note": "Project-authored smoke only; no held-out evaluation results generated"
+}

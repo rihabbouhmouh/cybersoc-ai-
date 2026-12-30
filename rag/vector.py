@@ -61,11 +61,16 @@ class Embedder:
     def __init__(self):
         from rag.pinned_embedding import create_model
         self.model, self.lock_sha256 = create_model()
+        from rag.token_guard import TokenGuard
+        self.token_guard = TokenGuard.from_runtime_tokenizer(self.model.model.tokenizer)
 
     def documents(self, texts):
+        texts = list(texts)
+        self.token_guard.validate(texts)
         return [v.tolist() for v in self.model.passage_embed(texts)]
 
     def query(self, text):
+        self.token_guard.validate([text])
         return next(self.model.query_embed(text)).tolist()
 
 

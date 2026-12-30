@@ -1,0 +1,7 @@
+{
+  "schema_version": "1.0",
+  "kind": "error",
+  "incident_id": "inc-404",
+  "code": "NOT_FOUND",
+  "message": "Incident not found"
+}

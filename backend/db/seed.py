@@ -52,6 +52,19 @@ def seed_demo(store: SqlStore, ttl: timedelta = timedelta(hours=24)) -> bool:
 
         proposal = ActionProposal.model_validate(_example("action_proposal.json") | {"expires_at": now + ttl})
         store._insert_proposal(s, proposal)
+        for event_type, payload in [
+            ("investigation.queued", {"investigation_id": "inv-001"}),
+            ("investigation.started", {"investigation_id": "inv-001"}),
+            ("investigation.agent_step.completed", {"investigation_id": "inv-001", "agent": "triage",
+                                                    "status": "completed", "message": "Severity classified as high"}),
+            ("investigation.agent_step.completed", {"investigation_id": "inv-001", "agent": "investigation",
+                                                    "status": "completed", "message": "Retrieved 1 evidence item (MITRE ATT&CK T1110)"}),
+            ("investigation.agent_step.completed", {"investigation_id": "inv-001", "agent": "response",
+                                                    "status": "completed", "message": "Proposed 1 action(s), waiting for human approval"}),
+            ("investigation.completed", {"investigation_id": "inv-001", "action_ids": ["act-001"]}),
+            ("incident.status_changed", {"status": "awaiting_approval"}),
+        ]:
+            store._append_event(s, "inc-001", event_type, payload, "corr-seed")
         store._audit(s, "demo.seeded", "seed", "inc-001", "accepted", "corr-seed", {})
         return True
 

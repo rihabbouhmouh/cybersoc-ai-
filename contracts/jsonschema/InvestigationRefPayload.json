@@ -1,0 +1,18 @@
+{
+  "additionalProperties": false,
+  "description": "investigation.queued, investigation.started",
+  "properties": {
+    "investigation_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Investigation Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "investigation_id"
+  ],
+  "title": "InvestigationRefPayload",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

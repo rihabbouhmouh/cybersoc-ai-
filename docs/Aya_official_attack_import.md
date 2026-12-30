@@ -1,3 +1,4 @@
+
 # Official MITRE ATT&CK source import
 
 This checkpoint adds a reproducible official-source extraction path, separate
@@ -140,6 +141,10 @@ need team review before consumers adopt them.
 Local ingestion and repeated verification succeeded: **33 nodes and 23 edges**.
 The staging graph is not selected by existing graph/hybrid retrieval, whose
 legacy summary/provenance handling is still unchanged.
+
+Follow-up: an explicitly selected official retrieval preview is now available;
+see [preview and contract notice](Aya_official_retrieval_preview.md). The preceding
+staging notes describe the baseline configuration, which remains the default.
 
 The current KnowledgeDocument and provenance contracts explicitly describe
 project-authored summaries and enforce a short text limit. We must not relabel

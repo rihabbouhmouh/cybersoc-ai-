@@ -1,0 +1,132 @@
+{
+  "schema_version": "1.0",
+  "correlation_id": "graph-view-example",
+  "incident_id": "demo-inc-ssh",
+  "result": {
+    "nodes": [
+      {
+        "id": "alert:demo-alert-ssh",
+        "type": "Alert",
+        "label": "demo-alert-ssh",
+        "data": {
+          "entity_id": "demo-alert-ssh",
+          "synthetic": true
+        }
+      },
+      {
+        "id": "technique:T1021",
+        "type": "Technique",
+        "label": "Remote services",
+        "data": {
+          "entity_id": "T1021",
+          "source_ref": "T1021",
+          "source_url": "https://attack.mitre.org/techniques/T1021/"
+        }
+      },
+      {
+        "id": "technique:T1110",
+        "type": "Technique",
+        "label": "Brute force",
+        "data": {
+          "entity_id": "T1110",
+          "source_ref": "T1110",
+          "source_url": "https://attack.mitre.org/techniques/T1110/"
+        }
+      },
+      {
+        "id": "user:demo-user-01",
+        "type": "User",
+        "label": "demo-user-01",
+        "data": {
+          "entity_id": "demo-user-01",
+          "synthetic": true
+        }
+      },
+      {
+        "id": "ip:203.0.113.10",
+        "type": "IP",
+        "label": "203.0.113.10",
+        "data": {
+          "entity_id": "203.0.113.10",
+          "synthetic": true
+        }
+      },
+      {
+        "id": "host:demo-host-01",
+        "type": "Host",
+        "label": "demo-host-01",
+        "data": {
+          "entity_id": "demo-host-01",
+          "synthetic": true
+        }
+      },
+      {
+        "id": "cve:CVE-2099-0001",
+        "type": "CVE",
+        "label": "CVE-2099-0001",
+        "data": {
+          "entity_id": "CVE-2099-0001",
+          "synthetic": true,
+          "note": "Fictional fixture only; not a vulnerability assertion"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "a39b456f-53ce-5782-bbe5-668fd3ea381c",
+        "source": "alert:demo-alert-ssh",
+        "target": "technique:T1021",
+        "type": "INDICATES",
+        "data": {
+          "synthetic": true
+        }
+      },
+      {
+        "id": "a62d0b3b-5ac9-574a-ad24-4ade634271ad",
+        "source": "alert:demo-alert-ssh",
+        "target": "technique:T1110",
+        "type": "INDICATES",
+        "data": {
+          "synthetic": true
+        }
+      },
+      {
+        "id": "ce0d1575-872a-5450-b4fd-d9a76cbc86e9",
+        "source": "alert:demo-alert-ssh",
+        "target": "user:demo-user-01",
+        "type": "INVOLVES",
+        "data": {
+          "synthetic": true
+        }
+      },
+      {
+        "id": "f23e415d-7019-5258-9ee6-5beae77ff627",
+        "source": "ip:203.0.113.10",
+        "target": "alert:demo-alert-ssh",
+        "type": "SOURCE_OF",
+        "data": {
+          "synthetic": true
+        }
+      },
+      {
+        "id": "e391190b-7140-5a1d-af57-13d04d029ef0",
+        "source": "alert:demo-alert-ssh",
+        "target": "host:demo-host-01",
+        "type": "TARGETS",
+        "data": {
+          "synthetic": true
+        }
+      },
+      {
+        "id": "072abf25-0ea1-5869-9f42-6e392c91c7b2",
+        "source": "host:demo-host-01",
+        "target": "cve:CVE-2099-0001",
+        "type": "HAS_VULNERABILITY",
+        "data": {
+          "synthetic": true
+        }
+      }
+    ],
+    "truncated": false
+  }
+}

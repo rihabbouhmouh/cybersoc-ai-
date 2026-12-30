@@ -1,0 +1,7 @@
+case_id,architecture,expected_classification,classification,classification_correct,latency_ms,evidence_count,cited_evidence_count,provenance_count,action_proposal_count,human_review_required,status,error_type
+ssh_bruteforce,single_agent,suspected_brute_force,other_suspicious_activity,False,41717.9,5,5,5,1,True,needs_review,
+ssh_bruteforce,multi_agent,suspected_brute_force,suspected_brute_force,True,22794.24,5,5,5,1,False,response_proposed,
+suspicious_dns,multi_agent,other_suspicious_activity,other_suspicious_activity,True,32278.06,5,5,5,1,False,response_proposed,
+suspicious_dns,single_agent,other_suspicious_activity,other_suspicious_activity,True,63394.6,5,5,5,1,True,needs_review,
+insufficient_detail,single_agent,insufficient_information,suspected_brute_force,False,57475.29,5,2,5,1,True,needs_review,
+insufficient_detail,multi_agent,insufficient_information,insufficient_information,True,26889.21,5,5,5,1,False,response_proposed,

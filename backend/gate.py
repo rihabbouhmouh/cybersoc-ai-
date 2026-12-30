@@ -10,7 +10,10 @@ Order of checks (first failure wins):
   6. action still pending                 409 ACTION_ALREADY_DECIDED
   7. not expired                          409 ACTION_EXPIRED
   8. proposal_hash == server-side hash    409 ACTION_HASH_MISMATCH
+  9. (approval only) investigation reviewed, if needs_review   409 REVIEW_REQUIRED
 The decision time is always the server time. Every refusal after step 3 is audited.
+Step 9 (needs_review agreement with Student 2 and Student 3, 2026-12-07) applies only to an
+APPROVAL: rejecting an action is always allowed, reviewed or not.
 All of it runs with the proposal row locked (store.decision_scope), and the database itself
 refuses a second decision for the same action or a decision with the wrong hash.
 """
@@ -68,10 +71,18 @@ def decide(store: SqlStore, action_id: str, decision: ActionDecision, user: User
             raise ApiError(409, ErrorCode.ACTION_HASH_MISMATCH,
                            "The proposal changed or the hash does not match what was shown")
 
-        stored = decision.model_copy(update={"decided_at": now})
         approved = decision.decision == DecisionType.approved
+        if approved:
+            blocked, investigation_id = scope.review_status()
+            if blocked:
+                _refuse(scope, user, correlation_id, ErrorCode.REVIEW_REQUIRED)
+                raise ApiError(409, ErrorCode.REVIEW_REQUIRED,
+                               "This action's investigation needs analyst review before it can be approved",
+                               {"investigation_id": investigation_id})
+
+        stored = decision.model_copy(update={"decided_at": now})
         scope.record(decision, stored, ActionStatus.approved if approved else ActionStatus.rejected,
                      user.id, correlation_id)
         if approved:
-            scope.touch_incident(IncidentStatus.responding)
+            scope.touch_incident(IncidentStatus.responding, correlation_id)
         return stored

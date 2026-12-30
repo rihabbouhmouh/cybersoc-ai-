@@ -1,0 +1,22 @@
+{
+  "scope": "official_cwe_source_and_graph_smoke",
+  "content_version": "4.21",
+  "selected_cwes": [
+    "CWE-20",
+    "CWE-74",
+    "CWE-78",
+    "CWE-79",
+    "CWE-89",
+    "CWE-502"
+  ],
+  "verification": {
+    "namespace": "student3_cwe4_21_stage_v1",
+    "verified": true,
+    "nodes": 7,
+    "relationships": 4,
+    "snapshot_sha256": "9e986187e4472b400b5601a40503222d6bba99cb31b85c6b50a660893af87cc7",
+    "runtime_selected": false,
+    "approval_granted": false
+  },
+  "runtime_selected": false
+}
