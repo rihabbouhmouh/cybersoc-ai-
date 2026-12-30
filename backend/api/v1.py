@@ -270,7 +270,7 @@ async def get_incident_graph_route(incident_id: IdParam, store: SqlStore = Depen
         # get_incident_graph is synchronous (a blocking Neo4j driver call): run it off the event
         # loop so one slow or unreachable graph query cannot stall every other request.
         result = await run_in_threadpool(read_backend_incident_graph, store, incident_id, cid)
-    except (ValueError, RuntimeError, PermissionError, GqlError) as exc:
+    except (ImportError, ValueError, RuntimeError, PermissionError, GqlError) as exc:
         # Expected, not a bug: the graph backend may not be configured, not initialized, or
         # unreachable (see knowledge_graph/incident_view.py and docs/Aya_student3_handoff.md --
         # today it only has data for the synthetic demo/test namespaces). Evidence (above) remains
