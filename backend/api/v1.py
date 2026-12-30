@@ -18,7 +18,7 @@ from contracts.models import (
     Severity,
 )
 
-from .. import analytics, chat_service, gate, notifications
+from .. import analytics, chat_service, gate, incident_report, notifications
 from ..auth import User, create_access_token, get_current_user, require_roles, verify_password
 from ..errors import ApiError
 from ..executor_service import ExecutionService
@@ -190,6 +190,21 @@ def statistics_overview(
 def get_incident(incident_id: IdParam, store: SqlStore = Depends(get_store),
                  user: User = Depends(get_current_user)):
     return store.get_incident(incident_id)
+
+
+@router.get("/incidents/{incident_id}/report", response_class=Response,
+            responses={**ERRORS, 200: {"description": "Incident report PDF", "content": {
+                "application/pdf": {"schema": {"type": "string", "format": "binary"}}}}},
+            summary="Download the current investigation report as PDF")
+def download_incident_report(incident_id: IdParam, store: SqlStore = Depends(get_store),
+                             user: User = Depends(get_current_user)):
+    require_roles(user, {"analyst", "admin"})
+    content = incident_report.generate_report(store, incident_id, user.id)
+    return Response(content=content, media_type="application/pdf", headers={
+        "Content-Disposition": f'attachment; filename="{incident_report.filename(incident_id)}"',
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+    })
 
 
 @router.post("/incidents/{incident_id}/investigations", status_code=202, response_model=JobAccepted,

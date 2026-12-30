@@ -8,6 +8,7 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import { EventTimeline } from "../components/EventTimeline";
 import { EvidenceList } from "../components/EvidenceList";
 import { GraphView } from "../components/GraphView";
+import { IncidentReportButton } from "../components/IncidentReportButton";
 import { InvestigationCard } from "../components/InvestigationCard";
 import { formatDateTime } from "../lib/format";
 
@@ -51,6 +52,8 @@ function IncidentWorkspace({ incidentId }: { incidentId: string }) {
           <div className="case-identity"><span className="muted small">{data.incident_id}</span><Badge value={data.severity} /><Badge value={data.status} /></div>
           <h1>{data.title}</h1>
           <p className="muted small">Created {formatDateTime(data.created_at)}</p>
+          <IncidentReportButton incidentId={incidentId} ready={Boolean(!inProgress && job.data?.result &&
+            (job.data.status === "completed" || job.data.status === "needs_review"))} />
         </div>
         <div className="case-metrics" aria-label="Incident summary">
           <div><span>Alerts</span><strong>{data.alert_ids.length}</strong></div>

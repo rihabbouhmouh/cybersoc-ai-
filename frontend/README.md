@@ -116,3 +116,7 @@ per signed-in account and survive reloads and logout/login. Existing incidents
 start unread when the feature is first installed. No external notification,
 sound or browser permission is needed. An API failure is shown rather than
 treated as an empty inbox.
+
+## Incident PDF report
+
+Analysts and admins can select **Download PDF** on an incident after an investigation completes or returns a provisional result. The authenticated request downloads an actual server-generated PDF, without placing bearer tokens in a URL. Reports reflect stored data at export time, including review, decisions and sandbox results; they do not trigger another investigation.

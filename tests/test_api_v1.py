@@ -468,7 +468,7 @@ def test_concurrent_decisions_only_one_wins(store, client):
 # --------------------------------------------------------------------------- #
 # OpenAPI
 # --------------------------------------------------------------------------- #
-def test_openapi_has_the_twenty_two_routes_event_schemas_and_one_error_format(app):
+def test_openapi_has_the_twenty_three_routes_event_schemas_and_one_error_format(app):
     spec = app.openapi()
     # 12 + POST /investigations/{job_id}/review (needs_review, 2026-12-07)
     # + POST /auth/login + GET /auth/me (Step 8 authentication, 2026-12-13)
@@ -477,7 +477,7 @@ def test_openapi_has_the_twenty_two_routes_event_schemas_and_one_error_format(ap
     # + POST /chat (optional read-only SOC assistant)
     # + GET /statistics/overview (read-only dashboard analytics)
     # + GET /notifications + POST /notifications/read (personal inbox)
-    assert len(spec["paths"]) == 22
+    assert len(spec["paths"]) == 23
     for name in ("WsEvent", "AgentStepPayload", "WsClientMessage", "WsControl"):
         assert name in spec["components"]["schemas"]
     assert "HTTPValidationError" not in spec["components"]["schemas"]

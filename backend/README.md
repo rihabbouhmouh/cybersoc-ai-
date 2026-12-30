@@ -253,3 +253,7 @@ accepts 1–30 incident IDs, marks those existing incidents read for the current
 authenticated account only, and returns the updated inbox. This is idempotent;
 it does not change incident status or approve any action. New arrivals are
 unread by default, even if an earlier inbox snapshot was marked read.
+
+## Incident PDF report
+
+Analysts/admins can download `GET /api/v1/incidents/{incident_id}/report` after the current investigation completes (including provisional needs_review). The PDF is a read-only database snapshot: stored findings, alert records, cited evidence and provenance, current proposed actions, decisions, sandbox outcomes and latest 100 incident events. No new model inference or execution. A reviewed provisional result still has unknown confidence. Resolved means workflow completion, not proven remediation. Exports are limited to 40 alerts, evidence references and action references per section; long text is explicitly truncated. Non-Western characters are shown as visible escapes in the built-in PDF font. Install backend/requirements.txt for ReportLab and PDF tests. No new migration.

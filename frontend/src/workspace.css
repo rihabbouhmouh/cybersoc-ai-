@@ -365,3 +365,6 @@ input::placeholder { color: var(--muted); }
 .notification-center .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 @media (max-width: 900px) { .notification-panel { right: -90px; } }
 @media (max-width: 600px) { .notification-panel { position: fixed; top: 16px; left: 16px; right: 16px; width: auto; } }
+
+.report-download { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; margin-top: 1rem; }
+.report-download .notice { flex-basis: 100%; }
