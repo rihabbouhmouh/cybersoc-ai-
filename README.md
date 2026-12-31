@@ -4,6 +4,8 @@ CyberSOC AI is a Security Operations Center prototype for investigating alerts a
 
 [Local demo](#local-demo) · [Architecture](#architecture) · [LangGraph](#langgraph-investigations) · [Infrastructure](#infrastructure) · [API](#api-and-live-updates) · [Tests](#development-and-tests)
 
+![Security overview with 30 days of incident activity, severity distribution and pending reviews](assets/security-overview.jpeg)
+
 ## Local demo
 
 Use Python 3.11, Node.js 22.12+ and pnpm. Run the commands from the repository root in separate terminals. The default configuration uses a mock investigation runner and an in-memory SQLite database. You can exercise the analyst workflow without Docker, model weights or external data services.
@@ -39,7 +41,17 @@ python scripts/alert_simulator.py --list
 python scripts/alert_simulator.py --scenario ssh_brute_force
 ```
 
-Refresh the incident list and open **Repeated SSH failures**. Start an investigation, watch the timeline, then inspect the evidence and proposed action. Complete any required review before approving. Check the recorded sandbox result, or reject the proposal to end the flow without execution.
+Open **Incidents** and refresh the list. Search for **Repeated SSH failures** and select the new incident.
+
+![Incident list with search, status and severity filters and several repeated SSH failure alerts](assets/incident-list.jpeg)
+
+Start an investigation. The **Live activity** panel shows when the job enters the queue, starts running and completes triage.
+
+![High-severity SSH incident under investigation with triage completed in the live timeline](assets/ssh-investigation-live.jpeg)
+
+Inspect the findings and evidence, then complete any required review. Approve the proposed action to run the simulation, or reject it to stop there. In the example below, an admin reviewed a suspected brute-force incident and approved a **Create ticket** action. The sandbox recorded a successful result.
+
+![Reviewed investigation with five evidence items, admin approval and successful simulated ticket creation](assets/sandbox-ticket-approval.jpeg)
 
 > Keep this demo on a trusted local machine. The migrations create development accounts, the default JWT signing secret is public, and alert intake accepts unauthenticated submissions. Before exposing the API, replace the demo credentials and `JWT_SECRET`, protect intake with sender authentication, and configure TLS.
 
