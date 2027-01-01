@@ -1,6 +1,12 @@
 # CyberSOC AI
 
 CyberSOC AI is a Security Operations Center prototype for investigating alerts and reviewing suggested responses. An analyst can open an incident, follow an investigation live, inspect evidence, and approve or reject a proposed action. **All response actions are simulated.** An approved IP block, for example, produces a database record without changing a firewall.
+By:
+- Saber Ben hamda(Student1)
+- Rihab Bouhmouch (Student2)
+- Aya zoujari idrissi (Student3)
+- Hafsa Elhouaoui (Student4)
+- Clervil Adonaï (student5)
 
 [Local demo](#local-demo) · [Architecture](#architecture) · [LangGraph](#langgraph-investigations) · [Infrastructure](#infrastructure) · [API](#api-and-live-updates) · [Tests](#development-and-tests)
 
